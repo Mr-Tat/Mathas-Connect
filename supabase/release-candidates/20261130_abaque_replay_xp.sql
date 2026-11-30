@@ -371,7 +371,7 @@ END $$;
 REVOKE ALL ON FUNCTION public.connect_abaque_lifetime_xp_v1(uuid),public.connect_abaque_enable_replay_v1(uuid,text,jsonb),public.connect_abaque_restart_scope_v2(uuid,uuid,text,text,jsonb,boolean) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.connect_abaque_lifetime_xp_v1(uuid),public.connect_abaque_enable_replay_v1(uuid,text,jsonb),public.connect_abaque_restart_scope_v2(uuid,uuid,text,text,jsonb,boolean) TO service_role;
 CREATE OR REPLACE FUNCTION public.connect_abaque_current_waivers_v1(p_student uuid)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$
  WITH st AS (
   SELECT state_data AS s,reset_epoch FROM public.connect_states WHERE student_id=p_student AND app_key='abaque-longueurs'
  ), receipts AS (
@@ -390,7 +390,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_tem
  ), earned AS (SELECT * FROM stage_awards UNION ALL SELECT * FROM conversions),
  capped AS (SELECT e.milestone,least(max(e.amount),r.amount) AS amount FROM earned e JOIN public.connect_abaque_rights r ON r.student_id=p_student AND r.milestone=e.milestone GROUP BY e.milestone,r.amount)
  SELECT coalesce(jsonb_object_agg(milestone,amount),'{}'::jsonb) FROM capped
-$;
+$$;
 REVOKE ALL ON FUNCTION public.connect_abaque_current_waivers_v1(uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.connect_abaque_current_waivers_v1(uuid) TO service_role;
 COMMIT;
