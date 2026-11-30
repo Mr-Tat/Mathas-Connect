@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'supabase/release-candidates/20261126_abaque_restart_scope_candidate.sql'
+      - 'supabase/release-candidates/20261130_abaque_replay_xp.sql'
       - 'tests/abaque-restart-scope.runtime.mjs'
       - '.github/workflows/abaque-restart-postgres.yml'
   workflow_dispatch:
@@ -52,6 +53,7 @@ jobs:
             psql -v ON_ERROR_STOP=1 -f "$migration"
           done
           psql -v ON_ERROR_STOP=1 -f supabase/release-candidates/20261126_abaque_restart_scope_candidate.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/release-candidates/20261130_abaque_replay_xp.sql
       - run: npm install --no-save --no-package-lock pg@8.16.3 playwright@1.57.0
       - run: npx playwright install chromium --with-deps
       - run: node --test tests/abaque-restart-scope.runtime.mjs
