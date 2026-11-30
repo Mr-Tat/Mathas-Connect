@@ -1,4 +1,4 @@
-import {installMilieuProfessor} from './milieu-professor.mjs?v=20261126-deux-etapes';
+import {installMilieuProfessor} from './milieu-professor.mjs?v=20261130-rejeu-xp-v1';
 import {avatarGlyph,avatarColor} from './avatar-catalog.js';
 import {attachResultsOverviewSticky} from './results-overview-sticky.mjs';
 import {hubUrl} from './connect-context.js';
@@ -777,7 +777,7 @@ function openParcoursDialog({scope,studentId=null,studentName='',count=null,appK
  const form=document.createElement('form');const title=document.createElement('h2');title.textContent='Recommencer le parcours';
  const description=document.createElement('p');
  description.textContent=appName+' · '+name+(scope==='class'?' · toute la classe ('+count+' élèves)':'')+'. Les anciens résultats sont archivés et les XP restent acquis. Pour un élève inscrit dans plusieurs classes, le nouveau parcours est commun à toutes ses classes.';
- const xpLabel=document.createElement('label');xpLabel.className='parcours-xp-choice';const xp=document.createElement('input');xp.type='checkbox';xp.checked=appKey!=='melange-calculs-ecrits';
+ const xpLabel=document.createElement('label');xpLabel.className='parcours-xp-choice';const xp=document.createElement('input');xp.type='checkbox';xp.checked=true;
  const xpText=document.createElement('span');xpText.textContent='Permettre de regagner des XP au cours du nouveau parcours (en plus des acquis)';xpLabel.append(xp,xpText);
  const checkLabel=document.createElement('label');checkLabel.textContent='Pour confirmer, recopie exactement : '+name;
  const check=document.createElement('input');check.required=true;check.autocomplete='off';checkLabel.append(check);
@@ -1118,6 +1118,7 @@ async function openAbaqueRestart(){
   const pupil=makeSelect('Élève',roster.map(s=>[s.displayName,s.studentId]));
   const part=makeSelect('Parcours à recommencer',[['Activité 3 uniquement','activity3'],['Application entière','all']]);
   const explanation=document.createElement('p');explanation.className='hint';
+  const replayLabel=document.createElement('label'),replay=document.createElement('input');replay.type='checkbox';replay.checked=true;replayLabel.append(replay,' Permettre de regagner les XP des activités recommencées');
   const checkLabel=document.createElement('label'),checkText=document.createElement('span'),check=document.createElement('input');check.required=true;check.autocomplete='off';checkLabel.append(checkText,check);
   const feedback=document.createElement('p');feedback.setAttribute('role','alert');
   const buttons=document.createElement('div');buttons.className='button-row';
@@ -1125,9 +1126,9 @@ async function openAbaqueRestart(){
   const go=document.createElement('button');go.type='submit';go.className='danger';go.textContent='Confirmer la nouvelle progression';
   const selected=()=>scope.select.value==='class'?roster:roster.filter(s=>s.studentId===pupil.select.value);
   const targetName=()=>scope.select.value==='class'?className:selected()[0]?.displayName||'';
-  const refresh=()=>{pupil.wrap.hidden=scope.select.value==='class';check.value='';checkText.textContent='Pour confirmer, recopie exactement : '+targetName();explanation.textContent=(part.select.value==='activity3'?'Activités 1 et 2 conservées. Les conversions et défis doivent être recommencés.':'Les trois activités et les défis doivent être recommencés.')+' Aucun recrédit XP automatique.'+(scope.select.value==='class'?' '+roster.length+' élèves concernés.':'')};
+  const refresh=()=>{pupil.wrap.hidden=scope.select.value==='class';check.value='';checkText.textContent='Pour confirmer, recopie exactement : '+targetName();explanation.textContent=(part.select.value==='activity3'?'Activités 1 et 2 conservées. Les conversions et défis doivent être recommencés.':'Les trois activités et les défis doivent être recommencés.')+' Les XP historiques restent acquis.'+(scope.select.value==='class'?' '+roster.length+' élèves concernés.':'')};
   scope.select.onchange=refresh;pupil.select.onchange=refresh;part.select.onchange=refresh;refresh();
-  buttons.append(cancel,go);form.append(title,description,scope.wrap,pupil.wrap,part.wrap,explanation,checkLabel,feedback,buttons);dialog.append(form);document.body.append(dialog);
+  buttons.append(cancel,go);form.append(title,description,scope.wrap,pupil.wrap,part.wrap,replayLabel,explanation,checkLabel,feedback,buttons);dialog.append(form);document.body.append(dialog);
   let submitting=false;
   dialog.addEventListener('cancel',e=>{if(submitting)e.preventDefault()});
   dialog.addEventListener('close',()=>{dialog.remove();abaqueRestartBusy=false;abaqueRestartButton.disabled=false},{once:true});
@@ -1136,11 +1137,11 @@ async function openAbaqueRestart(){
    const targets=selected(),name=targetName(),selectedScope=scope.select.value,selectedPart=part.select.value;
    if(!targets.length||!name||check.value.trim()!==name){feedback.textContent='Le nom de confirmation ne correspond pas.';return}
    if(seq!==authLoadSequence||$('auth-app').value!=='abaque-longueurs'||$('auth-class').value!==classId){feedback.textContent='La classe a changé : ferme et recharge la liste.';return}
-   submitting=true;for(const node of [scope.select,pupil.select,part.select,check,cancel,go])node.disabled=true;
+   submitting=true;for(const node of [scope.select,pupil.select,part.select,replay,check,cancel,go])node.disabled=true;
    feedback.textContent='Enregistrement de la nouvelle progression…';
    try{
-    const result=await abaqueTeacherRequest('teacher-parcours-restart',classId,{confirmed:true,scope:selectedScope,part:selectedPart,students:targets.map(({studentId,resetEpoch})=>({studentId,resetEpoch}))});
-    if(result.count!==targets.length||result.part!==selectedPart)throw Error('Accusé serveur inattendu.');
+    const result=await abaqueTeacherRequest('teacher-parcours-restart',classId,{confirmed:true,scope:selectedScope,part:selectedPart,repeatXp:replay.checked,students:targets.map(({studentId,resetEpoch})=>({studentId,resetEpoch}))});
+    if(result.count!==targets.length||result.part!==selectedPart||result.repeatXp!==replay.checked)throw Error('Accusé serveur inattendu.');
     dialog.close();authSay('✓ Nouvelle progression enregistrée · '+result.count+' élève(s).');
    }catch(error){
     feedback.textContent='Opération non confirmée : '+error.message+'. Ferme et recharge la liste avant de réessayer.';

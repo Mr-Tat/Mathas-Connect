@@ -67,7 +67,8 @@ export function createAbaqueHandler({auth,db,access='closed'}){
      }
     }else if(body.action==='teacher-parcours-restart'){
      if(body.confirmed!==true||!['student','class'].includes(body.scope)||!['all','activity3'].includes(body.part)||!Array.isArray(body.students)||body.students.length<1||body.students.length>200||(body.scope==='student'&&body.students.length!==1)||body.students.some(s=>!s||!uuid.test(s.studentId)||!integer(s.resetEpoch))||new Set(body.students.map(s=>s.studentId)).size!==body.students.length)return deny('invalid_request');
-     routine='connect_abaque_restart_scope_v1';Object.assign(args,{p_scope:body.scope,p_part:body.part,p_students:body.students.map(s=>({studentId:s.studentId,resetEpoch:s.resetEpoch}))});
+     if(body.repeatXp!==undefined&&typeof body.repeatXp!=='boolean')return deny('invalid_request');
+     routine=body.repeatXp===undefined?'connect_abaque_restart_scope_v1':'connect_abaque_restart_scope_v2';if(body.repeatXp!==undefined)args.p_repeat=body.repeatXp;Object.assign(args,{p_scope:body.scope,p_part:body.part,p_students:body.students.map(s=>({studentId:s.studentId,resetEpoch:s.resetEpoch}))});
     }else if(body.action==='teacher-summary')routine='connect_abaque_teacher_v1';
     else{
      if(!uuid.test(body.studentId)||!integer(body.resetEpoch)||body.repeatXp===true)return deny('invalid_request');

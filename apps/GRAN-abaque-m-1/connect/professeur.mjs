@@ -35,12 +35,12 @@ async function refresh(){
   cell((native.stage2?.passes?.length||0)+'/2 · meilleur '+(native.stage2?.best||0)+'/8');
   cell('1 page : '+(native.modeScores?.one||0)+'/4\n3 pages : '+(native.modeScores?.three||0)+'/12\n5 pages : '+(native.modeScores?.five||0)+'/20');
   cell('Meilleur : '+(native.scoreRecords?.allBest||0)+' pts\n3 vies : '+(native.recordsByMode?.lives||0)+' pts\nMort subite : '+(native.recordsByMode?.sudden||0)+' pts\nSérie : '+(native.suddenBest||0));
-  cell(result.xp.appXp+' / 160');
+  cell(result.xp.appXp+' XP acquis');
   cell([['Parcours',''],['Mort subite','sudden-']].map(([label,prefix])=>label+' : '+[['bronze','bronze'],['silver','argent'],['gold','or']].map(([key,name])=>result.trophies.includes('abaque:'+prefix+key)?name:'—').join(' · ')).join('\n'));
-  const action=cell(''),button=document.createElement('button');button.type='button';button.textContent='Remettre à zéro';action.append(button);
+  const action=cell(''),button=document.createElement('button');button.type='button';button.textContent='Nouveau parcours';const label=document.createElement('label'),replay=document.createElement('input');replay.type='checkbox';replay.checked=true;label.append(replay,' Regagner les XP');action.append(label,button);
   button.onclick=()=>run(async()=>{
    if(!confirm('Remettre à zéro le seul parcours Abaque de '+(CLASS===PILOT?'ce profil fictif':'cet élève')+' ? XP historiques et trophées conservés.'))return;
-   await call('teacher-reset',{studentId:student.studentId,resetEpoch:result.resetEpoch,repeatXp:false});
+   const ack=await call('teacher-parcours-restart',{confirmed:true,scope:'student',part:'all',repeatXp:replay.checked,students:[{studentId:student.studentId,resetEpoch:result.resetEpoch}]});if(ack.repeatXp!==replay.checked)throw Error('Accusé serveur inattendu.');
    await refresh();show('Parcours Abaque réinitialisé. XP historiques et trophées conservés.');
   });
   $('results').append(row);

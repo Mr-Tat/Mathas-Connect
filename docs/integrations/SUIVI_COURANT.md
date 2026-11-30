@@ -60,3 +60,5 @@
 - 27/11/2026 — [Compte unique multiclasse](applications/multiclass-identity-projection-20261127.md) : correction identité, capture et retrait d'inscription ; état de recette dans la fiche.
 
 - 27/11/2026 — [Monsieur T, accès intégral](applications/monsieur-t-acces-integral-20261127.md) : généralisation de la capacité authentifiée sans modification des acquis ni ouverture des catalogues ; voir la fiche pour la recette.
+
+- Rejeu XP commun (30/11) : voir [fiche dédiée](applications/rejeu-xp-commun-20261130.md) ; candidat à recetter puis publier.
