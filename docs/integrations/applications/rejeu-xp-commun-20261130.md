@@ -7,3 +7,5 @@
 - Candidat SQL à tester avec PostgreSQL isolé ; Edge et Pages à publier ensemble après recette. Les 45 parcours du matin doivent être régularisés sans reset ; pas de rétrocrédit des exercices déjà faits avant activation. Tests réels sur fictifs seulement.
 
 - Audit complémentaire : CE, une demi-récompense historique ne rend pas le complément neuf rejouable ; Mélange, une fraction historique de 1/8 ne doit pas être assimilée à 1/4. SQL candidats dédiés et tests isolés. Aucun retrait rétroactif de XP acquis.
+
+- Régularisation demandée : uniquement les parcours Abaque n°2 démarrés à l'instant du lancement groupé du matin, sans changement d'epoch, d'état, de crédits ou de trophées ; les droits correspondant aux preuves déjà faites ne sont pas recrédités rétroactivement. Script ciblé séparé, idempotent. Les profils de test et autres parcours ne sont pas concernés.
