@@ -112,3 +112,5 @@ test('Rejeu Abaque: complet, partiel, refus, preuve et plafond par parcours',asy
  await restart2('all',false);s=await send(p,build());assert.equal(s.xp.delta,0);assert.equal(s.xp.appXp,34);
  await restart2('all',true);s=await send(p,build());assert.equal(s.xp.delta,14);assert.equal(s.xp.appXp,48);
 });
+
+test('Activation sans rétrocrédit : les réussites déjà faites sont consommées, les suivantes restent disponibles',async()=>{const p=await pupil();await send(p,build());const a=await load(p);await restart('student','all',targets(p,a.resetEpoch));await send(p,build());const b=await load(p);await query("select connect_abaque_enable_replay_v1($1,'all',connect_abaque_current_waivers_v1($1))",[p.student]);const c=await load(p);assert.equal(c.xp.appXp,b.xp.appXp);assert.deepEqual(c.state,b.state);assert.equal(c.xp.remaining.build,6);let d=await send(p,build());assert.equal(d.xp.delta,6);d=await send(p,build());assert.equal(d.xp.delta,0);});

@@ -1,4 +1,4 @@
-import {installMilieuProfessor} from './milieu-professor.mjs?v=20261126-deux-etapes';
+import {installMilieuProfessor} from './milieu-professor.mjs?v=20261130-rejeu-xp-v1';
 import {avatarGlyph,avatarColor} from './avatar-catalog.js';
 import {attachResultsOverviewSticky} from './results-overview-sticky.mjs';
 import {hubUrl} from './connect-context.js';

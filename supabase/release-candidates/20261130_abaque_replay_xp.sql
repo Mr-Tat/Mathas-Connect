@@ -370,4 +370,27 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.connect_abaque_lifetime_xp_v1(uuid),public.connect_abaque_enable_replay_v1(uuid,text,jsonb),public.connect_abaque_restart_scope_v2(uuid,uuid,text,text,jsonb,boolean) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.connect_abaque_lifetime_xp_v1(uuid),public.connect_abaque_enable_replay_v1(uuid,text,jsonb),public.connect_abaque_restart_scope_v2(uuid,uuid,text,text,jsonb,boolean) TO service_role;
+CREATE OR REPLACE FUNCTION public.connect_abaque_current_waivers_v1(p_student uuid)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $
+ WITH st AS (
+  SELECT state_data AS s,reset_epoch FROM public.connect_states WHERE student_id=p_student AND app_key='abaque-longueurs'
+ ), receipts AS (
+  SELECT r.judgement AS j FROM public.connect_abaque_receipts r JOIN st ON r.reset_epoch=st.reset_epoch WHERE r.student_id=p_student
+ ), stage_awards AS (
+  SELECT k||':1' AS milestone,8 AS amount FROM st CROSS JOIN (VALUES ('build','stage1'),('moves','stage2')) v(k,stage) WHERE jsonb_array_length(coalesce(s#>ARRAY[stage,'passes'],'[]'::jsonb))>=1
+  UNION ALL SELECT k||':2',6 FROM st CROSS JOIN (VALUES ('build','stage1'),('moves','stage2')) v(k,stage) WHERE jsonb_array_length(coalesce(s#>ARRAY[stage,'passes'],'[]'::jsonb))>=2
+  UNION ALL SELECT k||':perfect',6 FROM st CROSS JOIN (VALUES ('build','stage1',12),('moves','stage2',8)) v(k,stage,max_score) WHERE coalesce((s#>>ARRAY[stage,'best'])::int,0)>=max_score
+ ), conversions AS (
+  SELECT k||':'||milestone AS milestone,CASE WHEN coalesce((j->>'assisted')::boolean,false) THEN aided ELSE full_points END AS amount
+  FROM receipts CROSS JOIN (VALUES ('one','pass',3,9,12),('one','perfect',4,6,8),('three','pass',10,14,18),('three','perfect',12,10,14),('five','pass',16,21,28),('five','perfect',20,9,12)) v(k,milestone,threshold,aided,full_points)
+  WHERE j->>'kind'=k AND (j->>'firstTry')::bigint>=threshold
+  UNION ALL SELECT 'record:'||threshold,CASE WHEN coalesce((j->>'assisted')::boolean,false) THEN 18 ELSE 24 END
+  FROM receipts CROSS JOIN (VALUES (15),(30),(50)) v(threshold)
+  WHERE j->>'kind' IN ('lives','sudden') AND (j->>'eligible')::boolean AND (j->>'firstTry')::bigint>=threshold
+ ), earned AS (SELECT * FROM stage_awards UNION ALL SELECT * FROM conversions),
+ capped AS (SELECT e.milestone,least(max(e.amount),r.amount) AS amount FROM earned e JOIN public.connect_abaque_rights r ON r.student_id=p_student AND r.milestone=e.milestone GROUP BY e.milestone,r.amount)
+ SELECT coalesce(jsonb_object_agg(milestone,amount),'{}'::jsonb) FROM capped
+$;
+REVOKE ALL ON FUNCTION public.connect_abaque_current_waivers_v1(uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.connect_abaque_current_waivers_v1(uuid) TO service_role;
 COMMIT;

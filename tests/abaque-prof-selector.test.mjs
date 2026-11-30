@@ -97,7 +97,7 @@ test('Les cinq applications de calcul ont un contrôle de nouvelle progression i
 test('Nouvelle progression Abaque : sélection indépendante des droits de classe, confirmation et roster figé',()=>{
  assert.match(ui,/id="abaque-restart-settings" hidden/);assert.match(ui,/id="abaque-restart-open"/);
  assert.match(js,/abaqueTeacherRequest\('teacher-summary',classId\)/);assert.match(js,/\['Activité 3 uniquement','activity3'\]/);assert.match(js,/\['Application entière','all'\]/);
- assert.match(js,/check.value.trim\(\)!==name/);assert.match(js,/confirmed:true,scope:selectedScope,part:selectedPart,students:targets.map/);
+ assert.match(js,/replay.checked=true/);assert.match(js,/check.value.trim\(\)!==name/);assert.match(js,/confirmed:true,scope:selectedScope,part:selectedPart,repeatXp:replay.checked,students:targets.map/);
  assert.match(js,/result.count!==targets.length\|\|result.part!==selectedPart/);assert.match(js,/seq!==authLoadSequence/);
  assert.match(css,/#abaque-restart-settings\[hidden\]/);
 });
