@@ -36,18 +36,16 @@ const outsideClass=await post(student,{action:'student-load',classId:randomUUID(
 assert.equal(outsideClass.status,403);assert.equal(outsideClass.body.error,'forbidden');
 assert.equal(ok(await post(student,{action:'student-me'},'connect-api')).status,'approved');
 assert.equal(ok(await post(prof,{action:'teacher-player'},'connect-api')).status,'approved');
-const event={action:'game-record',schemaVersion:1,eventId:randomUUID(),mode:'classic',level:1,score:4,total:4,points:0,expectedRevision:0,expectedResetEpoch:0,
+const event={action:'game-record-v2',schemaVersion:1,eventId:randomUUID(),mode:'classic',level:1,score:4,total:4,points:0,expectedRevision:0,expectedResetEpoch:0,
  operationsSelectedAtStart:['add','sub','mul'],operationsCompleted:['add','sub','mul','add'],firstTry:[true,true,true,true],aidUsed:false,masterMode:false};
-const result=ok(await post(student,event));assert.equal(result.xp.delta,28);assert.equal(result.xp.total,50);
-const duplicate=ok(await post(student,event));assert.equal(duplicate.duplicate,true);assert.equal(duplicate.xp.delta,0);
-const loaded=ok(await post(student,{action:'student-load'}));assert.equal(loaded.state.classic[0][4],4);assert.equal(loaded.state.eligible.classic[0][4],4);
+assert.equal((await post(student,{...event,action:'game-record'})).body.error,'start_ticket_required');
 const slug='class-'+classId.replace(/-/g,'');
  const matrix=ok(await post(prof,{action:'teacher-app-matrix-get'}));
  assert.deepEqual(matrix.spaces.map(s=>({classId:s.classId,slug:s.slug})),[{classId,slug}],'only actual managed classes');
  assert.ok(matrix.apps.some(a=>a.app_key==='melange-calculs-ecrits'),'mixed remains available for teacher activation');
  assert.equal(matrix.entries.filter(x=>x.app_key==='melange-calculs-ecrits').length,0,'new class has no explicit visible entry');
  const entry={slug,appKey:'melange-calculs-ecrits',section:'calculs_ecrits',order:60,visible:true,featured:false};
- const startRequest={action:'game-start',mode:'classic',level:1,total:4,operationsSelectedAtStart:['add','sub','mul'],expectedRevision:1,expectedResetEpoch:0,expectedMultiplierLockVersion:null,expectedTableAidAllowed:true};
+ const startRequest={action:'game-start',mode:'classic',level:1,total:4,operationsSelectedAtStart:['add','sub','mul'],expectedRevision:0,expectedResetEpoch:0,expectedMultiplierLockVersion:null,expectedTableAidAllowed:true};
  assert.equal((await post(student,startRequest)).body.error,'app_hidden_for_class');
  assert.equal((await post(student,{action:'teacher-app-matrix-save',changes:[entry]})).status,403);
  assert.equal((await post(prof,{action:'teacher-app-matrix-save',changes:[{...entry,slug:'observation'}]})).status,400);
@@ -56,6 +54,11 @@ const slug='class-'+classId.replace(/-/g,'');
  assert.equal((await post(student,{...event,action:'game-record-v2',eventId:randomUUID()})).body.error,'start_ticket_invalid');
  assert.equal((await post(student,{...event,action:'game-record-v2',eventId:issued.eventId,level:2,expectedRevision:1})).body.error,'start_ticket_invalid');
  assert.ok((await pupil.from('connect_school_start_tickets').select('event_id')).error,'no direct pupil ticket access');
+ event.eventId=issued.eventId;
+const result=ok(await post(student,event));assert.equal(result.xp.delta,28);assert.equal(result.xp.total,50);
+const duplicate=ok(await post(student,event));assert.equal(duplicate.duplicate,true);assert.equal(duplicate.xp.delta,0);
+const loaded=ok(await post(student,{action:'student-load'}));assert.equal(loaded.state.classic[0][4],4);assert.equal(loaded.state.eligible.classic[0][4],4);
+const legacyAck=ok(await post(student,{...event,action:'game-record'}));assert.equal(legacyAck.duplicate,true);assert.equal(legacyAck.xp.delta,0);
  const updatedMatrix=ok(await post(prof,{action:'teacher-app-matrix-get'}));
  assert.deepEqual(updatedMatrix.entries.filter(x=>x.app_key===entry.appKey).map(x=>[x.preset_slug,x.visible,x.featured]),[[slug,true,false]]);
  const legacy=check(await admin.from('connect_hub_preset_entries').select('preset_slug,visible').eq('app_key',entry.appKey).in('preset_slug',['observation','phase1','phase2','2eco']),'isolated historical fixtures');
@@ -64,7 +67,8 @@ const detail=ok(await post(prof,{action:'teacher-detail',studentId}));assert.equ
 assert.equal((await post(student,{action:'teacher-parcours-restart',scope:'class',repeatXp:false})).status,403);
 const reset=ok(await post(prof,{action:'teacher-parcours-restart',scope:'student',studentId,repeatXp:false}));assert.equal(reset.parcours,2);
 assert.equal((await post(student,event)).body.error,'stale_reset_epoch');
-const replay=ok(await post(student,{...event,eventId:randomUUID(),expectedRevision:2,expectedResetEpoch:1}));assert.equal(replay.xp.delta,0);assert.equal(replay.xp.total,50);
+async function recordFresh(session,e){const ticket=ok(await post(session,{action:'game-start',mode:e.mode,level:e.level,total:e.total,operationsSelectedAtStart:e.operationsSelectedAtStart,expectedRevision:e.expectedRevision,expectedResetEpoch:e.expectedResetEpoch,expectedMultiplierLockVersion:null,expectedTableAidAllowed:true,...(e.expectedStudentId?{expectedStudentId:e.expectedStudentId}:{})}));e.eventId=ticket.eventId;return ok(await post(session,e));}
+const replay=await recordFresh(student,{...event,expectedRevision:2,expectedResetEpoch:1});assert.equal(replay.xp.delta,0);assert.equal(replay.xp.total,50);
 const forbidden=await pupil.rpc('connect_mixed_xp_sync_v1',{p_student:studentId,p_app:'melange-calculs-ecrits',p_force:false});assert.ok(forbidden.error,'no authenticated direct RPC');
 const old=check(await admin.from('connect_xp_credits').select('xp_credited').eq('student_id',studentId).eq('app_key','addition-ecrite-simple').single(),'old XP retained');assert.equal(old.xp_credited,22);
 // Same authenticated pipeline, new fictitious pupil: browser-supplied rate hints
@@ -74,13 +78,13 @@ check(await admin.from('connect_students').insert({id:rateStudent,display_name:'
 check(await admin.from('connect_enrollments').insert({id:randomUUID(),class_id:classId,student_id:rateStudent}),'rate membership');
 check(await admin.from('connect_devices').insert({id:randomUUID(),auth_user_id:other.user.id,student_id:rateStudent,state:'approved'}),'rate approval');
 const quarterEvent={...event,eventId:randomUUID(),expectedStudentId:rateStudent,operationsSelectedAtStart:['add'],operationsCompleted:Array(4).fill('add'),xpRate:1,xpPoints:594};
-const quarterAck=ok(await post(other,quarterEvent));assert.equal(quarterAck.xp.delta,7);assert.equal(quarterAck.xp.appXp,7);assert.equal(quarterAck.xp.rulesetVersion,3);
+const quarterAck=await recordFresh(other,quarterEvent);assert.equal(quarterAck.xp.delta,7);assert.equal(quarterAck.xp.appXp,7);assert.equal(quarterAck.xp.rulesetVersion,3);
 const halfEvent={...quarterEvent,eventId:randomUUID(),expectedRevision:1,operationsSelectedAtStart:['add','sub']};
-const halfAck=ok(await post(other,halfEvent));assert.equal(halfAck.xp.delta,7);assert.equal(halfAck.xp.appXp,14);
+const halfAck=await recordFresh(other,halfEvent);assert.equal(halfAck.xp.delta,7);assert.equal(halfAck.xp.appXp,14);
 const topupEvent={...halfEvent,eventId:randomUUID(),expectedRevision:2,operationsSelectedAtStart:['add','sub','mul']};
-const topupAck=ok(await post(other,topupEvent));assert.equal(topupAck.xp.delta,14);assert.equal(topupAck.xp.appXp,28);
+const topupAck=await recordFresh(other,topupEvent);assert.equal(topupAck.xp.delta,14);assert.equal(topupAck.xp.appXp,28);
 assert.equal(ok(await post(other,topupEvent)).xp.delta,0);
-assert.equal(ok(await post(other,{...topupEvent,eventId:randomUUID(),expectedRevision:3})).xp.delta,0);
+assert.equal((await recordFresh(other,{...topupEvent,expectedRevision:3})).xp.delta,0);
 console.log('PASS real Auth+Edge+SQL: one selected → 7 XP, two → only 7, three → only 14, repeated proof/game → 0; client rate hints ignored');
 console.log('PASS real local Auth+Edge+SQL without release secret: foreign-class 403, approved pupil, teacher player, 28 XP ACK, duplicate0, professor results, reset epoch, no recollection, other game intact');
 if(process.env.SDK_BROWSER_PATH){

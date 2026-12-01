@@ -6,13 +6,14 @@ import {stripTypeScriptTypes} from 'node:module';
 import {randomUUID} from 'node:crypto';
 const source=fs.readFileSync(new URL('../supabase/functions/connect-results/index.ts',import.meta.url),'utf8').replace(/^import .*;\n/,'');
 const classId=randomUUID(),studentId=randomUUID(),authId=randomUUID();
-function harness({enabled=true,approved=true,enrolled=true,anonymous=true,managed=true,player=true,locked=false,access,strict=false,visible=true}={}){
+function harness({enabled=true,approved=true,enrolled=true,anonymous=true,managed=true,player=true,locked=false,access,strict=false,visible=true,legacyUntil,receipts=[]}={}){
  let handler,calls=[],tickets=new Map();
  const db={from(table){const filters={};const q={order(){return q},select(){return q},eq(k,v){filters[k]=v;return q},is(){return q},in(){return q},limit(){return q},insert(row){if(table==='connect_school_start_tickets')tickets.set(row.event_id,row);return q},async maybeSingle(){
   if(table==='connect_school_start_tickets'){
    const row=tickets.get(filters.event_id);
    return {data:row&&Object.entries(filters).every(([k,v])=>row[k]===v)?row:null,error:null};
   }
+  if(table==='connect_mixed_receipts')return {data:receipts.find(row=>Object.entries(filters).every(([k,v])=>row[k]===v))??null,error:null};
   const rows={connect_hub_preset_entries:visible?{visible:true}:null,connect_apps:enabled?{enabled:true}:null,connect_devices:approved?{student_id:studentId}:null,connect_enrollments:enrolled?{student_id:studentId}:null,
    connect_students:{id:studentId},connect_class_permissions:managed?{class_id:classId}:null,connect_teacher_players:player?{student_id:studentId}:null,connect_states:{revision:0,reset_epoch:0,state_data:{}}};
   return {data:rows[table]??null,error:null};
@@ -22,9 +23,9 @@ function harness({enabled=true,approved=true,enrolled=true,anonymous=true,manage
  // emergency-lock regression compiles a locked copy.
  assert.ok(source.includes('const MIXED_SERVER_READY=true;'));
  let code=locked?source.replace('const MIXED_SERVER_READY=true;','const MIXED_SERVER_READY=false;'):source;
- if(strict)code=code.replace('const MIXED_REQUIRE_START_TICKET=false;','const MIXED_REQUIRE_START_TICKET=true;');
+ const transition=legacyUntil??(strict?'':new Date(Date.now()+3600000).toISOString());
  const context={createClient:(_u,key)=>key==='private'?db:{auth:{getUser:async()=>({data:{user:{id:authId,is_anonymous:anonymous}},error:null})}},
- Deno:{env:{get:k=>k==='CONNECT_MIXED_ACCESS'?access:k==='SUPABASE_SERVICE_ROLE_KEY'?'private':'public'},serve:h=>handler=h},Response,Headers,Date,Intl,Number,Object,Array,Map,Set,JSON,Error,RegExp,structuredClone,crypto:{randomUUID},console};
+ Deno:{env:{get:k=>k==='CONNECT_MIXED_ACCESS'?access:k==='CONNECT_MIXED_LEGACY_UNTIL'?transition:k==='SUPABASE_SERVICE_ROLE_KEY'?'private':'public'},serve:h=>handler=h},Response,Headers,Date,Intl,Number,Object,Array,Map,Set,JSON,Error,RegExp,structuredClone,crypto:{randomUUID},console};
  vm.runInNewContext(stripTypeScriptTypes(code,{mode:'strip'}),context);
  async function call(body={},token='FICTION'){
   const r=await handler(new Request('http://fiction.local',{method:'POST',headers:token?{authorization:'Bearer '+token}:{},body:JSON.stringify({classId,appKey:'melange-calculs-ecrits',action:'game-record',expectedStudentId:studentId,schemaVersion:1,eventId:randomUUID(),mode:'classic',level:1,score:4,total:4,points:0,expectedRevision:0,expectedResetEpoch:0,aidUsed:false,masterMode:false,operationsSelectedAtStart:['add','sub','mul'],operationsCompleted:['add','sub','add','sub'],firstTry:[true,true,true,true],...body})}));
@@ -97,4 +98,15 @@ test('hidden class forbids new pupil start, not teacher preview or TEST',async()
  assert.equal((await harness({visible:false}).call(start)).body.error,'app_hidden_for_class');
  assert.equal((await harness({visible:false,anonymous:false}).call(start)).status,200);
  assert.equal((await harness({visible:false}).call({...start,classId:'4bf3400d-a315-4ea4-a2f3-afaca24dc9b9'})).status,200);
+});
+
+test('legacy compatibility has an explicit deadline and strict mode permits only an existing receipt',async()=>{
+ for(const legacyUntil of ['', 'invalid', '2020-01-01T00:00:00Z']){
+  const h=harness({legacyUntil});assert.equal((await h.call()).body.error,'start_ticket_required');assert.equal(h.calls.length,0);
+ }
+ assert.equal((await harness({legacyUntil:new Date(Date.now()+60000).toISOString()}).call()).status,200);
+ const eventId=randomUUID(),h=harness({strict:true,receipts:[{event_id:eventId,student_id:studentId,reset_epoch:0}]});
+ assert.equal((await h.call({eventId})).status,200);assert.equal(h.calls.length,1);assert.equal(h.calls[0].args.p_event,eventId);
+ assert.equal((await h.call({eventId,expectedResetEpoch:1})).body.error,'start_ticket_required');assert.equal(h.calls.length,1);
+ assert.equal((await h.call()).body.error,'start_ticket_required');assert.equal(h.calls.length,1);
 });

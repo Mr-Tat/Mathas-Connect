@@ -24,11 +24,13 @@ const EMPTY_SCHOOL_ADDITION_TROPHIES=Object.freeze({
 // every pupil needs its approved device, class membership and bound identity.
 const MIXED_SERVER_READY=true;
 const mixed='melange-calculs-ecrits';
-// Compatibility phase ONLY: existing deployed clients and queued pre-ticket
-// results use game-record. New clients never fall back from game-record-v2.
-// Flip to true only after compatible Edge + Pages rollout and an explicit
-// decision on old offline queues. Strict mode is covered by tests.
-const MIXED_REQUIRE_START_TICKET=false;
+// Compatibility is bounded by an explicit UTC release deadline. Empty,
+// invalid or expired means strict mode. Set the release deadline only when
+// coordinating Edge + Pages; no indefinite fallback and no fabricated tickets.
+const MIXED_LEGACY_RELEASE_UNTIL='';
+const mixedLegacyUntil=(Deno.env.get('CONNECT_MIXED_LEGACY_UNTIL')??MIXED_LEGACY_RELEASE_UNTIL).trim();
+const mixedLegacyOpen=()=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(mixedLegacyUntil)
+ && Number.isFinite(Date.parse(mixedLegacyUntil))&&Date.now()<Date.parse(mixedLegacyUntil);
 const SCHOOL_TEST_CLASS='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9';
 const legacy:Record<string,string>={'8fe170fa-9e8f-4e80-885a-b0ba68026f64':'observation','71f5f4a5-3f25-4ec7-ac29-c33d2e6b395e':'phase1','1b021ed9-4846-4203-9c7b-4b5fa8d7adab':'phase2','0d8ba828-59cc-468b-a4b8-7b2a1af10b88':'phase2b','a9195199-0a28-4e86-99ce-47b36dd6e646':'2eco'};
 const schoolPreset=(classId:string)=>legacy[classId.toLowerCase()]||'class-'+classId.toLowerCase().replace(/-/g,'');
@@ -197,7 +199,6 @@ Deno.serve(async req=>{
     const studentId=await identity();if(!studentId)return deny('forbidden',403);
     // Bind offline proofs to the actual pupil, including device reassignment with the SAME JWT.
     if((b.action!=='student-load'||b.expectedStudentId!=null)&&(!valid(b.expectedStudentId)||b.expectedStudentId!==studentId))return deny('identity_binding_conflict',409);
-    if(b.action==='game-record'&&MIXED_REQUIRE_START_TICKET)return deny('start_ticket_required',403);
     if(b.action==='student-load'||b.action==='game-start'){
      // Class visibility governs new pupil starts, not a finish authorized
      // before the teacher hid the app. TEST and authenticated teacher preview
@@ -253,6 +254,13 @@ Deno.serve(async req=>{
      ||typeof b.aidUsed!=='boolean'||typeof b.masterMode!=='boolean'
      ||!Array.isArray(b.operationsSelectedAtStart)||!Array.isArray(b.operationsCompleted)||!Array.isArray(b.firstTry)
      ||b.operationsSelectedAtStart.length>3||b.operationsCompleted.length>1000||b.firstTry.length!==b.operationsCompleted.length)return deny('invalid_result');
+    if(b.action==='game-record'&&!mixedLegacyOpen()){
+     // A pre-ticket result already committed by the atomic recorder can still
+     // recover its idempotent ACK; this never admits an unseen browser journal.
+     const receipt=await read(db.from('connect_mixed_receipts').select('event_id')
+      .eq('event_id',b.eventId).eq('student_id',studentId).eq('reset_epoch',b.expectedResetEpoch));
+     if(!receipt)return deny('start_ticket_required',403);
+    }
     if(b.action==='game-record-v2'){
      const ticket=await read(db.from('connect_school_start_tickets').select('event_id,game_config,reset_epoch')
       .eq('event_id',b.eventId).eq('student_id',studentId).eq('class_id',b.classId).eq('auth_user_id',user.id).eq('app_key',mixed));

@@ -88,3 +88,13 @@ Adaptateurs : HUB, multiplication, soustraction, addition multiple, calculs mél
 - Parents du rapprochement : branche `bf104b00` et main `a55277fe` (#372). Les trois derniers fichiers communs et les fichiers exclusifs à main sont incorporés avec leurs blobs d'origine lorsque possible, y compris les migrations et fichiers de rejeu XP (aucune exécution SQL).
 - Les PR #371–372 du tableau Applications compact sont combinées avec les classes dynamiques de la branche scolaire : colonnes calculées côté serveur, une commande Ordre commune, catégories indépendantes, défilement de secours si le nombre de classes change. Aucun réglage LIVE modifié.
 - Candidat non publié : CI sur nouveau SHA, compatibilité SQL/Edge avec rejeu XP LIVE, transition des tickets Mélange et recette Auth fictive restent des portes de livraison. Ne pas rejouer les migrations LIVE du 30/11 et du 01/12.
+
+
+### Reprise du 1er décembre — sécurisation de la transition Mélange
+
+- Le candidat impose le ticket serveur pour toute nouvelle partie scolaire. Une fenêtre de compatibilité de l'ancien endpoint peut être explicitement configurée par une date UTC de fin (`CONNECT_MIXED_LEGACY_UNTIL`, ou constante de version `MIXED_LEGACY_RELEASE_UNTIL`), vide/invalide/expirée = strict. Pas de tolérance indéfinie.
+- Hors fenêtre, une ancienne requête n'est admise que si le reçu exact existe déjà côté serveur (élève, événement, époque) : récupération de l'ACK idempotent sans XP supplémentaire.
+- Un ancien événement sans reçu, refusé explicitement pour absence de ticket, reste archivé sur l'appareil dans le namespace du profil, avec avertissement visible ; il ne bloque plus les nouvelles parties. Aucun faux ACK. Les autres refus ne retirent pas l'événement de la file. Un échec de stockage laisse la file intacte.
+- Cette mesure ne permet pas de prouver rétroactivement les parties jamais transmises. Prévoir une fenêtre annoncée et limitée (proposition : sept jours après publication effective), pour synchroniser les anciens appareils avant expiration. Ne pas dater la fenêtre avant la publication réelle.
+- Banc Auth local Abaque : installation du rejeu XP et des preuves V5, assertions sur XP acquis et confirmation explicite du nouveau parcours sans rejeu. Aucun changement de données LIVE.
+- Livraison : vérifier la CI du SHA final, les sept RPC de fin et les deux nouvelles tables/politiques scolaires, la compatibilité des fonctions Edge, la publication Pages et la recette scolaire réelle avant de déclarer la mise en service terminée. Aucun déploiement de production réalisé à ce stade.
