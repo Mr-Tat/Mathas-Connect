@@ -95,7 +95,7 @@ const http=require("node:http"),fs=require("node:fs");
  assert.equal(await page.evaluate(()=>run.id==="gi2"?run.q.length===6&&run.q.every(q=>q.n%10===0):run.q.length===10&&run.q.every(q=>q.n%10!==0)),true);
  assert.equal(await page.locator("[data-geo-select]").count(),geometryId==="gi2"?6:5);
  assert.equal(await page.locator(".sheet-segment > g").evaluateAll(gs=>new Set(gs.map(g=>g.getAttribute("transform"))).size)>1,true);
- await page.locator("[data-geo-select=\"0\"] .sheet-hit").click();
+ await page.locator("[data-geo-select=\"0\"]").press("Enter");
  const n=await page.evaluate(()=>current().n);
  async function pick(mm){
    const point=await page.locator("#rulerHit").evaluate((el,mm)=>{const p=el.ownerSVGElement.createSVGPoint();p.x=35+mm*4;p.y=82;const t=p.matrixTransform(el.getScreenCTM());return {x:t.x,y:t.y}},mm);
@@ -128,7 +128,7 @@ const http=require("node:http"),fs=require("node:fs");
  await page.reload();await page.locator("#master").click();await page.locator("#masterPassword").fill("Thecakeisalie");await page.locator("#masterPassword").press("Enter");await page.locator("#resume").click();
  assert.equal(await page.evaluate(()=>run.index===1),true);
  assert.equal(await page.evaluate(()=>run.id),geometryId);
- await page.locator("[data-geo-select=\"2\"] .sheet-hit").click();assert.equal(await page.evaluate(()=>run.index===2),true);
+ await page.locator("[data-geo-select=\"2\"]").press("Enter");assert.equal(await page.evaluate(()=>run.index===2),true);
  const chosen=await page.evaluate(()=>current().n);const pt=await page.locator("#rulerHit").evaluate((el,mm)=>{const p=el.ownerSVGElement.createSVGPoint();p.x=35+mm*4;p.y=82;const t=p.matrixTransform(el.getScreenCTM());return {x:t.x,y:t.y}},chosen);await page.mouse.click(pt.x,pt.y);assert.equal(await page.evaluate(()=>current().lensLocked&&!current().done),true);assert.equal(await page.locator(".pencil-mark.normal").count(),0);const locked=await page.evaluate(()=>current().lens);await page.mouse.move(pt.x+10,pt.y);assert.equal(await page.evaluate(()=>current().lens),locked);await page.mouse.click(pt.x,pt.y);assert.equal(await page.evaluate(()=>current().lensLocked),false);
  await page.locator("#home").click();await page.locator("#discard").click();
  }
