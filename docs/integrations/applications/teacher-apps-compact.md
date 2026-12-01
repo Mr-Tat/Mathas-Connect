@@ -1,0 +1,3 @@
+# Portail professeur — Applications compactes (01/12/2026)
+
+Une commande Ordre écrit les cinq presets puis Toutes via les endpoints existants ; les catégories restent distinctes. Aucun changement de données au chargement ou à la publication. En cas d’échec partiel, message explicite et nouvelle tentative possible ; pas de transaction inter-Edge. Si Toutes n’est pas chargé, ordre commun et section Toutes désactivés. Desktop ≥1024 px : tableau pleine largeur, sticky natif du viewport ; écrans plus étroits : scroll interne avec en-tête sticky. Tests statiques ajoutés, recette navigateur authentifiée à effectuer. Aucun changement SQL/Edge.

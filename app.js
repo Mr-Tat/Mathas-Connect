@@ -1238,7 +1238,7 @@ const APP_SPACES=[['observation','Observation'],['phase1','Phase 1'],['phase2','
 async function loadTeacherAppPreview(){
  const body=$('teacher-app-tbody');if(!body)return;
  body.replaceChildren();
- const loading=document.createElement('tr'),loadingCell=document.createElement('td');loadingCell.colSpan=11;loadingCell.textContent='Chargement du tableau GLOBAL…';loading.append(loadingCell);body.append(loading);
+ const loading=document.createElement('tr'),loadingCell=document.createElement('td');loadingCell.colSpan=10;loadingCell.textContent='Chargement du tableau GLOBAL…';loading.append(loadingCell);body.append(loading);
  try{
   const data=await resultCall('teacher-app-matrix-get');
   const entries=new Map((data.entries||[]).map(e=>[e.preset_slug+'|'+e.app_key,e]));
@@ -1322,20 +1322,21 @@ async function loadTeacherAppPreview(){
    const bulk=(caption,value)=>{const btn=document.createElement('button');btn.type='button';btn.className='teacher-matrix-action'+(value?'':' subdued');btn.textContent=caption;
     btn.onclick=async()=>{const changes=controls.map(c=>change(c.slug,app,{visible:value}));if(await save(changes,[...all.querySelectorAll('button')]))controls.forEach(c=>c.visible.checked=value)};all.append(btn)};
    bulk('Visible partout',true);bulk('Cacher partout',false);tr.append(all);
+   const allConfig=allSettings.get(app.app_key);
    const orderCell=document.createElement('td');orderCell.className='teacher-matrix-order';
    const order=document.createElement('input');order.type='number';order.min='0';order.max='100000';order.value=String(commonOrder(app));order.setAttribute('aria-label','Ordre global — '+app.title);
    const ok=document.createElement('button');ok.type='button';ok.textContent='OK';ok.className='teacher-matrix-order-ok';
    const applyOrder=async()=>{const num=Number(order.value);if(!Number.isInteger(num)||num<0||num>100000){info('Ordre incorrect : entier entre 0 et 100000',true);return}
-    if(await save(APP_SPACES.map(([slug])=>change(slug,app,{order:num})),[order,ok])){app.display_order=num;tr.dataset.order=String(num);order.classList.remove('dirty');ok.classList.remove('dirty');sortRows()}
+    if(saving||!allConfig)return;
+    if(!await save(APP_SPACES.map(([slug])=>change(slug,app,{order:num})),[order,ok])){info('Ordre des classes : enregistrement incomplet, réessaie.',true);return}
+    app.display_order=num;tr.dataset.order=String(num);sortRows();
+    if(!await saveAll(app,num,allSettings.get(app.app_key)?.section||allConfig.section||'calculs_ecrits',[order,ok])){info('Ordre des classes enregistré, mais pas celui de Toutes. Réessaie.',true);return}
+    order.classList.remove('dirty');ok.classList.remove('dirty');info('✓ Ordre enregistré pour les classes et Toutes');
    };
    order.oninput=()=>{order.classList.add('dirty');ok.classList.add('dirty')};order.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();applyOrder()}};ok.onclick=applyOrder;
    orderCell.append(order,ok);tr.append(orderCell);
-   const allConfig=allSettings.get(app.app_key)||{all_order:app.display_order??0,section:app.hub_section||'calculs_ecrits'};
-   const allOrderCell=document.createElement('td');allOrderCell.className='teacher-matrix-order';
-   const allOrder=document.createElement('input');allOrder.type='number';allOrder.min='0';allOrder.max='100000';allOrder.value=String(allConfig.all_order);allOrder.setAttribute('aria-label','Ordre Toutes — '+app.title);
-   const allOk=document.createElement('button');allOk.type='button';allOk.textContent='OK';allOk.className='teacher-matrix-order-ok';
-   const saveOrder=async()=>{const n=Number(allOrder.value);if(!Number.isInteger(n)||n<0||n>100000){info('Ordre Toutes invalide',true);return}if(await saveAll(app,n,allSettings.get(app.app_key)?.section||allConfig.section||'calculs_ecrits',[allOrder,allOk])){allOrder.classList.remove('dirty');allOk.classList.remove('dirty')}};
-   allOrder.oninput=()=>{allOrder.classList.add('dirty');allOk.classList.add('dirty')};allOrder.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveOrder()}};allOk.onclick=saveOrder;allOrderCell.append(allOrder,allOk);tr.append(allOrderCell);
+   if(!allConfig){order.disabled=true;ok.disabled=true;orderCell.title='Classement Toutes indisponible : recharge le tableau.'}
+   else if(Number(allConfig.all_order)!==commonOrder(app)){orderCell.title='Ordres existants différents : OK appliquera cette valeur aux classes et à Toutes.'}
    // La page Toutes possède sa propre catégorie, indépendante des cinq classes.
    const allSectionCell=document.createElement('td');
    allSectionCell.className='teacher-matrix-all-section';
@@ -1343,8 +1344,10 @@ async function loadTeacherAppPreview(){
    allSection.className='teacher-matrix-select';
    allSection.setAttribute('aria-label','Section Toutes — '+app.title);
    for(const [key,title] of ALL_SECTIONS)allSection.add(new Option(title,key));
-   allSection.value=allConfig.section|| (allConfig.stage==='test'?'test':app.hub_section||'calculs_ecrits');
+   allSection.value=allConfig?.section|| (allConfig?.stage==='test'?'test':app.hub_section||'calculs_ecrits');
+   allSection.disabled=!allConfig;
    allSection.onchange=async()=>{
+    if(!allConfig)return;
     const previous=allSettings.get(app.app_key)?.section||allConfig.section||app.hub_section||'calculs_ecrits';
     if(!await saveAll(app,Number(allSettings.get(app.app_key)?.all_order??allConfig.all_order),allSection.value,[allSection]))allSection.value=previous;
    };
@@ -1359,6 +1362,6 @@ async function loadTeacherAppPreview(){
    if(!confirm('Retirer '+affected.length+' sélection(s) « Du jour » de cette colonne ?'))return;
    if(await save(affected.map(app=>change(slug,app,{featured:false})),[btn]))loadTeacherAppPreview();
   }});
-  if(!apps.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=11;td.textContent='Aucune application à afficher.';tr.append(td);body.append(tr)}
- }catch(e){body.replaceChildren();const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=11;td.textContent='Impossible de charger : '+e.message;tr.append(td);body.append(tr)}
+  if(!apps.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=10;td.textContent='Aucune application à afficher.';tr.append(td);body.append(tr)}
+ }catch(e){body.replaceChildren();const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=10;td.textContent='Impossible de charger : '+e.message;tr.append(td);body.append(tr)}
 }
