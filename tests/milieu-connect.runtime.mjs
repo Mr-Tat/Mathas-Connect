@@ -98,8 +98,8 @@ test('Chromium réel avec JWT simulé, handler et PostgreSQL réels : preuve nat
   await page.locator('#refreshProgress').click();await page.locator('#refreshProgress').filter({hasText:'Actualiser la progression'}).waitFor();
   assert.equal(await page.locator('[data-start="gi2"]').isEnabled(),false);
   const guideState=await page.evaluate(()=>JSON.stringify({snapshot:official.snapshot,progress,run,storage:Object.entries(localStorage)}));
-  await page.locator("#openHalfGuide").click();await page.locator('[data-guide-method="0"]').check();await page.locator('[data-guide-method="1"]').check();await page.locator('[data-guide-method="2"]').check();await page.locator("#guideOdd").check();
-  await page.locator("#guideAnswer").fill("5,5");await page.locator("#guideValidate").click();assert.match(await page.locator("#guideFeedback").innerText(),/Bravo/);
+   await page.locator("#openHalfGuide").click();await page.locator('[data-guide-method="0"]').check();await page.locator("#guideHands").click();await page.locator('[data-guide-method="1"]').check();await page.locator('[data-guide-cut="0"]').click();await page.locator('[data-guide-method="2"]').check();await page.locator("#guideTwins").fill("4");await page.locator("#guideOdd").check();const guideN=Number((await page.locator("#guideCalculation").innerText()).split(" ")[0]);
+  await page.locator("#guideAnswer").fill(String(guideN/2).replace(".",","));await page.locator("#guideValidate").click();assert.match(await page.locator("#guideFeedback").innerText(),/Bravo/);
   await page.locator("#closeHalfGuide").click();await page.locator("dialog.half-guide").waitFor({state:"detached"});assert.equal(await page.evaluate(()=>JSON.stringify({snapshot:official.snapshot,progress,run,storage:Object.entries(localStorage)})),guideState);assert.equal(recordCalls,0);assert.equal(shareCalls,0);assert.equal(await page.locator('[data-start="gi2"]').isEnabled(),false);
 
   await page.locator('[data-start="gi1"]').click();
