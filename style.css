@@ -640,17 +640,17 @@ button.request-reconnect-badge:focus-visible{outline:3px solid #2056a5;outline-o
 
 /* Tableau Applications : largeur compacte et en-tête lié au scroll de la page. */
 #teacher-apps .teacher-app-table th:nth-child(9){width:90px}
-#teacher-apps .teacher-app-table th:nth-child(10){width:55px}
+#teacher-apps .teacher-app-table th:nth-child(10){width:55px;font-size:11px;overflow-wrap:anywhere}
 @media (min-width:1024px){
  #teacher-apps .teacher-app-scroll{overflow:visible;max-height:none}
  #teacher-apps .teacher-app-table{width:100%;min-width:0;table-layout:fixed}
  #teacher-apps .teacher-app-table th,#teacher-apps .teacher-app-table td{padding:5px 3px}
- #teacher-apps .teacher-app-table th:first-child,#teacher-apps .teacher-app-table td:first-child{width:14%;min-width:0;padding:5px 4px;left:auto}
- #teacher-apps .teacher-app-table th:nth-child(n+2):nth-child(-n+6){width:11.4%}
+ #teacher-apps .teacher-app-table th:first-child,#teacher-apps .teacher-app-table td:first-child{width:13%;min-width:0;padding:5px 4px;left:auto}
+ #teacher-apps .teacher-app-table th:nth-child(n+2):nth-child(-n+6){width:11.2%}
  #teacher-apps .teacher-app-table th:nth-child(7){width:8%}
  #teacher-apps .teacher-app-table th:nth-child(8){width:10%}
  #teacher-apps .teacher-app-table th:nth-child(9){width:8%}
- #teacher-apps .teacher-app-table th:nth-child(10){width:3%}
+ #teacher-apps .teacher-app-table th:nth-child(10){width:5%;font-size:10px;overflow-wrap:anywhere}
  #teacher-apps .teacher-app-table thead th{top:0;font-size:12px;z-index:10}
  #teacher-apps .teacher-app-table thead th:first-child{z-index:11}
  #teacher-apps .teacher-matrix-app-link{gap:5px}
