@@ -56,9 +56,8 @@
 - Le [contrat complet](CONTRAT_FONCTIONNEL_COMMUN_APPLICATIONS_20261109.md), la [doctrine historique](DOCTRINE_EFFICACITE_ET_RETEX_20261104.md) et le [suivi hérité](SUIVI_DECISIONS_OUVERTES_20261107.md) restent conservés. Ne pas supposer clos un point historique sans nouvelle preuve.
 
 
-- La moitié — [#380](https://github.com/Mr-Tat/Mathas-Connect/pull/380) fusionnée `9175806f`, v0.3.9/cache v054 : guide compact PC scolaire, techniques à gauche ; [Chromium 46681710712](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46681710712), [Pages 46681942092](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46681942092), [HTTP SHA-256 46681945759](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46681945759) OK. Auth réelle et tactile physique non exécutés. [Fiche](applications/milieu-segment.md).
+- La moitié — v0.3.9/v054, [#380](https://github.com/Mr-Tat/Mathas-Connect/pull/380) et [#348 Auth réelle locale](https://github.com/Mr-Tat/Mathas-Connect/pull/348) fusionnées ; [4/4 CI](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46700835918), [HTTP SHA-256 commun 7/7](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46700565022), Edge v6 alignée. Reste Auth hébergée fictive et PC physique. [Fiche](applications/milieu-segment.md).
 
-- Abaque — [#343](https://github.com/Mr-Tat/Mathas-Connect/pull/343) publiée ; [#346](https://github.com/Mr-Tat/Mathas-Connect/pull/346) recette navigateur historique à actualiser. **#365 fusionnée le 27/11** : correction visuelle de l’aide activité 2 sur source+Connect, [fiche](applications/abaque-activite2-aide-responsive-20261127.md) ; code `main` confirmé, Pages et recette Auth à vérifier, sans changement pédagogique.
 
 - 27/11/2026 — [Compte unique multiclasse](applications/multiclass-identity-projection-20261127.md) : correction identité, capture et retrait d'inscription ; état de recette dans la fiche.
 
@@ -66,4 +65,4 @@
 
 - Rejeu XP commun (30/11) : voir [fiche dédiée](applications/rejeu-xp-commun-20261130.md) ; candidat à recetter puis publier.
 
-- Abaque activité 3 — [#379](https://github.com/Mr-Tat/Mathas-Connect/pull/379) fusionnée `87c5ccfe` : pavé sous Accueil, source #5 fusionnée, huit workflows candidat verts, [Pages 46682264568](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46682264568) OK ; HTTP/SHA indépendant non effectué. [Fiche](applications/abaque-aides-gratuites-v5-20261201.md).
+- Abaque — [#379](https://github.com/Mr-Tat/Mathas-Connect/pull/379) et [source #5](https://github.com/Mr-Tat/abaque-m-1/pull/5) fusionnées ; 8/8 CI et [nouvelle Auth réelle locale](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46700835309) réussies, [HTTP SHA-256 commun 7/7](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46700565022), Edge v15/V5 alignées. #347 clôturée obsolète, #346 déjà fusionnée. Reste Auth hébergée fictive et PC physique. [Fiche](applications/abaque-aides-gratuites-v5-20261201.md).
