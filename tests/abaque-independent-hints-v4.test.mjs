@@ -9,7 +9,7 @@ const proof=(kind,flags={},version=4)=>({version,eventId:id,expectedResetEpoch:0
  tasks:Array.from({length:{one:4,three:12,five:20}[kind]},()=>task(flags)),completed:true,master:false});
 
 test('V4 : aides indépendantes, trois barèmes progressifs',()=>{
- assert.equal(VERSION,4);
+ assert.equal(VERSION,5);
  const expected={one:[3,3,3,3],three:[3,3,2,2],five:[3,2,1,0],
   lives:[3,1,2,1],sudden:[6,2,4,2]};
  for(const [mode,points] of Object.entries(expected)){
@@ -40,8 +40,8 @@ test('Connect : position, autonomie et verrous 75 % / professeur restent',()=>{
  assert.ok(j>=0);
  assert.ok(h.indexOf('class="btn t3HelpBtn t3UnitsBtn"',j)<h.indexOf('class="btn t3HelpBtn t3Open"',j));
  assert.match(h,/if\(ex\.open\|\|ex\.units\)renderBoard\(i\)/);
- assert.match(h,/const openAbacus=\(\)=>\{ex\.units=true;ex\.usedUnits=true;ex\.helpUsed=true;runUsedHelp=true/);
- assert.match(h,/Les aides gratuites restent facultatives/);
+ assert.match(h,/const openAbacus=\(\)=>\{ex\.units=true;ex\.usedUnits=true;ex\.helpUsed=paidHelp\(ex\);runUsedHelp=runUsedHelp\|\|ex.helpUsed/);
+ assert.match(h,/Les aides gratuites sont affichées/);
  assert.match(h,/recordMode\(selectedMode,runCorrect,total,runDots,!runUsedHelp\)/);
  assert.match(h,/case 'stage1_only':teacherAllows=what==='stage1'/);
  assert.match(h,/case 'through_2':teacherAllows=what==='stage1'\|\|what==='stage2'/);
@@ -53,8 +53,21 @@ test('Connect : position, autonomie et verrous 75 % / professeur restent',()=>{
 test('Nouvelle preuve certifiée V4 et migration SQL sans réécriture des anciens scores',()=>{
  const bridge=read('apps/GRAN-abaque-m-1/connect/native-bridge.js');
  const sql=read('supabase/migrations/20261117110002_abaque_independent_hints_v4.sql');
- assert.match(bridge,/version:4/);
+ assert.match(bridge,/version:5/);
  assert.match(sql,/NOT IN \(''1'',''2'',''3'',''4''\)/);
  assert.match(sql,/p_result->>''ruleset'' IN \(''3'',''4''\)/);
  assert.doesNotMatch(sql,/DELETE FROM|DROP TABLE|TRUNCATE TABLE/);
+});
+
+test('V5 : les aides gratuites autorisent la coupe et les XP complets, V4 historique intact',()=>{
+ for(const [kind,flags,points] of [['one',{units:true,manip:true},12],['three',{units:true},36],['five',{},60]]){
+  const v=judgeCompletion(proof(kind,flags,5));assert.equal(v.assisted,false);assert.equal(v.cleanPerfect,true);assert.equal(v.points,points);
+ }
+ for(const [kind,flags] of [['three',{manip:true}],['five',{units:true}],['five',{manip:true}],['five',{units:true,manip:true}]]){
+  const v=judgeCompletion(proof(kind,flags,5));assert.equal(v.assisted,true);assert.equal(v.cleanPerfect,false);
+ }
+ assert.equal(judgeCompletion(proof('one',{units:true,manip:true},4)).cleanPerfect,false);
+ const rec={...proof('one',{},5),kind:'sudden',tasks:[task({manip:true}),task({answer:0})]};
+ assert.equal(judgeCompletion(rec).cleanRecord,false);
+ assert.equal(judgeCompletion({...rec,tasks:[task(),task({answer:0})]}).cleanRecord,true);
 });

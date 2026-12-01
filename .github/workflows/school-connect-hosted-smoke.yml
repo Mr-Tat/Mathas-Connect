@@ -1,0 +1,60 @@
+name: Connexion scolaire — fichiers Pages hébergés (lecture seule)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/school-connect-hosted-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Comparer les vrais fichiers Pages aux octets du dépôt (aucun compte)
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {execFileSync} from 'node:child_process';
+          import {setTimeout as delay} from 'node:timers/promises';
+          const roots = ['apps/DIV-Milieu-de-segment-1','apps/GRAN-abaque-m-1','apps/addition-plusieurs','apps/calculs-melanges','apps/multiplication-simple','apps/objective-record','apps/soustraction-simple'];
+          const tracked = execFileSync('git',['ls-files','-z','--',...roots,'sw.js','service-worker.js','manifest.json','manifest.webmanifest']).toString().split('\0');
+          const caches = tracked.filter(p=>/(?:^|\/)(?:sw(?:[-.][^/]*)?\.js|service-worker\.js|manifest\.(?:json|webmanifest))$/i.test(p) && !p.includes('/tests/'));
+          const files = [...new Set([...["app.js","apps/DIV-Milieu-de-segment-1/index.html","apps/GRAN-abaque-m-1/connect/bootstrap.mjs","apps/GRAN-abaque-m-1/connect/professeur.mjs","apps/GRAN-abaque-m-1/index.html","apps/addition-plusieurs/index.html","apps/calculs-melanges/completion-contract.mjs","apps/calculs-melanges/connect-pilot.mjs","apps/calculs-melanges/index.html","apps/calculs-melanges/native-bridge.js","apps/calculs-melanges/offline-queue.mjs","apps/calculs-melanges/sync-protocol.mjs","apps/multiplication-simple/certified-classic.mjs","apps/multiplication-simple/index.html","apps/objective-record/certified-addition-ui.mjs","apps/objective-record/certified-addition.mjs","apps/objective-record/certified-extended-ui.mjs","apps/objective-record/certified-extended.mjs","apps/objective-record/certified-multiple-ui.mjs","apps/objective-record/certified-multiple.mjs","apps/objective-record/eleve.html","apps/objective-record/eleve.mjs","apps/objective-record/release-routing.mjs","apps/soustraction-simple/certified-school.mjs","apps/soustraction-simple/index.html","hub.html","hub.js","index.html","style.css"],...caches])];
+          const hash = data => createHash('sha256').update(data).digest('hex');
+          const base = 'https://mr-tat.github.io/Mathas-Connect/';
+          const release = process.env.GITHUB_SHA;
+          async function verify(path) {
+            const expected = hash(readFileSync(path));
+            let detail = '';
+            for (let attempt=0;attempt<4;attempt++) {
+              try {
+                const url = base + path.split('/').map(encodeURIComponent).join('/') + '?release-check=' + release + '-' + attempt;
+                const response = await fetch(url,{headers:{'cache-control':'no-cache'},signal:AbortSignal.timeout(20000)});
+                const actual = hash(Buffer.from(await response.arrayBuffer()));
+                if (response.ok && actual===expected) {
+                  console.log('OK ' + path + ' sha256=' + actual);
+                  return true;
+                }
+                detail = 'HTTP ' + response.status + ' sha256=' + actual + ' expected=' + expected;
+              } catch(error) { detail = String(error); }
+              if (attempt<3) await delay(5000);
+            }
+            console.error('MISMATCH ' + path + ' ' + detail);
+            return false;
+          }
+          let failures=0;
+          for(let offset=0;offset<files.length;offset+=5) {
+            const results=await Promise.all(files.slice(offset,offset+5).map(verify));
+            failures+=results.filter(x=>!x).length;
+          }
+          console.log('Hosted exact-byte comparison: '+(files.length-failures)+'/'+files.length);
+          if(failures) process.exitCode=1;
+          JS

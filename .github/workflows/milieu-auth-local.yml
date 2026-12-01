@@ -6,6 +6,8 @@ on:
       - 'tests/local/milieu-auth-edge.ts'
       - 'tests/local/run-milieu-auth-local.sh'
       - 'tests/local/abaque-prepare.mjs'
+      - 'tests/postgres/calculs-melanges-fixture.sql'
+      - 'tests/postgres/calculs-melanges-auth-fixture.sql'
       - 'apps/DIV-Milieu-de-segment-1/**'
       - 'supabase/functions/connect-milieu/**'
       - 'supabase/release-candidates/*milieu*'

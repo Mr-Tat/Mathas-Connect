@@ -1,21 +1,21 @@
 // Shared proof validation, executed by the server before its atomic RPC.
 // No XP amount, trophy flag or native local-storage snapshot is accepted.
 export const APP_KEY='abaque-longueurs';
-export const VERSION=4; // V1/V2/V3 restent immuables pour les reçus et preuves en attente.
+export const VERSION=5; // V1 à V4 restent immuables pour les reçus et preuves en attente.
 export const MAX_TASKS=20;
 // The first ten successful record conversions carry arithmetic proofs. Later
 // successes cannot earn any extra XP; run-length segments keep their native
 // points/records exact without growing a proof array or imposing a game cap.
 export function recordPoints(kind,count,version=VERSION){
- if(!Number.isSafeInteger(count)||count<0||![1,2,3,4].includes(version)||!['lives','sudden'].includes(kind))fail();
+ if(!Number.isSafeInteger(count)||count<0||![1,2,3,4,5].includes(version)||!['lives','sudden'].includes(kind))fail();
  // Après 10 réussites, toutes les aides sont désactivées : pas de preuve détaillée supplémentaire.
  return count*(version===1?(kind==='sudden'?2:1):(kind==='sudden'?6:3));
 }
 export function conversionPoints(kind,{manip=false,units=false}={},version=VERSION){
- if(!['one','three','five','lives','sudden'].includes(kind)||![2,3,4].includes(version))fail();
+ if(!['one','three','five','lives','sudden'].includes(kind)||![2,3,4,5].includes(version))fail();
  // V3 : en 1 page, la manipulation de la virgule est automatique et gratuite.
  // Seul l'abaque coûte 1 point (3 -> 2), les autres modes conservent 3/2/1.
- if(version===4){
+ if(version>=4){
   // V4 : prix progressifs, aides indépendantes. Les modes records conservent 3/2/1.
   const base=kind==='one'?3:kind==='three'?(manip?2:3):kind==='five'?
     3-Number(units)-2*Number(manip):(units?1:manip?2:3);
@@ -42,7 +42,7 @@ function conversion(task,version){
  return {good:task.answer===expected,corrected:task.correctedAnswer===expected,manip:task.manip,units:task.units};
 }
 export function judgeCompletion(raw){
- if(!object(raw)||![1,2,3,VERSION].includes(raw.version)||!UUID.test(raw.eventId)||!integer(raw.expectedResetEpoch,0,Number.MAX_SAFE_INTEGER)||!((raw.completed===true&&raw.abandoned!==true)||(raw.completed===false&&raw.abandoned===true))||raw.master!==false||
+ if(!object(raw)||![1,2,3,4,VERSION].includes(raw.version)||!UUID.test(raw.eventId)||!integer(raw.expectedResetEpoch,0,Number.MAX_SAFE_INTEGER)||!((raw.completed===true&&raw.abandoned!==true)||(raw.completed===false&&raw.abandoned===true))||raw.master!==false||
   ['xp','trophies','state','studentId','points','firstTry','assisted'].some(key=>Object.hasOwn(raw,key)))fail();
  const kind=raw.kind;
  if(raw.completed===false&&!['lives','sudden'].includes(kind))fail();
@@ -67,7 +67,9 @@ export function judgeCompletion(raw){
   if(!Array.isArray(raw.tasks)||raw.tasks.length<1||raw.tasks.length>MAX_TASKS||(!record&&raw.tasks.length!==expectedCount))fail();
   for(const [index,task] of raw.tasks.entries()){
    const judged=conversion(task,raw.version);
-   if(raw.version>=2&&(raw.version===3&&kind==='one'?judged.units:(judged.manip||judged.units)))assisted=true;
+   // V5 : seules les aides payantes réduisent les droits XP ou empêchent une coupe.
+   const paid=raw.version>=5?(kind==='one'?false:kind==='three'?judged.manip:(judged.manip||judged.units)):(raw.version===3&&kind==='one'?judged.units:(judged.manip||judged.units));
+   if(raw.version>=2&&paid)assisted=true;
    if(record){
     if(errors===(kind==='lives'?3:1)||task.correctedAnswer!=null||
      (successes>=1&&judged.units)||(successes>=3&&judged.manip))fail();

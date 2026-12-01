@@ -8,7 +8,8 @@ Remplir **OK / ÉCHEC / NON EXÉCUTÉ / SANS OBJET**, lien run/capture ou journa
 
 | Test minimal et condition d'arrêt | Contrat/Node | PG + Auth/Edge locaux | Chromium vrai moteur | Pages + LAB authentifié |
 | --- | :---: | :---: | :---: | :---: |
-| Démarrage **sans compte / hors connexion Connect** depuis HUB + URL directe : avec/sans classe, SDK/Edge inaccessibles, clics Guidé + Classique, retour menu, stockage local isolé | ✓ | – | ✓ **obligatoire** | ✓ |
+| Démarrage **autonome sans classe**, sans compte ni SDK/Edge : menus, guidé si présent, Classique, retour menu et résultats locaux isolés ; une première ouverture sans cache requiert Internet | ✓ | – | ✓ **obligatoire** | ✓ |
+| HUB **scolaire** / lien de classe : identité et appareil approuvés requis, y compris avec `libre=1`, ancienne préférence libre, Auth/SDK indisponible ; aucun bouton « Jouer librement », aucune nouvelle partie hors connexion | ✓ | ✓ | ✓ **obligatoire** | ✓ |
 | Lancement scolaire `requireConnect=1` sans Auth valide : **pas de partie non certifiée ni de faux XP** | ✓ | ✓ | ✓ **obligatoire** | ✓ |
 | Moteur original, mode libre, vrais menus, saisies et focus (320 px) | ✓ | – | ✓ | ✓ |
 | Session approuvée / révoquée ; classe et autre élève refusés | ✓ | ✓ | ✓ | ✓ |
@@ -26,6 +27,8 @@ Remplir **OK / ÉCHEC / NON EXÉCUTÉ / SANS OBJET**, lien run/capture ou journa
 Pour outils sans XP, marquer explicitement **sans objet** plutôt que simuler des points. Pour applications sans tables ou sans mode HARD, ne pas leur inventer des tests de tables/HARD. L'exigence d'un vrai navigateur authentifié reste pour les flux concernés.
 
 ## Trois portes bloquantes, pas une autorisation à chaque micro-étape
+
+**Contrôle obligatoire pour toute application (Monsieur T joueur, 27/11/2026).** Avec un professeur authentifié et son profil joueur dédié sans acquis, lancer directement chaque activité, sous-activité, difficulté et mode existant, y compris les défis conditionnels, alors que les verrous et seuils élèves restent actifs. Vérifier l'ouverture côté interface et l'acceptation de la session/exercice côté serveur. Contrôle négatif : élève fictif sans acquis, même classe et même activité, y compris avec `joueur=prof` falsifié ; les droits restent ceux de l'élève. Aucune attribution artificielle, aucune modification des autorisations/catégories de classe, pas de contournement de la preuve, de la sécurité ou du consentement de projection. Noter les résultats distinctement dans la fiche, et préciser SANS OBJET pour les modes inexistants. Tant que ce contrôle n'est pas réussi, ne pas considérer le contrat Monsieur T validé.
 
 **A — Prête pour la PR technique :** moteur et modes audités, échec P0 absent, contrat, tests locaux pertinents, compatibilité SQL, matrice professeur, portée diff, manifeste et rollback. CI sur SHA exact ; pas de secrets ni de vrais élèves ; migrations **non exécutées** à ce stade.
 

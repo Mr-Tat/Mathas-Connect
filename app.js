@@ -1,4 +1,4 @@
-import {installMilieuProfessor} from './milieu-professor.mjs';
+import {installMilieuProfessor} from './milieu-professor.mjs?v=20261130-rejeu-xp-v1';
 import {avatarGlyph,avatarColor} from './avatar-catalog.js';
 import {attachResultsOverviewSticky} from './results-overview-sticky.mjs';
 import {hubUrl} from './connect-context.js';
@@ -110,6 +110,9 @@ async function teacher(){
  const r=await call('teacher-dashboard');
  const box=$('class-selector');
  box.replaceChildren(...(r.classes||[]).filter(c=>!c.name.includes('TEST')).map(c=>new Option(c.name,c.id)));
+ const authBox=$('auth-class'),previousAuthClass=authBox.value;
+ authBox.replaceChildren(...(r.classes||[]).map(c=>new Option(c.name,c.id)));
+ authBox.value=[...authBox.options].some(o=>o.value===previousAuthClass)?previousAuthClass:box.value;
  $('year-selector').replaceChildren(...(r.years||[]).map(v=>new Option(v.label,v.id)));
  show('teacher');showTeacherTab('home');
  // Accueil GLOBAL : une seule requête pour toutes les classes.
@@ -237,10 +240,20 @@ async function refresh(){
    });
    const archive=document.createElement('button');archive.type='button';archive.className='soft';archive.textContent='Archiver cet élève';archive.title='Désactiver le compte tout en conservant ses résultats';
    archive.onclick=()=>run(async()=>{
-    if(!confirm('Archiver '+e.display_name+' ? Tous ses appareils seront révoqués, mais ses résultats seront conservés.'))return;
+    if(!confirm('Archiver '+e.display_name+' dans TOUTES ses classes ? Tous ses appareils seront révoqués, mais ses résultats seront conservés.'))return;
     await call('teacher-manage-student',{classId:id,studentId:e.id,operation:'archive'});
     await refresh();msg('Élève archivé et résultats conservés.',true)
    });
+   if(e.multiClass){
+     const badge=document.createElement('p');badge.className='hint';badge.textContent='Compte partagé avec une autre classe : acquis et appareils communs.';item.append(badge);
+     const detach=document.createElement('button');detach.type='button';detach.className='soft';detach.textContent='Retirer de cette classe uniquement';
+     detach.onclick=()=>run(async()=>{
+       if(!confirm('Retirer '+e.display_name+' de cette classe uniquement ? Son compte, ses acquis et ses autres classes restent inchangés.'))return;
+       await call('teacher-detach-student-class',{classId:id,studentId:e.id,confirmed:true});
+       await refresh();msg('Inscription retirée, compte conservé.',true)
+     });
+     item.append(detach);
+   }
    item.append(archive);
    students.append(item);
  }
@@ -464,7 +477,7 @@ $('finish-avatar').onclick=()=>run(async()=>{
  rememberRecentProfile(cls,$('first-name').value.trim()+' '+$('last-initial').value.trim().toUpperCase());
  stopWaiting();location.href=hubLink;
 });
-$('continue-profile').onclick=()=>{if(existingProfileClass&&hubLink.includes('toutes=1')&&existingProfileClass===labTestClass)location.href=hubLink;else if(existingProfileClass)location.href=hubUrl(existingProfileClass);else location.href=hubLink};
+$('continue-profile').onclick=()=>{if(existingProfileClass&&hubLink.includes('toutes=1')&&existingProfileClass===labTestClass)location.href=hubLink;else if(existingProfileClass===cls)location.href=hubLink;else if(existingProfileClass)location.href=hubUrl(existingProfileClass);else location.href=hubLink};
 $('switch-profile').onclick=()=>run(async()=>{
  if(!confirm('Changer de profil sur cet appareil ? Les scores et XP restent sauvegardés. Le professeur devra autoriser de nouveau cet appareil si tu reviens à ce profil.'))return;
  await call('student-release');const {error}=await sb.auth.signOut({scope:'local'});if(error)throw error;
@@ -766,8 +779,8 @@ function openParcoursDialog({scope,studentId=null,studentName='',count=null,appK
  const dialog=document.createElement('dialog');dialog.className='parcours-dialog';
  const form=document.createElement('form');const title=document.createElement('h2');title.textContent='Recommencer le parcours';
  const description=document.createElement('p');
- description.textContent=appName+' · '+name+(scope==='class'?' · toute la classe ('+count+' élèves)':'')+'. Les anciens résultats sont archivés et les XP restent acquis.';
- const xpLabel=document.createElement('label');xpLabel.className='parcours-xp-choice';const xp=document.createElement('input');xp.type='checkbox';xp.checked=appKey!=='melange-calculs-ecrits';
+ description.textContent=appName+' · '+name+(scope==='class'?' · toute la classe ('+count+' élèves)':'')+'. Les anciens résultats sont archivés et les XP restent acquis. Pour un élève inscrit dans plusieurs classes, le nouveau parcours est commun à toutes ses classes.';
+ const xpLabel=document.createElement('label');xpLabel.className='parcours-xp-choice';const xp=document.createElement('input');xp.type='checkbox';xp.checked=true;
  const xpText=document.createElement('span');xpText.textContent='Permettre de regagner des XP au cours du nouveau parcours (en plus des acquis)';xpLabel.append(xp,xpText);
  const checkLabel=document.createElement('label');checkLabel.textContent='Pour confirmer, recopie exactement : '+name;
  const check=document.createElement('input');check.required=true;check.autocomplete='off';checkLabel.append(check);
@@ -846,8 +859,7 @@ function multiplierLockPanel(container,studentId=null,appKey='multiplication-ecr
   if(cls)$('auth-class').value=cls;
   $('auth-app').value=appKey;
   $('auth-scope').value=studentId?'student':'class';
-  showTeacherTab('authorizations');
-  void loadAuthorizations(studentId);
+  showTeacherTab('authorizations',studentId);
  };
  container.append(link);
 }
@@ -863,7 +875,7 @@ function addParcoursControls(container,studentId,name,appKey,appName,xpSnapshot=
  const title=document.createElement('strong');title.textContent='Parcours de cet élève';
  const summary=document.createElement('div');summary.textContent='Chargement des anciens parcours…';
  const reset=document.createElement('button');reset.type='button';reset.className='results-restart-button';reset.textContent='⚙ Nouvelle progression · Autorisations';
- reset.onclick=()=>{ $('auth-class').value=$('class-selector').value;$('auth-app').value=appKey;$('auth-scope').value='student';showTeacherTab('authorizations');void loadAuthorizations(studentId); };
+ reset.onclick=()=>{ $('auth-class').value=$('class-selector').value;$('auth-app').value=appKey;$('auth-scope').value='student';showTeacherTab('authorizations',studentId); };
  panel.append(title,summary,reset);container.append(panel);if(appKey==='multiplication-ecrite-simple'||mixedAllowed(appKey))multiplierLockPanel(container,studentId,appKey);
  resultCall('teacher-parcours-history',{studentId,appKey}).then(r=>{
   if(!summary.isConnected)return;
@@ -904,9 +916,7 @@ for(let n=2;n<=9;n++){
  label.append(input,document.createTextNode(' '+n));
  $('auth-multipliers').append(label);
 }
-for(const [id,{name}] of Object.entries(CLASS_SPACES))
- $('auth-class').add(new Option(name,CLASS_SPACES[id].id));
-$('auth-class').add(new Option('Classe TEST',labTestClass));
+// Authorization classes are populated from the authenticated teacher dashboard.
 let authLocks=[],authAid=[],authLoadSequence=0,authSettingsLoaded=false,authRoster=[];
 const authRestartApps=new Set(['addition-ecrite-simple','addition-ecrite-multiple','multiplication-ecrite-simple','soustraction-ecrite-simple','melange-calculs-ecrits']);
 const authTableApps=new Set(['multiplication-ecrite-simple','melange-calculs-ecrits']);
@@ -954,7 +964,8 @@ async function loadAuthorizations(requestedStudent=null){
  const seq=++authLoadSequence;
  authSettingsLoaded=false;authRoster=[];$('auth-restart').disabled=true;
  $('auth-saved-summary').hidden=true;
- const cls=$('auth-class');if(!cls.value)cls.value=$('class-selector').value||CLASS_SPACES.observation.id;
+ const cls=$('auth-class');if(!cls.value&&!requestedStudent)cls.value=$('class-selector').value;
+ if(!cls.value){authSay('Sélectionne une classe autorisée.');return false;}
  // The Abaque uses class-wide rights only: do not call the multiplication RPCs.
  const isMilieu=$('auth-app').value==='milieu-segment';$('milieu-authorizations').hidden=!isMilieu;$('milieu-results').hidden=true;
  if(isMilieu){authSwitchView();$('auth-scope-wrap').hidden=true;$('auth-student-wrap').hidden=true;++abaqueModeSequence;abaqueModeEnabled(false);authSay('La moitié · résultats officiels et nouvelles progressions.');return false;}
@@ -975,10 +986,11 @@ async function loadAuthorizations(requestedStudent=null){
   const students=(dashboard.students||[]).slice().sort((a,b)=>String(a.display_name).localeCompare(String(b.display_name),'fr'));
   authRoster=students;
   for(const student of students)$('auth-student').add(new Option(student.display_name,student.id));
-  if(requestedStudent&&students.some(s=>s.id===requestedStudent))$('auth-student').value=requestedStudent;
-  if($('auth-scope').value==='student'&&!students.length){
-   $('auth-scope').value='class';
-   authSay('Aucun élève dans cette classe. Tu peux déjà préparer ses autorisations.');
+  if(requestedStudent)$('auth-student').value=students.some(s=>s.id===requestedStudent)?requestedStudent:'';
+  if($('auth-scope').value==='student'&&!$('auth-student').value){
+   // Never silently change an individual-pupil reset into a whole-class reset.
+   // The teacher must explicitly select the class scope if that is intended.
+   authSay('L’élève demandé est absent ou non sélectionné. Vérifie la classe et choisis explicitement un élève.');
   }else authSay('Réglages chargés · application aux nouvelles parties.');
   authRender();
   return true;
@@ -1102,12 +1114,13 @@ async function openAbaqueRestart(){
   if(roster.some(s=>typeof s.studentId!=='string'||typeof s.displayName!=='string'||!Number.isSafeInteger(s.resetEpoch)||s.resetEpoch<0)||new Set(roster.map(s=>s.studentId)).size!==roster.length)throw Error('Liste des élèves invalide.');
   const dialog=document.createElement('dialog');dialog.className='parcours-dialog';
   const form=document.createElement('form');const title=document.createElement('h2');title.textContent='Nouvelle progression · Abaque';
-  const description=document.createElement('p');description.textContent='Classe : '+className+'. Les XP et trophées permanents restent acquis. Les anciens résultats concernés sont archivés ; les défis se reverrouillent.';
+  const description=document.createElement('p');description.textContent='Classe : '+className+'. Les XP et trophées permanents restent acquis. Les anciens résultats concernés sont archivés ; les défis se reverrouillent. Un compte partagé redémarre aussi dans ses autres classes.';
   const makeSelect=(label,options)=>{const wrap=document.createElement('label');wrap.textContent=label;const select=document.createElement('select');for(const [text,value] of options)select.add(new Option(text,value));wrap.append(select);return {wrap,select}};
   const scope=makeSelect('Pour',[['Un élève','student'],['Toute la classe','class']]);
   const pupil=makeSelect('Élève',roster.map(s=>[s.displayName,s.studentId]));
   const part=makeSelect('Parcours à recommencer',[['Activité 3 uniquement','activity3'],['Application entière','all']]);
   const explanation=document.createElement('p');explanation.className='hint';
+  const replayLabel=document.createElement('label'),replay=document.createElement('input');replay.type='checkbox';replay.checked=true;replayLabel.append(replay,' Permettre de regagner les XP des activités recommencées');
   const checkLabel=document.createElement('label'),checkText=document.createElement('span'),check=document.createElement('input');check.required=true;check.autocomplete='off';checkLabel.append(checkText,check);
   const feedback=document.createElement('p');feedback.setAttribute('role','alert');
   const buttons=document.createElement('div');buttons.className='button-row';
@@ -1115,9 +1128,9 @@ async function openAbaqueRestart(){
   const go=document.createElement('button');go.type='submit';go.className='danger';go.textContent='Confirmer la nouvelle progression';
   const selected=()=>scope.select.value==='class'?roster:roster.filter(s=>s.studentId===pupil.select.value);
   const targetName=()=>scope.select.value==='class'?className:selected()[0]?.displayName||'';
-  const refresh=()=>{pupil.wrap.hidden=scope.select.value==='class';check.value='';checkText.textContent='Pour confirmer, recopie exactement : '+targetName();explanation.textContent=(part.select.value==='activity3'?'Activités 1 et 2 conservées. Les conversions et défis doivent être recommencés.':'Les trois activités et les défis doivent être recommencés.')+' Aucun recrédit XP automatique.'+(scope.select.value==='class'?' '+roster.length+' élèves concernés.':'')};
+  const refresh=()=>{pupil.wrap.hidden=scope.select.value==='class';check.value='';checkText.textContent='Pour confirmer, recopie exactement : '+targetName();explanation.textContent=(part.select.value==='activity3'?'Activités 1 et 2 conservées. Les conversions et défis doivent être recommencés.':'Les trois activités et les défis doivent être recommencés.')+' Les XP historiques restent acquis.'+(scope.select.value==='class'?' '+roster.length+' élèves concernés.':'')};
   scope.select.onchange=refresh;pupil.select.onchange=refresh;part.select.onchange=refresh;refresh();
-  buttons.append(cancel,go);form.append(title,description,scope.wrap,pupil.wrap,part.wrap,explanation,checkLabel,feedback,buttons);dialog.append(form);document.body.append(dialog);
+  buttons.append(cancel,go);form.append(title,description,scope.wrap,pupil.wrap,part.wrap,replayLabel,explanation,checkLabel,feedback,buttons);dialog.append(form);document.body.append(dialog);
   let submitting=false;
   dialog.addEventListener('cancel',e=>{if(submitting)e.preventDefault()});
   dialog.addEventListener('close',()=>{dialog.remove();abaqueRestartBusy=false;abaqueRestartButton.disabled=false},{once:true});
@@ -1126,11 +1139,11 @@ async function openAbaqueRestart(){
    const targets=selected(),name=targetName(),selectedScope=scope.select.value,selectedPart=part.select.value;
    if(!targets.length||!name||check.value.trim()!==name){feedback.textContent='Le nom de confirmation ne correspond pas.';return}
    if(seq!==authLoadSequence||$('auth-app').value!=='abaque-longueurs'||$('auth-class').value!==classId){feedback.textContent='La classe a changé : ferme et recharge la liste.';return}
-   submitting=true;for(const node of [scope.select,pupil.select,part.select,check,cancel,go])node.disabled=true;
+   submitting=true;for(const node of [scope.select,pupil.select,part.select,replay,check,cancel,go])node.disabled=true;
    feedback.textContent='Enregistrement de la nouvelle progression…';
    try{
-    const result=await abaqueTeacherRequest('teacher-parcours-restart',classId,{confirmed:true,scope:selectedScope,part:selectedPart,students:targets.map(({studentId,resetEpoch})=>({studentId,resetEpoch}))});
-    if(result.count!==targets.length||result.part!==selectedPart)throw Error('Accusé serveur inattendu.');
+    const result=await abaqueTeacherRequest('teacher-parcours-restart',classId,{confirmed:true,scope:selectedScope,part:selectedPart,repeatXp:replay.checked,students:targets.map(({studentId,resetEpoch})=>({studentId,resetEpoch}))});
+    if(result.count!==targets.length||result.part!==selectedPart||result.repeatXp!==replay.checked)throw Error('Accusé serveur inattendu.');
     dialog.close();authSay('✓ Nouvelle progression enregistrée · '+result.count+' élève(s).');
    }catch(error){
     feedback.textContent='Opération non confirmée : '+error.message+'. Ferme et recharge la liste avant de réessayer.';
@@ -1145,7 +1158,7 @@ abaqueRestartButton.onclick=()=>void openAbaqueRestart();
 
 const teacherTabs=['home','apps','authorizations','results','management'];
 installMilieuProfessor({sb,url,key});
-function showTeacherTab(tab){
+function showTeacherTab(tab,requestedStudent=null){
  const selected=teacherTabs.includes(tab)?tab:'home';
  if(selected!=='results')detachResultsOverviewSticky();
  for(const t of teacherTabs){
@@ -1153,7 +1166,7 @@ function showTeacherTab(tab){
   if(node)node.hidden=t!==selected;
  }
  if(selected==='apps')loadTeacherAppPreview();
- if(selected==='authorizations')void loadAuthorizations();
+ if(selected==='authorizations')void loadAuthorizations(requestedStudent);
  if(selected==='management'&&!busy)run(refresh);
  if(selected==='home'&&!busy)run(refreshGlobalRequests);
  if(selected==='results' && !currentTeacherSpace)run(showResults);
@@ -1222,14 +1235,28 @@ document.querySelectorAll('.teacher-space .teacher-space-small[href]').forEach(a
 });
 const APP_SECTIONS=[['objectif','Objectif'],['calculs_ecrits','Calculs écrits'],['depassement','Dépassement'],['revision','Révision'],['outil','Outils'],['jeux','Jeux']];
 const ALL_SECTIONS=[['test','🧪 Tests'],...APP_SECTIONS];
-const APP_SPACES=[['observation','Observation'],['phase1','Phase 1'],['phase2','Phase 2 A'],['phase2b','Phase 2 B'],['2eco','2 ECO']];
 
 async function loadTeacherAppPreview(){
  const body=$('teacher-app-tbody');if(!body)return;
  body.replaceChildren();
- const loading=document.createElement('tr'),loadingCell=document.createElement('td');loadingCell.colSpan=11;loadingCell.textContent='Chargement du tableau GLOBAL…';loading.append(loadingCell);body.append(loading);
+ const loading=document.createElement('tr'),loadingCell=document.createElement('td');loadingCell.colSpan=body.closest('table')?.querySelector('thead tr')?.children.length||10;loadingCell.textContent='Chargement du tableau GLOBAL…';loading.append(loadingCell);body.append(loading);
  try{
   const data=await resultCall('teacher-app-matrix-get');
+  if(!Array.isArray(data.spaces))throw Error('Catalogue des classes indisponible');
+  const APP_SPACES=data.spaces.map(s=>[s.slug,s.label]);
+  const header=body.closest('table')?.querySelector('thead tr');
+  if(header){
+   const first=header.firstElementChild,last=[...header.children].slice(-4);
+   const columns=APP_SPACES.map(([slug,label])=>{
+    const th=document.createElement('th'),button=document.createElement('button');
+    button.type='button';button.dataset.matrixClearDay=slug;button.className='teacher-matrix-clear';button.textContent='Vider « Du jour »';
+    th.append(document.createTextNode(label+' '),button);return th;
+   });
+   header.replaceChildren(first,...columns,...last);
+   const scroll=body.closest('.teacher-app-scroll');
+   if(scroll){scroll.classList.toggle('teacher-app-scroll-dynamic',APP_SPACES.length!==5);scroll.style.setProperty('--teacher-app-min-width',Math.max(900,600+APP_SPACES.length*150)+'px');}
+  }
+  loadingCell.colSpan=APP_SPACES.length+5;
   const entries=new Map((data.entries||[]).map(e=>[e.preset_slug+'|'+e.app_key,e]));
   const {data:{session:allSession}}=await sb.auth.getSession();
   let allSettings=new Map();
@@ -1257,7 +1284,7 @@ async function loadTeacherAppPreview(){
   const feedback=$('teacher-app-feedback');
   const info=(text,error=false)=>{if(feedback){feedback.textContent=text;feedback.classList.toggle('error',error)}};
   let saving=false;
-  const current=(slug,app)=>entries.get(slug+'|'+app.app_key)||{visible:app.enabled!==false,featured:false,section:'calculs_ecrits',display_order:app.display_order??0};
+  const current=(slug,app)=>entries.get(slug+'|'+app.app_key)||{visible:false,featured:false,section:APP_SECTIONS.some(([id])=>id===app.hub_section)?app.hub_section:'calculs_ecrits',display_order:app.display_order??0};
   const change=(slug,app,extra={})=>{const e=current(slug,app);return {slug,appKey:app.app_key,visible:!!e.visible,featured:!!e.featured,section:e.section||'calculs_ecrits',order:Number(e.display_order??app.display_order??0),...extra}};
   async function save(changes,controls=[]){
    if(saving)return false;saving=true;controls.forEach(c=>c.disabled=true);info('Enregistrement…');
@@ -1311,20 +1338,21 @@ async function loadTeacherAppPreview(){
    const bulk=(caption,value)=>{const btn=document.createElement('button');btn.type='button';btn.className='teacher-matrix-action'+(value?'':' subdued');btn.textContent=caption;
     btn.onclick=async()=>{const changes=controls.map(c=>change(c.slug,app,{visible:value}));if(await save(changes,[...all.querySelectorAll('button')]))controls.forEach(c=>c.visible.checked=value)};all.append(btn)};
    bulk('Visible partout',true);bulk('Cacher partout',false);tr.append(all);
+   const allConfig=allSettings.get(app.app_key);
    const orderCell=document.createElement('td');orderCell.className='teacher-matrix-order';
    const order=document.createElement('input');order.type='number';order.min='0';order.max='100000';order.value=String(commonOrder(app));order.setAttribute('aria-label','Ordre global — '+app.title);
    const ok=document.createElement('button');ok.type='button';ok.textContent='OK';ok.className='teacher-matrix-order-ok';
    const applyOrder=async()=>{const num=Number(order.value);if(!Number.isInteger(num)||num<0||num>100000){info('Ordre incorrect : entier entre 0 et 100000',true);return}
-    if(await save(APP_SPACES.map(([slug])=>change(slug,app,{order:num})),[order,ok])){app.display_order=num;tr.dataset.order=String(num);order.classList.remove('dirty');ok.classList.remove('dirty');sortRows()}
+    if(saving||!allConfig)return;
+    if(!await save(APP_SPACES.map(([slug])=>change(slug,app,{order:num})),[order,ok])){info('Ordre des classes : enregistrement incomplet, réessaie.',true);return}
+    app.display_order=num;tr.dataset.order=String(num);sortRows();
+    if(!await saveAll(app,num,allSettings.get(app.app_key)?.section||allConfig.section||'calculs_ecrits',[order,ok])){info('Ordre des classes enregistré, mais pas celui de Toutes. Réessaie.',true);return}
+    order.classList.remove('dirty');ok.classList.remove('dirty');info('✓ Ordre enregistré pour les classes et Toutes');
    };
    order.oninput=()=>{order.classList.add('dirty');ok.classList.add('dirty')};order.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();applyOrder()}};ok.onclick=applyOrder;
    orderCell.append(order,ok);tr.append(orderCell);
-   const allConfig=allSettings.get(app.app_key)||{all_order:app.display_order??0,section:app.hub_section||'calculs_ecrits'};
-   const allOrderCell=document.createElement('td');allOrderCell.className='teacher-matrix-order';
-   const allOrder=document.createElement('input');allOrder.type='number';allOrder.min='0';allOrder.max='100000';allOrder.value=String(allConfig.all_order);allOrder.setAttribute('aria-label','Ordre Toutes — '+app.title);
-   const allOk=document.createElement('button');allOk.type='button';allOk.textContent='OK';allOk.className='teacher-matrix-order-ok';
-   const saveOrder=async()=>{const n=Number(allOrder.value);if(!Number.isInteger(n)||n<0||n>100000){info('Ordre Toutes invalide',true);return}if(await saveAll(app,n,allSettings.get(app.app_key)?.section||allConfig.section||'calculs_ecrits',[allOrder,allOk])){allOrder.classList.remove('dirty');allOk.classList.remove('dirty')}};
-   allOrder.oninput=()=>{allOrder.classList.add('dirty');allOk.classList.add('dirty')};allOrder.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveOrder()}};allOk.onclick=saveOrder;allOrderCell.append(allOrder,allOk);tr.append(allOrderCell);
+   if(!allConfig){order.disabled=true;ok.disabled=true;orderCell.title='Classement Toutes indisponible : recharge le tableau.'}
+   else if(Number(allConfig.all_order)!==commonOrder(app)){orderCell.title='Ordres existants différents : OK appliquera cette valeur aux classes et à Toutes.'}
    // La page Toutes possède sa propre catégorie, indépendante des cinq classes.
    const allSectionCell=document.createElement('td');
    allSectionCell.className='teacher-matrix-all-section';
@@ -1332,8 +1360,10 @@ async function loadTeacherAppPreview(){
    allSection.className='teacher-matrix-select';
    allSection.setAttribute('aria-label','Section Toutes — '+app.title);
    for(const [key,title] of ALL_SECTIONS)allSection.add(new Option(title,key));
-   allSection.value=allConfig.section|| (allConfig.stage==='test'?'test':app.hub_section||'calculs_ecrits');
+   allSection.value=allConfig?.section|| (allConfig?.stage==='test'?'test':app.hub_section||'calculs_ecrits');
+   allSection.disabled=!allConfig;
    allSection.onchange=async()=>{
+    if(!allConfig)return;
     const previous=allSettings.get(app.app_key)?.section||allConfig.section||app.hub_section||'calculs_ecrits';
     if(!await saveAll(app,Number(allSettings.get(app.app_key)?.all_order??allConfig.all_order),allSection.value,[allSection]))allSection.value=previous;
    };
@@ -1348,6 +1378,6 @@ async function loadTeacherAppPreview(){
    if(!confirm('Retirer '+affected.length+' sélection(s) « Du jour » de cette colonne ?'))return;
    if(await save(affected.map(app=>change(slug,app,{featured:false})),[btn]))loadTeacherAppPreview();
   }});
-  if(!apps.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=11;td.textContent='Aucune application à afficher.';tr.append(td);body.append(tr)}
- }catch(e){body.replaceChildren();const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=11;td.textContent='Impossible de charger : '+e.message;tr.append(td);body.append(tr)}
+  if(!apps.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=APP_SPACES.length+5;td.textContent='Aucune application à afficher.';tr.append(td);body.append(tr)}
+ }catch(e){body.replaceChildren();const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=body.closest('table')?.querySelector('thead tr')?.children.length||10;td.textContent='Impossible de charger : '+e.message;tr.append(td);body.append(tr)}
 }

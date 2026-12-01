@@ -51,6 +51,9 @@ CREATE TABLE public.connect_projection_score_periods(class_id uuid,app_key text,
 INSERT INTO public.connect_apps(app_key,title,enabled,featured) VALUES('milieu-segment','La moitié',true,false);
 SQL
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 < "$ROOT/supabase/release-candidates/20261126_milieu_connect_v2_candidate.sql" >/dev/null
+docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 < "$ROOT/supabase/release-candidates/20261126_milieu_v3_progression_candidate.sql" >/dev/null
+docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 < "$ROOT/supabase/release-candidates/20261126_milieu_two_stages_candidate.sql" >/dev/null
+docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 < "$ROOT/supabase/release-candidates/20261126_milieu_school_policy_candidate.sql" >/dev/null
 DATABASE_IP=$(docker_local inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$RUN_NAME-db")
 node "$ROOT/tests/local/abaque-tcp-relay.mjs" "$DATABASE_IP" 5432 "$DATABASE_PORT" > "$LAB/database-relay.log" 2>&1 & DATABASE_RELAY=$!
 export ABAQUE_LOCAL_MANIFEST="$LAB/local.json"

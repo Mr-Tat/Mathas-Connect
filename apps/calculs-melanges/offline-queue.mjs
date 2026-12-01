@@ -25,6 +25,17 @@ export function createQueue(storage,key){
    write(list.filter(e=>e.expectedResetEpoch===epoch));
    return stale.length;
   },
+  quarantineLegacy(eventId){
+   const list=read(),event=list.find(e=>e.eventId===eventId&&e.action==='game-record');
+   if(!event)return false;
+   const archiveKey=key+'.pre-ticket.v1',archived=JSON.parse(storage.getItem(archiveKey)||'[]');
+   if(!Array.isArray(archived))throw Error('legacy_archive_invalid');
+   if(!archived.some(e=>e.eventId===eventId))archived.push(event);
+   if(archived.length>100)throw Error('legacy_archive_full');
+   storage.setItem(archiveKey,JSON.stringify(archived));
+   write(list.filter(e=>e.eventId!==eventId));return true;
+  },
+  legacyCount(){try{const a=JSON.parse(storage.getItem(key+'.pre-ticket.v1')||'[]');return Array.isArray(a)?a.length:0}catch{return 0}},
   archivedCount(){
    try{const items=JSON.parse(storage.getItem(key+'.previous-parcours.v1')||'[]');return Array.isArray(items)?items.length:0}catch{return 0}
   },

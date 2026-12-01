@@ -1,13 +1,13 @@
 // Protocole d'envoi transactionnel, activable seulement après déploiement Edge/RPC.
 // Aucun polling : lancement manuel, une seule requête en vol, conflit => arrêt sûr.
-export function createSync({queue,post,onAck=()=>{},onConflict=()=>{},onError=()=>{},getState=()=>null}){
+export function createSync({queue,post,onAck=()=>{},onConflict=()=>{},onError=()=>{},onLegacyQuarantined=()=>{},getState=()=>null}){
  if(!queue||typeof post!=='function')throw Error('dependencies_required');
  let running=null;
  async function flush(){
   if(running)return running;
   let resume=false;
   running=(async()=>{
-   let accepted=0, revision=null, resetEpoch=null;
+   let accepted=0, archived=0, revision=null, resetEpoch=null;
    const known=getState();
    if(known&&Number.isSafeInteger(known.revision)&&Number.isSafeInteger(known.resetEpoch)){
      revision=known.revision;resetEpoch=known.resetEpoch;
@@ -25,6 +25,9 @@ export function createSync({queue,post,onAck=()=>{},onConflict=()=>{},onError=()
     let response;
     try{response=await post(request)}catch(error){onError(error);break}
     if(!response||response.ok!==true){
+     if(response?.status===403&&response.error==='start_ticket_required'&&pending.action==='game-record'){
+      try{if(!queue.quarantineLegacy(pending.eventId))break;archived++;onLegacyQuarantined(pending);continue}catch(error){onError(error);break}
+     }
      if(response?.status===409||['revision_conflict','stale_reset_epoch'].includes(response?.error)){onConflict(response);break}
      onError(response);break;
     }
@@ -34,7 +37,7 @@ export function createSync({queue,post,onAck=()=>{},onConflict=()=>{},onError=()
     if(response.resetEpoch!==request.expectedResetEpoch||(!response.duplicate&&response.revision!==request.expectedRevision+1)|| (response.duplicate&&response.revision<request.expectedRevision)){onConflict({ok:false,error:'unexpected_server_revision',response});break}
     if(queue.acknowledge(pending.eventId)){accepted++;revision=response.revision;resetEpoch=response.resetEpoch;onAck(pending,response)}
    }
-   resume=accepted>=100&&queue.count()>0;
+   resume=accepted+archived>=100&&queue.count()>0;
    return {accepted,remaining:queue.count()};
   })().finally(()=>{running=null;if(resume)void flush()});
   return running;

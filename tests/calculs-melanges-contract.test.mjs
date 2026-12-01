@@ -229,3 +229,29 @@ test('3 vies : trois erreurs terminales, 20 XP maximum puis complément à 40 en
  state=applyCompletion(state,event(7,{mode:'hard',total:null}));
  assert.equal(milestones(state).xp,80);
 });
+
+
+test('expired legacy proof is archived without false ACK, while a ticketed result can proceed',async()=>{
+ const storage=memory(),classId=randomUUID(),studentId=randomUUID(),statuses=[];
+ let online=false;
+ const args={storage,classId,studentId,onStatus:s=>statuses.push(s),post:async e=>{
+  if(!online)throw Error('offline');
+  if(e.action==='game-record')return {ok:false,status:403,error:'start_ticket_required'};
+  return {ok:true,eventId:e.eventId,appKey:APP_KEY,storageSubject:studentId,revision:e.expectedRevision+1,resetEpoch:e.expectedResetEpoch};
+ }};
+ const p=createPilot(args);p.initialize(0,0);
+ const old=event();assert.ok(p.completed(old));await p.retry();
+ assert.ok(p.completed(event(4,{startAuthorized:true})));await p.retry();
+ assert.equal(p.pending(),2);online=true;await p.retry();
+ assert.equal(p.pending(),0);assert.equal(p.legacyCount(),1);
+ assert.equal(statuses.filter(s=>s==='saved').length,1);
+ assert.ok(statuses.includes('legacy-quarantined'));
+ const archived=JSON.parse([...storage.m].find(([k])=>k.endsWith('.pre-ticket.v1'))[1]);
+ assert.equal(archived[0].eventId,old.eventId);
+ assert.equal(createPilot(args).legacyCount(),1);
+});
+test('failed legacy archive write retains the unacknowledged queue',async()=>{
+ const storage=memory(),write=storage.setItem;storage.setItem=(k,v)=>{if(k.endsWith('.pre-ticket.v1'))throw Error('quota');write(k,v)};
+ const p=createPilot({storage,classId:randomUUID(),studentId:randomUUID(),post:async()=>({ok:false,status:403,error:'start_ticket_required'})});
+ p.initialize(0,0);assert.ok(p.completed(event()));await p.retry();assert.equal(p.pending(),1);assert.equal(p.legacyCount(),0);
+});

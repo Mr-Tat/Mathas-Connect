@@ -20,7 +20,7 @@ const endpoint=c.api+'/functions/v1/connect-milieu';
 const host='https://awmhpfofacaglewammxt.supabase.co/functions/v1/connect-milieu';
 let browser;after(async()=>{await browser?.close();await pool.end()});
 async function post(session,action,fields={}){
- const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json',apikey:c.anon,...(session?{authorization:'Bearer '+session.access_token}:{})},body:JSON.stringify({action,classId:cls,appKey:'milieu-segment',...fields})});
+ const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json',apikey:c.anon,...(session?{authorization:'Bearer '+session.access_token}:{})},body:JSON.stringify({action,ruleset:3,classId:cls,appKey:'milieu-segment',...fields})});
  return {status:r.status,...await r.json()};
 }
 async function ok(session,action,fields={}){const r=await post(session,action,fields);assert.equal(r.ok,true,JSON.stringify(r));return r}
@@ -59,17 +59,17 @@ test('La moitié : GoTrue, Deno, PostgREST et Chromium réels, uniquement base j
  await q('insert into public.connect_teacher_players(teacher_id,student_id) values($1,$2)',[t.user.id,teacherStudent]);
  await q('insert into public.connect_class_permissions(teacher_id,class_id,can_manage) values($1,$2,true)',[t.user.id,cls]);
  await q('insert into public.connect_milieu_approved(student_id) values($1)',[teacherStudent]);
- assert.equal((await ok(t.session,'load')).studentId,teacherStudent);
+ const teacherLoaded=await ok(t.session,'load');assert.equal(teacherLoaded.studentId,teacherStudent);assert.equal(teacherLoaded.teacherFree,true);
  assert.equal((await ok(t.session,'teacher-summary')).students.length,1);
- await ok(t.session,'teacher-cap-set',{maxActivity:1});
- assert.equal((await ok(p.session,'load')).maxActivity,1);
+ await ok(t.session,'teacher-cap-set',{maxActivity:4});
+ assert.equal((await ok(p.session,'load')).maxActivity,4);
  await ok(t.session,'teacher-cap-set',{maxActivity:6});
  // Real SDK session stored as the app does, not a fake JWT.
  browser=await chromium.launch({headless:true});
  const ctx=await browser.newContext({serviceWorkers:'block'}),page=await ctx.newPage(),errors=[],external=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(session=>localStorage.setItem('sb-awmhpfofacaglewammxt-auth-token',JSON.stringify(session)),p.session);
- let lose=true,calls=0,shareCalls=0;
+ let lose=false,calls=0,shareCalls=0;
  await ctx.route('**/*',async route=>{
   const u=route.request().url();
   if(u.startsWith(c.static+'/')||u.startsWith(c.api+'/'))return route.continue();
@@ -83,39 +83,54 @@ test('La moitié : GoTrue, Deno, PostgREST et Chromium réels, uniquement base j
   external.push(u);return route.abort();
  });
  try{
-  const game=c.static+'/apps/DIV-Milieu-de-segment-1/?hub=toutes&class='+cls;
-  await page.goto(game);await page.getByRole('button',{name:'Parcours Connect · TEST'}).click();
+  const game=c.static+'/apps/DIV-Milieu-de-segment-1/index.html?requireConnect=1&class='+cls;
+  await page.goto(game);
   await page.locator('#connectAccount').waitFor();
   await page.locator('[data-start="even"]').click();
+  await page.locator('input[data-field="answer"]').first().waitFor();
   for(let n=0;n<2;n++){
    const answers=await page.evaluate(()=>pageItems().map(q=>fmt(q.n/2)));
    for(let i=0;i<5;i++)await page.locator('input[data-field="answer"]:not([readonly])').nth(i).fill(answers[i]);
    await page.locator('#ok').click();await page.locator('#ok').click();
   }
-  await page.locator('#officialRetry').waitFor();
-  await page.waitForFunction(()=>document.getElementById('officialResultInfo')?.textContent.includes('non confirmé'));
+  await page.getByText(/XP confirmés/).waitFor();
   assert.equal((await ok(p.session,'load')).xp.appXp,14);assert.equal(calls,1);
-  await page.reload();await page.locator('#officialRetry').click();
-  await page.getByText(/XP confirmés/).waitFor();assert.equal(calls,2);assert.equal((await ok(p.session,'load')).xp.appXp,14);
   await page.locator('#officialBack').click();
   assert.equal(await page.locator('[data-start="odd"]').isEnabled(),false);
   await seed(p,'even');assert.equal((await ok(p.session,'load')).xp.appXp,20);
   await page.reload();await page.locator('#connectAccount').waitFor();
   assert.equal(await page.locator('[data-start="odd"]').isEnabled(),true);
   for(const k of ['odd','mix'])for(let n=0;n<2;n++)await seed(p,k);
-  await page.reload();await page.locator('[data-start="gi1"]').click();
+  await page.reload();await page.locator('#connectAccount').waitFor();
+  calls=0;lose=true;
+  await page.locator('[data-start="gi1"]').click();
+  await page.locator('[data-geo-select="0"]').waitFor();
   for(let i=0;i<6;i++){
-   await page.locator('#reveal').click();const n=await page.evaluate(()=>current().n);
-   await page.locator('input[data-field="answer"]').fill(String(n/20).replace('.',','));await page.locator('#ok').click();
-   const hit=await page.locator('#rulerHit').boundingBox(),mm=n/2;await page.mouse.move(hit.x+(5+mm*4)*hit.width/810,hit.y+hit.height/2);
-   await page.locator('#lens [data-tick="'+mm+'"]').click();await page.locator('#ok').click();
+   await page.locator('[data-geo-select="'+i+'"]').click();
+   const n=await page.evaluate(()=>current().n);
+   await page.locator('input[data-field="answer"]').fill(String(n/20).replace('.',','));
+   await page.locator('#ok').click();
+   const mm=n/2,pt=await page.locator('#rulerHit').evaluate((el,mm)=>{const p=el.ownerSVGElement.createSVGPoint();p.x=35+mm*4;p.y=82;const t=p.matrixTransform(el.getScreenCTM());return {x:t.x,y:t.y}},mm);
+   await page.mouse.move(pt.x,pt.y);
+   await page.locator('#lens [data-tick="'+mm+'"]').click();
+   await page.locator('#ok').click();await page.locator('#ok').click();
   }
+  await page.waitForFunction(()=>document.getElementById('officialResultInfo')?.textContent.includes('non confirmé'));
+  assert.equal(calls,1);
+  assert.equal((await ok(p.session,'load')).xp.appXp,72);
+  assert.equal(shareCalls,0);
+  await page.reload();
   await page.locator('dialog.milieu-share[open]').waitFor();
+  assert.equal(calls,2);assert.equal((await ok(p.session,'load')).xp.appXp,72);
   await page.getByRole('button',{name:'Non',exact:true}).click();assert.equal(shareCalls,0);
+  assert.equal((await ok(p.session,'board',{expectedStudentId:p.student})).boardBest,0);
   await page.locator('#officialBack').click();await page.getByRole('button',{name:'Score du jour : 12 pts',exact:true}).click();
   await page.getByRole('button',{name:'Oui',exact:true}).click();await page.getByText('✓ Score envoyé.',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Fermer',exact:true}).click();
   assert.equal(shareCalls,1);assert.equal((await ok(p.session,'board',{expectedStudentId:p.student})).boardBest,12);
+  await page.getByRole('button',{name:'Score du jour : 12 pts',exact:true}).click();
+  assert.equal(await page.locator('dialog.milieu-share[open]').count(),0);
+  for(const width of [390,320]){await page.setViewportSize({width,height:740});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
   assert.equal((await ok(p.session,'load')).xp.appXp,72);assert.equal((await ok(t.session,'load')).xp.appXp,0);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   await q("update public.connect_devices set state='revoked' where auth_user_id=$1",[p.actor]);

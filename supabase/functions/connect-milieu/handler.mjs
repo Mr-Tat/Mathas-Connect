@@ -10,24 +10,25 @@ export function createMilieuHandler({auth,db,access='closed',pilotClassId=null})
  return async request=>{
   if(request.method==='OPTIONS')return new Response('',{headers});
   if(request.method!=='POST')return reply({ok:false,error:'method_not_allowed'},405);
-  if(access!=='pilot')return reply({ok:false,error:'integration_closed'},403);
+  if(!['pilot','open'].includes(access))return reply({ok:false,error:'integration_closed'},403);
   const token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
   if(!token)return reply({ok:false,error:'authentication_required'},401);
   try{
    const raw=await request.text();if(raw.length>2000000)return reply({ok:false,error:'payload_too_large'},413);
    const b=JSON.parse(raw);
    if(b.appKey!==APP_KEY||!uuid(b.classId)||!['load','begin','record','share','board','teacher-summary','teacher-restart','teacher-cap-get','teacher-cap-set'].includes(b.action))throw Error('invalid_result');
-   if(pilotClassId&&b.classId!==pilotClassId)throw Error('app_class_not_open');
+   if(access==='pilot'&&pilotClassId&&b.classId!==pilotClassId)throw Error('app_class_not_open');
+   if(['begin','record'].includes(b.action)&&b.ruleset!==RULESET)throw Error('invalid_result');
    const verified=await auth.auth.getUser(token),u=verified.data?.user;
    if(verified.error||!uuid(u?.id)||typeof u.is_anonymous!=='boolean')return reply({ok:false,error:'authentication_required'},401);
    const teacher=!u.is_anonymous,base={p_actor:u.id,p_class:b.classId,p_teacher:teacher};
    const call=async(name,args)=>{const {data,error}=await db.rpc('connect_milieu_'+name+'_v2',{...base,...args});if(error)throw Error(error.message);if(!data?.ok)throw Error('db_error');return data};
    const teacherCall=async(name,args={})=>{if(!teacher)throw Error('professor_required');const {data,error}=await db.rpc('connect_milieu_'+name+'_v2',{p_actor:u.id,p_class:b.classId,...args});if(error)throw Error(error.message);if(!data?.ok)throw Error('db_error');return data};
    const draw=s=>({...s,state:state(s),ruleset:RULESET,authSubject:u.id,classId:b.classId,status:'approved',teacherFree:teacher,xp:{appXp:s.appXp,total:s.totalXp,max:XP_MAX,remaining:remaining(state(s)),delta:s.xpDelta||0},trophies:Object.keys(state(s).cups),scoreRecords:scoreRecords(state(s),s.day,b.classId)});
-   if(b.action==='teacher-cap-get'||b.action==='teacher-cap-set'){if(b.action==='teacher-cap-set'&&(!int(b.maxActivity)||b.maxActivity<1||b.maxActivity>6))throw Error('invalid_result');return reply({...await teacherCall('class_cap',{p_max:b.action==='teacher-cap-set'?b.maxActivity:null}),authSubject:u.id,classId:b.classId})}
+   if(b.action==='teacher-cap-get'||b.action==='teacher-cap-set'){if(b.action==='teacher-cap-set'&&(![4,6].includes(b.maxActivity)))throw Error('invalid_result');return reply({...await teacherCall('class_cap',{p_max:b.action==='teacher-cap-set'?b.maxActivity:null}),authSubject:u.id,classId:b.classId})}
    if(b.action==='teacher-summary'){const summary=await teacherCall('teacher_summary');return reply({...summary,students:summary.students.map(draw),authSubject:u.id,classId:b.classId})}
    if(b.action==='teacher-restart'){
-    if(b.confirmed!==true||!['student','class'].includes(b.scope)||!['all','integerGeometry','decimalGeometry'].includes(b.part)||typeof b.repeatXp!=='boolean'||!Array.isArray(b.targets)||b.targets.length<1||b.targets.length>200||(b.scope==='student'&&b.targets.length!==1)||b.targets.some(t=>!uuid(t?.studentId)||!int(t.epoch)||!int(t.revision))||new Set(b.targets.map(t=>t.studentId)).size!==b.targets.length)throw Error('invalid_result');
+    if(b.confirmed!==true||!['student','class'].includes(b.scope)||!['all','integerGeometry','decimalGeometry','decimalStage'].includes(b.part)||typeof b.repeatXp!=='boolean'||!Array.isArray(b.targets)||b.targets.length<1||b.targets.length>200||(b.scope==='student'&&b.targets.length!==1)||b.targets.some(t=>!uuid(t?.studentId)||!int(t.epoch)||!int(t.revision))||new Set(b.targets.map(t=>t.studentId)).size!==b.targets.length)throw Error('invalid_result');
     const summary=await teacherCall('teacher_summary'),roster=summary.students;
     if(b.scope==='class'&&roster.length!==b.targets.length)throw Error('not_enrolled');
     const targets=b.targets.map(t=>{const found=roster.find(x=>x.studentId===t.studentId);if(!found)throw Error('not_enrolled');if(found.resetEpoch!==t.epoch)throw Error('stale_reset_epoch');if(found.revision!==t.revision)throw Error('revision_conflict');return {...t,state:resetProgression(state(found),b.part,b.repeatXp).state}});

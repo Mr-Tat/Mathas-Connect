@@ -243,7 +243,7 @@ test('Abaque : correction au deuxième essai et aides conservent les points nati
  }finally{await h.close();}
 });
 
-test('Abaque : carte expérimentale dans le HUB TEST seulement, avec catalogues entièrement fictifs',async()=>{
+test('Abaque : visibilités dynamiques dans toutes les classes et authentification obligatoire',async()=>{
  let calls=0;
  const h=await setup(async route=>{
   const url=new URL(route.request().url());
@@ -252,7 +252,7 @@ test('Abaque : carte expérimentale dans le HUB TEST seulement, avec catalogues 
   }
   if(url.hostname==='awmhpfofacaglewammxt.supabase.co'&&['/functions/v1/connect-lab-catalog','/functions/v1/connect-catalog'].includes(url.pathname)){
    calls++;
-   const apps=url.pathname.endsWith('/connect-lab-catalog')?[{app_key:'abaque-longueurs',title:'Abaque des longueurs',launch_url:'./apps/GRAN-abaque-m-1/?connect=1',hub_section:'outil',display_order:70,enabled:true,featured:false,visible:true}]:[];
+   const apps=[{app_key:'abaque-longueurs',title:'Abaque des longueurs',launch_url:'./apps/GRAN-abaque-m-1/?connect=1',hub_section:'outil',display_order:70,enabled:true,featured:false,visible:true}];
    await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({ok:true,apps})});return true;
   }
   return false;
@@ -263,7 +263,9 @@ test('Abaque : carte expérimentale dans le HUB TEST seulement, avec catalogues 
   await page.goto(h.origin+'/hub.html?class='+labClass);
   const preview=page.locator('.app-card[data-app-key="abaque-longueurs"]');
   await preview.waitFor();
-  const labLink=new URL(await preview.getAttribute('href'));
+  const loginLink=new URL(await preview.getAttribute('href'));
+  assert.equal(loginLink.pathname,'/index.html','un élève non approuvé ne peut pas ouvrir un jeu depuis le menu contextuel');
+  const labLink=new URL(await preview.getAttribute('data-school-href'));
   assert.equal(labLink.pathname,'/apps/GRAN-abaque-m-1/');
   assert.equal(labLink.searchParams.get('connect'),'1');
   assert.equal(labLink.searchParams.get('class'),labClass);
@@ -271,10 +273,17 @@ test('Abaque : carte expérimentale dans le HUB TEST seulement, avec catalogues 
    // The teacher portal supplies both class and space, including Phase 2 B.
    await page.goto(h.origin+'/hub.html?class='+classId+'&space='+space);
    await page.locator('#levels .level-title').first().waitFor();
-   assert.equal(await page.locator('.app-card[data-app-key="abaque-longueurs"]').count(),0,space);
+   const card=page.locator('.app-card[data-app-key="abaque-longueurs"]');
+   assert.equal(await card.count(),1,space+' : visible quand le catalogue dynamique le décide');
+   const route=new URL(await card.getAttribute('data-school-href'));
+   assert.equal(route.searchParams.get('class'),classId);
+   assert.equal((new URL(await card.getAttribute('href'))).pathname,'/index.html');
   }
   assert.equal(calls,6);
-  assert.deepEqual(h.errors,[]);assert.deepEqual(h.external,[]);
+  assert.deepEqual(h.errors,[]);
+  // The school hub loads an SDK to verify the identity, but must not launch a game.
+  assert.ok(h.external.every(url=>url==='https://esm.sh/@supabase/supabase-js@2.95.0'),
+   'Aucun autre appel externe inattendu dans le HUB scolaire');
  }finally{await h.close();}
 });
 
@@ -509,9 +518,9 @@ test('Abaque : opération de conversion et indicateurs hors du pavé fixe',async
   for(const selector of ['[data-mode="one"]','[data-mode="three"]','[data-mode="five"]','[data-variant="sudden"]','[data-variant="lives"]']){
    await page.locator(selector).click();
    const ex=page.locator('.t3Ex').first();
-   await ex.locator('.t3Open').click();
+   if(await ex.locator('.t3BoardScroll.hidden').count())await ex.locator('.t3Open').click();
    if(await ex.locator('.t3HelpConfirm').isVisible())await ex.locator('.t3ConfirmOk').click();
-   await ex.locator('.t3UnitsBtn').click();
+   if(await ex.locator('.t3Abacus.hidden').count())await ex.locator('.t3UnitsBtn').click();
    if(await ex.locator('.t3HelpConfirm').isVisible())await ex.locator('.t3ConfirmOk').click();
    const comma=ex.locator('.t3Comma');
    const initial=Number(await comma.getAttribute('aria-valuenow'));
@@ -669,9 +678,9 @@ test('Abaque activité 3 : pastilles du premier essai vert, bleu, mauve, rouge e
   await modal(page,'Accueil');
   const button=page.locator('.homeModeBtn[data-mode="one"]');
   const details=await button.locator('.modeDots .modeDot').evaluateAll(xs=>xs.map(x=>x.classList[1]));
-  assert.deepEqual(details,['green','green','purple','red']);
+  assert.deepEqual(details,['purple','purple','purple','red']);
   assert.equal(await button.locator('.modeResult').textContent(),'3/4');
-  assert.match(await button.locator('.modeDots').getAttribute('aria-label'),/sans aide/);
+  assert.match(await button.locator('.modeDots').getAttribute('aria-label'),/unités/);
   assert.match(await button.locator('.modeDots').getAttribute('aria-label'),/unités/);
 
   // 12 et 20 résultats : quatre ronds par ligne, aucun résultat inventé.
@@ -689,7 +698,7 @@ test('Abaque activité 3 : pastilles du premier essai vert, bleu, mauve, rouge e
   }
   await page.reload();
   assert.deepEqual(await page.locator('.homeModeBtn[data-mode="one"] .modeDot').evaluateAll(xs=>xs.map(x=>x.classList[1])),
-   ['green','green','purple','red'],'les résultats demeurent après rechargement');
+   ['purple','purple','purple','red'],'les résultats demeurent après rechargement');
   assert.deepEqual(h.errors,[]);assert.deepEqual(h.external,[]);
  }finally{await h.close();}
 });
@@ -734,7 +743,7 @@ test('Abaque Connect démarre même si le module facultatif du tableau ne se cha
  }finally{await h.close();}
 });
 
-test('Abaque sans compte : scores et trophées locaux, deux réussites à 80 %, aucun XP ni publication',async()=>{
+test('Abaque sans compte : scores et trophées locaux, scolaire refusé, moteur autonome sans XP',async()=>{
  const requests=[];
  const mockSdk=`export function createClient(){return {auth:{
   getSession:async()=>({data:{session:null}}),
@@ -750,16 +759,20 @@ test('Abaque sans compte : scores et trophées locaux, deux réussites à 80 %, 
  });
  try{
   const {page}=h;
+  // School class context forbids the historical automatic local guest fallback.
   await page.goto(h.url+'?connect=1&class='+labClass);
-  await page.waitForFunction(()=>document.documentElement.dataset.abaqueGuest==='true');
+  await page.locator('#abaque-connect-panel').waitFor();
+  await page.waitForFunction(()=>document.querySelector('#abaque-connect-panel')?.textContent?.includes('Connexion non disponible'));
+  assert.notEqual(await page.evaluate(()=>document.documentElement.dataset.abaqueGuest),'true');
+  assert.equal(await page.locator('#launchBtn').evaluate(x=>x.closest('[inert]')!==null),true);
+  // Direct standalone entry, with no class identity, stays freely playable.
+  await page.goto(h.url);
   assert.equal(await page.locator('#homeScreen').isVisible(),true);
   assert.equal(await page.locator('#launchBtn').evaluate(x=>x.inert),false);
   assert.equal(await page.locator('#moveLaunchBtn').getAttribute('aria-disabled'),'true');
-  assert.equal(await page.locator('#masterToggle').isVisible(),false);
   assert.equal(await page.locator('#homeConnectAccount').isVisible(),false);
-  assert.match(await page.locator('#abaque-connect-panel').textContent(),/sans connexion/);
-  assert.match(await page.locator('#abaque-connect-panel').textContent(),/aucun XP/i);
-  assert.equal(await page.evaluate(()=>window.MATHAS_PROGRESS.practice),false);
+  assert.equal(await page.locator('#abaque-connect-panel').count(),0,
+   'Aucun adaptateur scolaire dans le moteur autonome');
   for(let n=0;n<2;n++)await solveConstruction(page,{imperfect:true});
   assert.equal(await page.locator('#moveLaunchBtn').getAttribute('aria-disabled'),'false',
    'deux séries de construction >=80 % débloquent l’activité 2 sans serveur');
@@ -781,13 +794,11 @@ test('Abaque sans compte : scores et trophées locaux, deux réussites à 80 %, 
   await solveConstruction(page);
   await solveConstruction(page);
   assert.equal(await page.locator('#trophy-launchBtn').getAttribute('data-earned'),'true');
-  const guestKey='mathas.abaque.guest.'+labClass+'.v1';
-  const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),guestKey);
-  assert.equal(saved.modeScores.one,4);
-  assert.equal(saved.scoreRecords.allBest,45);
-  assert.ok(Array.isArray(JSON.parse(await page.evaluate(k=>localStorage.getItem(k+'.trophies'),guestKey))));
+  const saved=await progress(page);
+  assert.ok(saved&&saved.stage1&&saved.stage2,'résultats locaux du moteur autonome');
+  assert.ok(Array.isArray(await trophies(page)),'trophées locaux stockés sans Supabase');
   await page.reload();
-  await page.waitForFunction(()=>document.documentElement.dataset.abaqueGuest==='true');
+  assert.equal(await page.locator('#abaque-connect-panel').count(),0);
   assert.equal(await page.locator('[data-mode="three"]').getAttribute('aria-disabled'),'false');
   assert.equal(await page.locator('#trophy-launchBtn').getAttribute('data-earned'),'true');
   assert.equal(await page.locator('#scoreHistory').textContent(),'45 pts');
@@ -911,7 +922,7 @@ test('Abaque V4 : aides indépendantes, gratuites sur 1 page, dans le bon ordre'
   await page.locator('[data-mode="one"]').click();
   const all=page.locator('.t3Ex'),first=all.first();
   assert.equal(await all.count(),4);
-  assert.equal(await all.locator('.t3Assistance:not(.hidden)').count(),0,'aucune aide imposée');
+  assert.equal(await all.locator('.t3Assistance:not(.hidden)').count(),4,'aides gratuites déjà ouvertes');
   const order=await first.evaluate(el=>{
    const a=el.querySelector('.t3HelpControls>.t3UnitsBtn').getBoundingClientRect();
    const b=el.querySelector('.t3HelpControls>.t3Open').getBoundingClientRect();
@@ -919,11 +930,11 @@ test('Abaque V4 : aides indépendantes, gratuites sur 1 page, dans le bon ordre'
   });assert.equal(order,true,'abaque à gauche, virgule à droite');
   assert.match(await first.locator('.t3UnitsBtn').textContent(),/Gratuit/);
   assert.match(await first.locator('.t3Open').textContent(),/Gratuit/);
-  await first.locator('.t3UnitsBtn').click();
   assert.equal(await first.locator('.t3HelpConfirm:not(.hidden)').count(),0);
   assert.equal(await first.locator('.t3Abacus:not(.hidden)').count(),1);
-  assert.equal(await first.locator('.t3BoardScroll.hidden').count(),1,'la manipulation reste fermée');
-  await first.locator('.t3Open').click();
+  assert.equal(await first.locator('.t3BoardScroll:not(.hidden)').count(),1);
+  await first.locator('.t3UnitsBtn').click();assert.equal(await first.locator('.t3Abacus.hidden').count(),1);
+  await first.locator('.t3UnitsBtn').click();
   assert.equal(await first.locator('.t3BoardScroll:not(.hidden)').count(),1);
   assert.equal(await first.locator('.t3Correspondences').count(),0);
   assert.equal(await first.locator('.t3Abacus .t3UnitLabel').count(),7);
@@ -940,7 +951,6 @@ test('Abaque V4 : 3 pages abaque gratuit, manipulation payante, coupe sans aide'
   await page.goto(h.url);await fixture(page);
   await page.locator('[data-mode="three"]').click();
   const first=page.locator('.t3Ex').first();
-  await first.locator('.t3UnitsBtn').click();
   assert.equal(await first.locator('.t3HelpConfirm:not(.hidden)').count(),0);
   assert.equal(await first.locator('.t3Abacus:not(.hidden)').count(),1);
   await first.locator('.t3Open').click();
@@ -976,7 +986,7 @@ test('Abaque : arcs au-dessus des cases sans abaque et abaque statique, grandes 
   await page.goto(h.url);await fixture(page);
   await page.locator('[data-mode="one"]').click();
   const ex=page.locator('.t3Ex').first();
-  await ex.locator('.t3Open').click();
+  await ex.locator('.t3UnitsBtn').click();
   const arcs=ex.locator('.t3Board > .t3Movement');
   assert.equal(await arcs.count(),1);
   assert.equal(await ex.locator('.t3Abacus:not(.hidden)').count(),0,'pas d’abaque automatique');
@@ -986,6 +996,9 @@ test('Abaque : arcs au-dessus des cases sans abaque et abaque statique, grandes 
   await comma.focus();
   await page.keyboard.press(at>0?'ArrowLeft':'ArrowRight');
   assert.equal(await arcs.locator('svg path[d^="M "]').count(),1,'un déplacement produit un arc');
+  assert.equal(await ex.locator('.t3Digit.commaOriginal').count(),1);
+  assert.equal(await ex.locator('.t3Digit.commaCurrent').count(),1);
+  const marker=await ex.locator('.t3Digit.commaOriginal').evaluate(el=>({width:getComputedStyle(el,'::after').width,opacity:getComputedStyle(el,'::after').opacity}));assert.equal(marker.width,'6px');assert.equal(marker.opacity,'0.3');
   const placement=await ex.evaluate(node=>{
    const board=node.querySelector('.t3Board');
    const movement=board.querySelector(':scope > .t3Movement');
@@ -1001,6 +1014,7 @@ test('Abaque : arcs au-dessus des cases sans abaque et abaque statique, grandes 
   assert.equal(await ex.locator('.t3Correspondences').count(),0,'même après affichage, aucune grande flèche');
   const labels=ex.locator('.t3Abacus .t3UnitLabel');
   assert.equal(await labels.count(),7,'sept unités fixes');
+  assert.equal(await ex.locator('.t3UnitLabel.from,.t3UnitLabel.to,.t3UnitLabel.activeUnit').count(),0,'abaque neutre');
   const before=await labels.evaluateAll(ns=>ns.map(n=>[n.textContent,n.className,n.getBoundingClientRect().x]));
   await ex.locator('.t3Comma').focus();
   await page.keyboard.press(at>0?'ArrowLeft':'ArrowRight');
@@ -1081,8 +1095,6 @@ test('Abaque activité 3 : plateau aligné à gauche et abaque élargi, arcs et 
   await page.setViewportSize({width:1440,height:900});
   await page.locator('[data-mode="one"]').click();
   const ex=page.locator('.t3Ex').first();
-  await ex.locator('.t3UnitsBtn').click();
-  await ex.locator('.t3Open').click();
   const zone=ex.locator('.t3AbacusZone');
   const scroll=ex.locator('.t3BoardScroll');
   const board=ex.locator('.t3Board');
@@ -1122,4 +1134,80 @@ test('Abaque activité 3 : plateau aligné à gauche et abaque élargi, arcs et 
   }
   assert.deepEqual(h.errors,[]);assert.deepEqual(h.external,[]);
  }finally{await h.close();}
+});
+
+test('Lisibilité activités 2 et 3 : énoncés agrandis, flèche longue et abaque neutre',async()=>{
+ const h=await setup(),{page}=h;
+ try{
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto(h.url);await fixture(page);
+  await page.locator('#moveLaunchBtn').click();
+  for(const width of [1440,1100,900,390,320]){
+   await page.setViewportSize({width,height:900});
+   const result=await page.locator('.moveEx').first().evaluate(el=>{
+    const eq=el.querySelector('.moveEquation'),a=eq.querySelector('svg'),r=el.querySelector('.moveRail').getBoundingClientRect();
+    return {font:parseFloat(getComputedStyle(eq).fontSize),arrow:a.getBoundingClientRect().width,rail:r.width,within:eq.getBoundingClientRect().right<=r.left+1,overflow:document.documentElement.scrollWidth>innerWidth};
+   });
+   assert.ok(result.font>=19 && result.arrow>=28 && result.rail>100 && result.within && !result.overflow,JSON.stringify({width,result}));
+  }
+  await page.locator('#homeBtn').click();
+  await page.setViewportSize({width:1440,height:900});
+  await page.locator('[data-mode="one"]').click();
+  const ex=page.locator('.t3Ex').first();
+  for(const width of [1440,1100,900,390,320]){
+   await page.setViewportSize({width,height:900});
+   const result=await ex.evaluate(el=>{
+    const eq=el.querySelector('.t3Expression'),abaque=el.querySelector('.t3Abacus'),units=[...el.querySelectorAll('.t3FromUnit,.t3ToUnit')];
+    return {font:parseFloat(getComputedStyle(eq).fontSize),abacus:abaque.getBoundingClientRect().width,plain:units.every(u=>getComputedStyle(u).textDecorationLine==='none'),overflow:document.documentElement.scrollWidth>innerWidth,keypadClear:innerWidth<=780||el.getBoundingClientRect().right<=document.querySelector('.t3Keypad').getBoundingClientRect().left+2};
+   });
+   assert.ok(result.keypadClear && result.font>=20 && result.abacus>=Math.min(320,width-65) && result.plain && !result.overflow,JSON.stringify({width,result}));
+  }
+  assert.equal(await ex.locator('.t3Digit.commaCurrent').count(),1);
+  assert.deepEqual(h.errors,[]);assert.deepEqual(h.external,[]);
+ }finally{await h.close()}
+});
+
+test('Le pavé reste sous le bandeau Accueil, même quand sa hauteur augmente',async()=>{
+ const h=await setup(),{page}=h;
+ try{
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto(h.url);await fixture(page);
+  await page.locator('[data-mode="one"]').click();
+  const keypad=page.locator('#convertScreen .t3Keypad');
+  const check=async()=>{
+   await page.waitForFunction(()=>{
+    const rect=document.querySelector('#convertScreen .t3Keypad').getBoundingClientRect();
+    const header=document.querySelector('.shell > header').getBoundingClientRect();
+    const profile=document.getElementById('abaque-connect-panel')?.getBoundingClientRect();
+    return rect.top>=Math.max(0,header.bottom,profile?.bottom||0)+7&&rect.bottom<=innerHeight+1&&rect.height>0;
+   });
+   assert.equal(await keypad.isVisible(),true);
+  };
+  await check();
+  // Reproduit un bandeau agrandi (zoom, profil ou commandes sur plusieurs lignes).
+  await page.evaluate(()=>{
+   document.querySelector('.shell > header').style.minHeight='220px';
+   const profile=document.createElement('aside');profile.id='abaque-connect-panel';
+   profile.style.cssText='position:sticky;top:0;height:55px;z-index:20';
+   document.body.prepend(profile);window.scrollTo(0,0);
+  });
+  for(const [width,height] of [[1440,900],[1100,500],[800,500],[780,360],[390,420],[320,420]]){
+   await page.setViewportSize({width,height});
+   await page.evaluate(()=>window.scrollTo(0,0));await check();
+   assert.ok(await page.locator('#homeBtn').evaluate(el=>{
+    const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   }),width+'px : Accueil reste cliquable');
+   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await check();
+   await page.evaluate(()=>window.scrollTo(0,0));await check();
+  }
+  await page.setViewportSize({width:390,height:420});
+  await page.evaluate(()=>window.scrollTo(0,0));await check();
+  await keypad.locator('[data-t3key="7"]').click();
+  assert.equal(await page.locator('.t3Answer').first().inputValue(),'7');
+  await page.setViewportSize({width:1440,height:900});
+  await page.evaluate(()=>{document.querySelector('.shell > header').style.minHeight='';document.getElementById('abaque-connect-panel').remove();window.scrollTo(0,0)});
+  await check();await page.locator('#homeBtn').click();
+  assert.equal(await page.locator('#homeScreen').isVisible(),true);
+  assert.deepEqual(h.errors,[]);assert.deepEqual(h.external,[]);
+ }finally{await h.close()}
 });

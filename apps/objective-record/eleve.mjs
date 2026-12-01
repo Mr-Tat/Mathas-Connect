@@ -8,7 +8,7 @@ import {createAdditionProofUI} from './certified-addition-ui.mjs';
 import {createMultipleProofUI} from './certified-multiple-ui.mjs';
 import {createCertifiedExtendedUI} from './certified-extended-ui.mjs?v=20261106-native-survival-v1';
 import {installNativeCertifiedLaunch,renderNativeOfficialXp} from './native-connect-bridge.mjs?v=20261106-survival-40xp-v1';
-import {schoolProgressSnapshot,schoolModeAllowed,schoolModeLockReason,syncOfficialGameProgress,syncOfficialHardSummary} from './school-official-unlocks.mjs?v=20261106-certified-results-v2';
+import {schoolProgressSnapshot,schoolModeAllowed,schoolModeLockReason,syncOfficialGameProgress,syncOfficialHardSummary} from './school-official-unlocks.mjs?v=20261106-certified-results-v2-teacher-access-v1';
 import {createProjectionConsent} from '../../projection-consent.mjs?v=20261110-daily-share-v1';
 import {createSchoolScoreView} from './school-score-view.mjs?v=20261110-daily-share-v1';
 import {installTensFirstDuringGame} from './in-game-tens-first.mjs?v=20261106-manual-validation-per-profile-v2';
@@ -16,14 +16,14 @@ import {installManualValidationForWrittenCalc} from './in-game-manual-validation
 import {installSessionToolbarLayout} from './in-game-session-layout.mjs?v=20261106-all-confirmed-v3';
 import {paintConnectedAvatar} from './profile-avatar-badge.mjs?v=20261107-v1';
 import {officialAdditionRewards} from './official-addition-trophies.mjs';
-import {SCHOOL_CLASS_IDS} from './release-routing.mjs';
+import {isSchoolClass} from './release-routing.mjs';
 import {mountWrittenGuidedClass} from './guided-written-school.mjs?v=20261120-guided-v1';
 
 // Canonical school/test host; the HUB rollout flag controls when real pupils
 // see this route. JWT and PostgreSQL proofs remain mandatory even by direct URL.
 // Other three written-calculation games remain on their existing school URLs.
 const CLASS_TEST='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9';
-const SCHOOL_CLASSES=new Set(SCHOOL_CLASS_IDS);
+
 const BASE='https://awmhpfofacaglewammxt.supabase.co';
 const KEY='sb_publishable_oI2Pyl3kXzmLkK-CBnw9Nw_66a4fZgM';
 const GAME_URLS=Object.freeze({
@@ -57,7 +57,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const SERVER_PROOF_ADDITIONS=new Set(['addition-ecrite-simple','addition-ecrite-multiple']);
 const nativeRecordAllowed=appKey=>isWritableTestApp(appKey)&&!SERVER_PROOF_ADDITIONS.has(appKey);
 
-let statusTimer=null,barTimer=null,lastOfficialXp=null,lastOfficialProgress=null,missingNativeProfileSince=0;
+let statusTimer=null,barTimer=null,lastOfficialXp=null,lastOfficialProgress=null,missingNativeProfileSince=0,teacherFree=false;
 const bar=$('connect-bar'),handle=$('bar-handle'),xpPanel=$('xp-panel'),challengePanel=$('challenge-panel');
 function message(s){
  const status=$('status');
@@ -189,7 +189,7 @@ const clear=()=>{
   $('certified-tools').hidden=true;$('certify').disabled=true;
   bar.hidden=true;handle.hidden=true;$('guest-home').hidden=false;stopBarTimer();closePanels();
   missingNativeProfileSince=0;document.documentElement.classList.remove('mathas-native-connect-fallback');
-  lastOfficialXp=null;lastOfficialProgress=null;window.MathasConnectOfficialSchoolProgress=null;
+  lastOfficialXp=null;lastOfficialProgress=null;teacherFree=false;window.MathasConnectOfficialSchoolProgress=null;
   $('xp-toggle-main').textContent='✨ XP à récupérer';
 };
 // Reuse a recently server-verified JWT; every Edge Function still checks it.
@@ -210,7 +210,7 @@ async function call(endpoint,action,appKey,payload={}){
  }finally{clearTimeout(timeout)}
 }
 async function approvedProfile(){
- if(classId!==CLASS_TEST&&!SCHOOL_CLASSES.has(classId))throw Error('Classe non autorisée pour ces calculs');
+ if(classId!==CLASS_TEST&&!isSchoolClass(classId))throw Error('Classe non autorisée pour ces calculs');
  if(classId!==CLASS_TEST&&!SERVER_PROOF_ADDITIONS.has(activeApp))throw Error('Ce calcul écrit n’est pas encore ouvert aux classes scolaires');
  const profile=await call('connect-api',teacher?'teacher-player':'student-me');
  if(profile.status!=='approved'||profile.classId!==classId)throw Error('Profil Connect non approuvé dans cette classe');
@@ -228,7 +228,7 @@ function showOfficial({xp,loaded,appKey}){
  latestState=loaded.state||{};
  schoolScoreView?.updateState(latestState);
  if(schoolScoreView)void schoolScoreView.load();
- lastOfficialProgress=schoolProgressSnapshot(appKey,loaded.state);
+ lastOfficialProgress=schoolProgressSnapshot(appKey,loaded.state,{teacherFree});
  window.MathasConnectOfficialSchoolProgress=lastOfficialProgress;
  if(SERVER_PROOF_ADDITIONS.has(appKey)){
   // A null official award snapshot is 'unavailable', never a local fake zero.
@@ -319,6 +319,9 @@ function watchGame(seq){
     if(seq!==generation||!pupilId)return true;
     // The first click must react immediately, even when the network is slow.
     // This also prevents a double-click from creating two server challenges.
+    if(activeProofUI.hasPending()||extendedUI.hasPending()){
+     message('Termine ou synchronise d’abord le résultat officiel.');return true;
+    }
     if(doc.__mathasNativeLaunchPending){
      message('Préparation de ton exercice certifié en cours…');return true;
     }
@@ -500,6 +503,7 @@ async function choose(){
   message('Vérification de l’identité et de la classe Connect…');
   const approved=await approvedProfile();
   if(seq!==generation)return;
+  teacherFree=teacher&&approved.teacherFree===true;
   message('Lecture des XP globaux et trophées permanents officiels…');
   const initial=await refresh(seq);
   if(seq!==generation)return;
@@ -517,6 +521,10 @@ async function choose(){
    });
    schoolScoreView.updateState(latestState||initial.loaded?.state||{});
    void schoolScoreView.load();
+  }
+  if(SERVER_PROOF_ADDITIONS.has(activeApp)){
+   await (activeApp==='addition-ecrite-multiple'?certifiedMultiUI:certifiedUI).recover();
+   if(seq!==generation)return;
   }
   if(nativeRecordAllowed(activeApp)){
    recorder=createAtomicTestRecorder({classId,appKey:activeApp,subject:pupilId,storage:localStorage,
@@ -544,7 +552,7 @@ async function choose(){
    for(const option of $('certified-mode').options)option.disabled=option.value!=='classic';
   }
   updateCertifiedModeControls();
-  $('gameFrame').src=GAME_URLS[slug][1]+(nativeConnectHud?'?connect=1&ui=20261107-profile-hud-restored-v2':'');
+  $('gameFrame').src=GAME_URLS[slug][1]+(nativeConnectHud?'?connect=1&ui=20261107-profile-hud-restored-v2-teacher-access-v1':'');
   $('gameFrame').hidden=false;$('refresh').disabled=false;
   watchGame(seq);
   message(SERVER_PROOF_ADDITIONS.has(activeApp)
@@ -560,7 +568,7 @@ async function choose(){
   // Un visitor sans profil approuvé garde le moteur natif jouable, sans
   // aucune requête de validation XP ni privilège d'enregistrement.
   // Le repli libre est EXPLICITE pour ne jamais faire croire à un crédit Connect.
-  if(SERVER_PROOF_ADDITIONS.has(activeApp)){
+  if(!classId&&params.get('requireConnect')!=='1'&&!teacher&&SERVER_PROOF_ADDITIONS.has(activeApp)){
    $('gameFrame').src=GAME_URLS[slug][1]+'?connect=1&ui=20261106-resumable-school-v1';
    $('gameFrame').hidden=false;
    $('guest-home').hidden=true; // le bouton HUB existe dans le moteur lui-même
@@ -571,6 +579,13 @@ async function choose(){
 $('refresh').addEventListener('click',async()=>{const seq=generation;try{if(extendedUI.hasPending())await extendedUI.retry();else if(certifiedUI.hasPending())await certifiedUI.retry();else if(certifiedMultiUI.hasPending())await certifiedMultiUI.retry();else if(recorder?.hasPending())await recorder.retry();else await refresh(seq);
   if(seq===generation&&!recorder?.hasPending())message('Profil officiel actualisé.');
  }catch(e){if(seq===generation)message('⚠️ '+e.message)}});
+window.addEventListener('online',()=>{
+ if(!pupilId){if(classId)void choose();return;}
+ if(extendedUI.hasPending())void extendedUI.retry();
+ else if(activeApp==='addition-ecrite-multiple')void certifiedMultiUI.recover();
+ else if(activeApp==='addition-ecrite-simple')void certifiedUI.recover();
+ else if(recorder?.hasPending())void recorder.retry();
+});
 $('app').addEventListener('change',()=>{const next=new URL(location.href);next.searchParams.set('app',$('app').value);history.replaceState(null,'',next);void choose()});
 const requested=params.get('app');
 if(requested&&Object.hasOwn(GAME_URLS,requested))$('app').value=requested;

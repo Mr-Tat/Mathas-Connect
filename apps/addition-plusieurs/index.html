@@ -5,7 +5,7 @@ import {createProjectionConsent} from '../../projection-consent.mjs';
 import {createLocalLab} from './local-lab.mjs';
 import {buildConnectPilot,CONNECT_WRITE_READY as writeReady} from './connect-pilot.mjs';
 import {createEdgePost} from './edge-transport.mjs';
-import {createAuthenticatedHost,CONNECT_URL,CONNECT_APP} from './connect-host.mjs';
+import {createAuthenticatedHost,CONNECT_URL,CONNECT_APP} from './connect-host.mjs?v=20261127-teacher-access-v1';
 import {hydrateNativeRecords} from './connect-hydration.mjs';
 (async()=>{const frame=document.getElementById('game'),output=document.getElementById('result'),recorded=[];
  // No Connect credentials are read until the backend has been validated and enabled.
@@ -19,8 +19,9 @@ import {hydrateNativeRecords} from './connect-hydration.mjs';
  // (or the separate teacher player session). Explicit free mode never queries.
  const classId=launch.get('class')||'';
  const teacherPlayer=launch.get('joueur')==='prof';
- const requireConnect=launch.get('requireConnect')==='1';
+ const requireConnect=launch.get('requireConnect')==='1'||Boolean(classId);
  const free=!teacherPlayer&&!requireConnect&&(launch.get('libre')==='1'||localStorage.getItem('mathas.connect.mode-libre.v1')==='1');
+ if(requireConnect&&(!classId||simulate||!writeReady)){modeNote.textContent='Connexion scolaire obligatoire';output.textContent='Ouvre le jeu depuis ton HUB avec un compte approuvé.';return;}
  if(writeReady&&classId&&!free){
   try{
    const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.95.0');
@@ -67,7 +68,7 @@ import {hydrateNativeRecords} from './connect-hydration.mjs';
     target.searchParams.delete('joueur');
     location.assign(target.href);
    };
-   modeNote.after(retry,openFree);
+   modeNote.after(retry);if(!requireConnect&&!teacherPlayer)modeNote.after(openFree);
    console.warn('Addition plusieurs : connexion non disponible',error?.message||'unknown');
    return;
   }
@@ -173,6 +174,7 @@ recorded.push(normalized);output.textContent=item.label+' : '+item.score;if(lab)
      frame.addEventListener('load',()=>collective?.mount());
     }catch(error){console.warn('Guidé collectif non chargé ; autres modes préservés.',error)}
    }
+   if(connected&&host?.teacherFree===true){const {grantNativeTeacherAccess}=await import('../teacher-free-native.mjs?v=20261127-v1');game=grantNativeTeacherAccess(game,true);}
    frame.srcdoc=game;
   }catch(e){output.textContent='Erreur : '+e.message}
 })();
