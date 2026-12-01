@@ -20,7 +20,7 @@ const endpoint=c.api+'/functions/v1/connect-milieu';
 const host='https://awmhpfofacaglewammxt.supabase.co/functions/v1/connect-milieu';
 let browser;after(async()=>{await browser?.close();await pool.end()});
 async function post(session,action,fields={}){
- const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json',apikey:c.anon,...(session?{authorization:'Bearer '+session.access_token}:{})},body:JSON.stringify({action,ruleset:3,classId:cls,appKey:'milieu-segment',...fields})});
+ const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json',apikey:c.anon,...(session?{authorization:'Bearer '+session.access_token}:{})},body:JSON.stringify({action,ruleset:3,rewardVersion:4,classId:cls,appKey:'milieu-segment',...fields})});
  return {status:r.status,...await r.json()};
 }
 async function ok(session,action,fields={}){const r=await post(session,action,fields);assert.equal(r.ok,true,JSON.stringify(r));return r}
@@ -46,7 +46,7 @@ test('La moitié : GoTrue, Deno, PostgREST et Chromium réels, uniquement base j
  await q("update public.connect_devices set state='approved' where auth_user_id=$1",[p.actor]);
  assert.equal((await post(p.session,'load')).error,'fictive_profile_required');
  await q('insert into public.connect_milieu_approved(student_id) values($1)',[p.student]);
- const loaded=await ok(p.session,'load');assert.equal(loaded.studentId,p.student);assert.equal(loaded.authSubject,p.actor);assert.equal(loaded.xp.max,280);
+ const loaded=await ok(p.session,'load');assert.equal(loaded.studentId,p.student);assert.equal(loaded.authSubject,p.actor);assert.equal(loaded.xp.max,230);
  assert.equal((await post(p.session,'load',{classId:randomUUID()})).error,'app_class_not_open');
  assert.equal((await post(p.session,'teacher-summary')).error,'professor_required');
  assert.ok((await p.client.rpc('connect_milieu_load_v2',{p_actor:p.actor,p_class:cls,p_teacher:false})).error,'RPC directe élève refusée');
@@ -94,10 +94,10 @@ test('La moitié : GoTrue, Deno, PostgREST et Chromium réels, uniquement base j
    await page.locator('#ok').click();await page.locator('#ok').click();
   }
   await page.getByText(/XP confirmés/).waitFor();
-  assert.equal((await ok(p.session,'load')).xp.appXp,14);assert.equal(calls,1);
+  assert.equal((await ok(p.session,'load')).xp.appXp,7);assert.equal(calls,1);
   await page.locator('#officialBack').click();
   assert.equal(await page.locator('[data-start="odd"]').isEnabled(),false);
-  await seed(p,'even');assert.equal((await ok(p.session,'load')).xp.appXp,20);
+  await seed(p,'even');assert.equal((await ok(p.session,'load')).xp.appXp,10);
   await page.reload();await page.locator('#connectAccount').waitFor();
   assert.equal(await page.locator('[data-start="odd"]').isEnabled(),true);
   for(const k of ['odd','mix'])for(let n=0;n<2;n++)await seed(p,k);
@@ -117,11 +117,11 @@ test('La moitié : GoTrue, Deno, PostgREST et Chromium réels, uniquement base j
   }
   await page.waitForFunction(()=>document.getElementById('officialResultInfo')?.textContent.includes('non confirmé'));
   assert.equal(calls,1);
-  assert.equal((await ok(p.session,'load')).xp.appXp,72);
+  assert.equal((await ok(p.session,'load')).xp.appXp,42);
   assert.equal(shareCalls,0);
   await page.reload();
   await page.locator('dialog.milieu-share[open]').waitFor();
-  assert.equal(calls,2);assert.equal((await ok(p.session,'load')).xp.appXp,72);
+  assert.equal(calls,2);assert.equal((await ok(p.session,'load')).xp.appXp,42);
   await page.getByRole('button',{name:'Non',exact:true}).click();assert.equal(shareCalls,0);
   assert.equal((await ok(p.session,'board',{expectedStudentId:p.student})).boardBest,0);
   await page.locator('#officialBack').click();await page.getByRole('button',{name:'Score du jour : 12 pts',exact:true}).click();
@@ -131,7 +131,7 @@ test('La moitié : GoTrue, Deno, PostgREST et Chromium réels, uniquement base j
   await page.getByRole('button',{name:'Score du jour : 12 pts',exact:true}).click();
   assert.equal(await page.locator('dialog.milieu-share[open]').count(),0);
   for(const width of [390,320]){await page.setViewportSize({width,height:740});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
-  assert.equal((await ok(p.session,'load')).xp.appXp,72);assert.equal((await ok(t.session,'load')).xp.appXp,0);
+  assert.equal((await ok(p.session,'load')).xp.appXp,42);assert.equal((await ok(t.session,'load')).xp.appXp,0);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   await q("update public.connect_devices set state='revoked' where auth_user_id=$1",[p.actor]);
   assert.equal((await post(p.session,'load')).error,'approved_identity_required');

@@ -17,11 +17,11 @@ const users=new Map([[teacher,false],[actor,true],[otherActor,true]]);
 const auth={auth:{getUser:async token=>users.has(token)?{data:{user:{id:token,is_anonymous:users.get(token)}}}:{error:{message:'invalid'}}}};
 const db={rpc:async(name,args)=>{try{const entries=Object.entries(args);const sql='select public.'+name+'('+entries.map(([k,v],i)=>k+' => $'+(i+1)).join(',')+') v';const values=entries.map(([k,v])=>['p_proof','p_judgement','p_state','p_targets'].includes(k)?JSON.stringify(v):v);return {data:(await query(sql,values)).rows[0].v}}catch(e){return {error:{message:e.message}}}}};
 const handler=createMilieuHandler({auth,db,access:'pilot'});
-async function post(action,body={},who=actor,h=handler){const response=await h(new Request('https://local.test',{method:'POST',headers:{authorization:'Bearer '+who,'content-type':'application/json'},body:JSON.stringify({action,ruleset:3,appKey:'milieu-segment',classId:cls,...body})}));return {status:response.status,...await response.json()}}
+async function post(action,body={},who=actor,h=handler){const response=await h(new Request('https://local.test',{method:'POST',headers:{authorization:'Bearer '+who,'content-type':'application/json'},body:JSON.stringify({action,ruleset:3,rewardVersion:4,appKey:'milieu-segment',classId:cls,...body})}));return {status:response.status,...await response.json()}}
 async function ok(action,body={},who=actor){const r=await post(action,body,who);assert.equal(r.ok,true,JSON.stringify(r));return r}
 const proof=(activity,mode,seed,good=20)=>{const n=questionSequence(activity,seed),steps=['gi2','g3'].includes(activity)?['measure','calc','place']:activity.startsWith('g')?['calc','place']:['calc'];const items=[];for(let i=0;i<(mode?good:LEVELS[activity].n);i++){const v=n();items.push({n:v,helps:[],attempts:steps.map(stage=>stage==='measure'?{stage,tick:v,value:v}:stage==='calc'?{stage,value:v/2}:{stage,tick:v/2})})}if(mode)for(let i=0;i<(mode==='sudden'?1:3);i++){const v=n();items.push({n:v,helps:[],attempts:[{stage:'measure',tick:v,value:0}]})}return {version:1,activity,mode,items}};
 async function run(activity,mode=null,who=actor,pupil=student){const current=await ok('load',{},who),eventId=randomUUID(),b={expectedStudentId:pupil,eventId,resetEpoch:current.resetEpoch};const started=await ok('begin',{...b,activity,mode},who);const result=proof(activity,mode,started.seed);return {b,result,ack:await ok('record',{...b,proof:result},who)}}
-test('PostgreSQL réel + handler Edge injecté : identité, 280 XP, projection, idempotence, reset',async()=>{
+test('PostgreSQL réel + handler Edge injecté : identité, 230 XP, projection, idempotence, reset',async()=>{
  await query("insert into connect_apps(app_key,title,enabled,featured) values('milieu-segment','La moitié',true,false)");
  await query("insert into connect_classes(id,name) values($1,'Fictive')",[cls]);
  await query('insert into connect_milieu_classes(class_id,enabled) values($1,true)',[cls]);
@@ -40,8 +40,8 @@ test('PostgreSQL réel + handler Edge injecté : identité, 280 XP, projection, 
  assert.equal((await ok('teacher-cap-set',{maxActivity:6},teacher)).maxActivity,6);
  assert.equal((await ok('begin',{expectedStudentId:student,eventId:randomUUID(),resetEpoch:0,activity:'decimal1'})).activity,'decimal1');
  for(const k of Object.keys(LEVELS))for(let i=0;i<LEVELS[k].p;i++)await run(k);
- let a=await run('gi2','sudden');assert.equal(a.ack.judgement.points,80);assert.equal(a.ack.xp.delta,48);
- let b=await run('g3','sudden');assert.equal(b.ack.judgement.points,120);assert.equal(b.ack.xp.appXp,280);assert.equal(b.ack.trophies.length,12);
+ let a=await run('gi2','sudden');assert.equal(a.ack.judgement.points,80);assert.equal(a.ack.xp.delta,40);
+ let b=await run('g3','sudden');assert.equal(b.ack.judgement.points,120);assert.equal(b.ack.xp.appXp,230);assert.equal(b.ack.trophies.length,12);
  assert.equal((await ok('record',{...b.b,proof:b.result})).xp.delta,0);
  const changed=structuredClone(b.result);changed.items[0].n=10;assert.equal((await post('record',{...b.b,proof:changed})).ok,false);
  assert.equal((await ok('board',{expectedStudentId:student})).boardBest,0);
@@ -57,14 +57,14 @@ test('PostgreSQL réel + handler Edge injecté : identité, 280 XP, projection, 
  assert.equal((await post('teacher-restart',{...reset,scope:'class',targets:[target(p),{...target(q),epoch:1}]},teacher)).error,'stale_reset_epoch');
  assert.equal((await ok('load')).resetEpoch,0);
  assert.equal((await ok('teacher-restart',reset,teacher)).count,1);
- let snapshot=await ok('load');assert.equal(snapshot.resetEpoch,1);assert.equal(snapshot.xp.appXp,280);assert.equal(snapshot.state.decimalUnlocked,true);assert.ok(snapshot.state.levels.g3);assert.equal(snapshot.state.levels.gi1,undefined);assert.equal(snapshot.scoreRecords.allBest,120);
+ let snapshot=await ok('load');assert.equal(snapshot.resetEpoch,1);assert.equal(snapshot.xp.appXp,230);assert.equal(snapshot.state.decimalUnlocked,true);assert.ok(snapshot.state.levels.g3);assert.equal(snapshot.state.levels.gi1,undefined);assert.equal(snapshot.scoreRecords.allBest,120);
  assert.equal((await post('record',{...a.b,proof:a.result})).error,'stale_reset_epoch');
  assert.equal((await post('begin',{...a.b,eventId:randomUUID(),resetEpoch:1,activity:'gi2',mode:'lives'})).error,'activity_locked');
- await run('gi1');await run('gi2');await run('gi2','lives');snapshot=await ok('load');assert.equal(snapshot.xp.appXp,356);
+ await run('gi1');await run('gi2');await run('gi2','lives');snapshot=await ok('load');assert.equal(snapshot.xp.appXp,298);
  assert.equal((await run('gi2','sudden')).ack.xp.delta,0);
  assert.equal((await ok('load',{},otherActor)).xp.appXp,0);
  const stage2=(await ok('teacher-summary',{},teacher)).students.find(x=>x.studentId===student);assert.equal((await ok('teacher-restart',{scope:'student',part:'decimalStage',repeatXp:true,confirmed:true,targets:[target(stage2)]},teacher)).count,1);
- const dec=await ok('load');assert.equal(dec.state.levels.decimal1,undefined);assert.equal(dec.state.levels.g3,undefined);assert.ok(dec.state.levels.gi1);assert.equal(dec.trophies.length,12);assert.equal(dec.xp.appXp,356);assert.equal(dec.xp.remaining.decimal1,4);assert.equal(dec.xp.remaining['decimals:sudden'],72);assert.equal(dec.xp.remaining.gi1,0);
+ const dec=await ok('load');assert.equal(dec.state.levels.decimal1,undefined);assert.equal(dec.state.levels.g3,undefined);assert.ok(dec.state.levels.gi1);assert.equal(dec.trophies.length,12);assert.equal(dec.xp.appXp,298);assert.equal(dec.xp.remaining.decimal1,4);assert.equal(dec.xp.remaining['decimals:sudden'],60);assert.equal(dec.xp.remaining.gi1,0);
  const conn=await pool.connect();try{await conn.query('begin');await conn.query('set local role authenticated');await assert.rejects(conn.query('select public.connect_milieu_snapshot_v2($1)',[student]),/permission denied/)}finally{await conn.query('rollback');conn.release()}
 });
 
@@ -92,8 +92,8 @@ test('Chromium réel avec JWT simulé, handler et PostgreSQL réels : preuve nat
   await page.goto(url);await page.locator('[data-start="gi1"]').waitFor();
   assert.equal(await page.locator('#connectAccount').isVisible(),true);
   assert.equal(await page.locator('.account-name').innerText(),'Fictif');
-  assert.equal(await page.locator('.account-level strong').innerText(),'2');
-  assert.equal(await page.locator('.account-rail').getAttribute('aria-valuenow'),'10');
+  assert.equal(await page.locator('.account-level strong').innerText(),'1');
+  assert.equal(await page.locator('.account-rail').getAttribute('aria-valuenow'),'30');
   assert.equal(await page.locator('.account-avatar').isVisible(),true);
   const checkGuideHome=async pending=>{assert.equal(await page.locator(".guide-home-row .guide-home-actions #refreshProgress").count(),1);assert.equal(await page.locator(".guide-home-actions #resume").count(),Number(pending));assert.equal(await page.locator(".guide-home-actions #discard").count(),Number(pending));for(const width of [320,390,1100]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"accueil Connect "+width);if(width===1100){const l=await page.locator("#openHalfGuide").boundingBox(),r=await page.locator(".guide-home-actions").boundingBox(),refresh=await page.locator("#refreshProgress").boundingBox();assert.ok(Math.abs(l.height-r.height)<1&&Math.abs(l.y-r.y)<1);assert.ok(refresh.x>=l.x+l.width);if(pending){const resume=await page.locator("#resume").boundingBox();assert.ok(resume.y>=refresh.y+refresh.height)}}}};await checkGuideHome(false);
   await page.locator('#refreshProgress').click();await page.locator('#refreshProgress').filter({hasText:'Actualiser la progression'}).waitFor();
@@ -119,13 +119,13 @@ test('Chromium réel avec JWT simulé, handler et PostgreSQL réels : preuve nat
   }
   await page.waitForFunction(()=>document.getElementById('officialResultInfo')?.textContent.includes('non confirmé'));
   assert.equal(recordCalls,1);
-  assert.equal((await ok('load',{},otherActor)).xp.appXp,72);
+  assert.equal((await ok('load',{},otherActor)).xp.appXp,42);
   // Automatic replay on reload must obtain ACK before showing sharing consent.
   // The open consent dialog correctly blocks clicks on the retry button below.
   await page.reload();
   await page.locator('dialog.milieu-share[open]').waitFor();
   assert.equal(recordCalls,2);
-  assert.equal((await ok('load',{},otherActor)).xp.appXp,72);
+  assert.equal((await ok('load',{},otherActor)).xp.appXp,42);
   await page.getByRole('button',{name:'Non',exact:true}).click();
   assert.equal(shareCalls,0);
   await page.locator('#officialBack').click();
@@ -166,9 +166,16 @@ test('classe scolaire fictive : carte masquée, contrôle professeur, appareil a
  assert.equal((await send('load',{expectedStudentId:student})).error,'identity_binding_conflict');
  const load=await send('load');assert.equal(load.ok,true);assert.equal(load.studentId,pupil);assert.equal(load.xp.appXp,0);
  const eventId=randomUUID(),args={expectedStudentId:pupil,eventId,resetEpoch:0},beg=await send('begin',{...args,activity:'even',mode:null});assert.equal(beg.ok,true);
- const ack=await send('record',{...args,proof:proof('even',null,beg.seed)});assert.equal(ack.ok,true);assert.equal(ack.xp.appXp,14);
+ const ack=await send('record',{...args,proof:proof('even',null,beg.seed)});assert.equal(ack.ok,true);assert.equal(ack.xp.appXp,7);
  assert.equal((await send('record',{...args,proof:proof('even',null,beg.seed)})).xp.delta,0);
+ // Reconstituer uniquement sur ce profil fictif un ancien crédit complet de première série.
+ await query("update connect_states set state_data=jsonb_set(state_data,'{rights}', $2::jsonb) where student_id=$1 and app_key='milieu-segment'",[pupil,JSON.stringify({'even:pass1':8,'even:perfect':6})]);
+ await query("update connect_xp_credits set xp_credited=14 where student_id=$1 and app_key='milieu-segment'",[pupil]);
+ const legacy=await send('load');assert.equal(legacy.xp.appXp,14);assert.equal(legacy.xp.max,237);assert.equal(legacy.xp.baseMax,230);assert.equal(legacy.xp.remaining.even,3);
+ assert.equal((await send('load',{rewardVersion:null})).xp.max,280);
+ const second={...args,eventId:randomUUID()},beg2=await send('begin',{...second,activity:'even',mode:null});assert.equal(beg2.ok,true);
+ const proof2=proof('even',null,beg2.seed),ack2=await send('record',{...second,proof:proof2});assert.equal(ack2.ok,true);assert.equal(ack2.xp.appXp,17);assert.equal(ack2.xp.delta,3);assert.equal(ack2.xp.remaining.even,0);assert.equal((await send('record',{...second,proof:proof2})).xp.delta,0);
  await query("update connect_hub_preset_entries set visible=false where preset_slug='phase2' and app_key='milieu-segment'");
  assert.equal((await send('load')).error,'app_class_not_open');
- assert.equal((await send('teacher-summary',{},teacher)).students[0].xp.appXp,14);
+ assert.equal((await send('teacher-summary',{},teacher)).students[0].xp.appXp,17);
 });
