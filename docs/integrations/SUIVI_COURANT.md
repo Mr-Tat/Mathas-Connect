@@ -13,6 +13,8 @@
 
 ## Applications en cours depuis cette nouvelle série
 
+- 01/12/2026 — Portail professeur / Applications : tableau compact, en-tête fixe au défilement et commande d’ordre commune classes + Toutes ; aucune modification automatique des réglages existants. Voir `docs/integrations/applications/teacher-apps-compact.md`.
+
 | Application / `app_key` | Étape | XP / coupes / scores approuvés ? | PR et prochaine action | Fiche |
 | --- | --- | --- | --- | --- |
 | Projection Score du jour — quatre calculs écrits | `main` + SQL + Pages publiés 10/11 ; recette TEST à faire | Barèmes inchangés ; consentement quotidien validé | [PR #277](https://github.com/Mr-Tat/Mathas-Connect/pull/277) fusionnée ; prochaine action : recette sur profil fictif | [Fiche](applications/projection-score-du-jour-calculs-ecrits.md) |
