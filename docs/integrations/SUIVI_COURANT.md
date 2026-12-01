@@ -56,7 +56,7 @@
 - Le [contrat complet](CONTRAT_FONCTIONNEL_COMMUN_APPLICATIONS_20261109.md), la [doctrine historique](DOCTRINE_EFFICACITE_ET_RETEX_20261104.md) et le [suivi hérité](SUIVI_DECISIONS_OUVERTES_20261107.md) restent conservés. Ne pas supposer clos un point historique sans nouvelle preuve.
 
 
-- La moitié — candidat v0.3.5/cache v050 : guide interactif exclusif, états indépendants, calcul renouvelé, aucun changement serveur. CI et publication à vérifier. [Fiche](applications/milieu-segment.md).
+- La moitié — #375 fusionnée `0c662dfb`, v0.3.5/cache v050 : guide interactif exclusif, calcul renouvelé et états indépendants ; CI, [Pages 46655558723](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46655558723) et [HTTP SHA-256 46655559920](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46655559920) OK ; Auth réelle hébergée et tactile physique non exécutées. [Fiche](applications/milieu-segment.md).
 
 - Abaque — [#343](https://github.com/Mr-Tat/Mathas-Connect/pull/343) publiée ; [#346](https://github.com/Mr-Tat/Mathas-Connect/pull/346) recette navigateur historique à actualiser. **#365 fusionnée le 27/11** : correction visuelle de l’aide activité 2 sur source+Connect, [fiche](applications/abaque-activite2-aide-responsive-20261127.md) ; code `main` confirmé, Pages et recette Auth à vérifier, sans changement pédagogique.
 
