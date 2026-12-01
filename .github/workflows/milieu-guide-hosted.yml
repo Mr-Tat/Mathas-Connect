@@ -1,0 +1,45 @@
+name: La moitié — vérifier les vrais fichiers Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/DIV-Milieu-de-segment-1/index.html'
+      - 'apps/DIV-Milieu-de-segment-1/sw.js'
+      - '.github/workflows/milieu-guide-hosted.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Comparaison HTTP et SHA-256 (sans compte ni données)
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {setTimeout as delay} from 'node:timers/promises';
+          const root='apps/DIV-Milieu-de-segment-1/';
+          const base='https://mr-tat.github.io/Mathas-Connect/'+root;
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const expected={'':hash(readFileSync(root+'index.html')),'index.html':hash(readFileSync(root+'index.html')),'sw.js':hash(readFileSync(root+'sw.js'))};
+          for(let attempt=0;attempt<30;attempt++){
+            const checks=await Promise.all(Object.entries(expected).map(async ([path,sha])=>{
+              try {
+                const response=await fetch(base+path+'?guide-release='+process.env.GITHUB_SHA+'-'+attempt,{headers:{'cache-control':'no-cache'},signal:AbortSignal.timeout(10000)});
+                const actual=hash(Buffer.from(await response.arrayBuffer()));
+                const ok=response.ok&&actual===sha;
+                console.log((ok?'OK ':'EN ATTENTE ')+(path||'(entrée)')+' HTTP '+response.status+' SHA256 '+actual);
+                return ok;
+              } catch(e){console.log(String(e));return false}
+            }));
+            if(checks.every(Boolean)){console.log('Pages : 3/3 URL servies identiques au commit '+process.env.GITHUB_SHA);process.exit(0)}
+            if(attempt<29)await delay(10000);
+          }
+          process.exitCode=1;
+          JS
