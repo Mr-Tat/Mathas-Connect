@@ -123,3 +123,6 @@ Banc GoTrue/Deno/PostgREST/Chromium strictement isolé : schéma local V3, deux 
 
 ### 01/12/2026 — miniature HUB : latte et extrémités
 Correctif SVG seul : points A et B distincts, M vert, 81 graduations millimétriques de 0 à 8 cm (30 px/cm), alignements A=0, M=3,8, B=7,6 ; labels et traits de lecture. Test géométrique dédié. URL catalogue inchangée (Supabase vérifié en lecture seule) ; aucune modification du moteur, des données ou des droits. CI et publication à vérifier ; contrôle visuel par le professeur.
+
+### 01/12/2026 — loupe sur 3 cm (candidat v0.3.10/cache v055)
+Demande professeur : conserver l’espace alloué à la loupe, élargir de 20 à 30 mm (31 graduations, même SVG 330 × 96). Fenêtre de sélection sur la latte principale ajustée automatiquement à 124 unités ; position, verrou, pointeur, valeurs et validation inchangés. Tests navigateur : dimensions, graduation au millimètre, extrémités 0/200, position et sélection, mesure/milieu. PR #383 miniature fusionnée (`5971a93f`), 4/4 CI réussies ; vérification Pages à compléter. Aucun changement de données, droits ou backend. CI et publication de la loupe à vérifier.

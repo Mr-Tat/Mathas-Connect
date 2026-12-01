@@ -200,6 +200,27 @@ const http=require("node:http"),fs=require("node:fs");
    await page.locator('#lens [data-tick="'+mm+'"]').click();
  }
  await pick(n);
+ const zoomGeometry=await page.evaluate(()=>{
+   const lens=document.querySelector("#lens svg");
+   const ticks=[...lens.querySelectorAll("[data-tick]")];
+   const edgeCases=[0,1,15,99,185,199,200].map(center=>{
+     const start=zoomStart(center);
+     const markup=new DOMParser().parseFromString(lensSVG(center), "image/svg+xml");
+     const cells=[...markup.querySelectorAll("[data-tick]")].map(el=>Number(el.getAttribute("data-tick")));
+     return {center,start,cells};
+   });
+   return {viewBox:lens.getAttribute("viewBox"),ticks:ticks.map(el=>Number(el.getAttribute("data-tick"))),cellWidth:Number(ticks[0].getAttribute("width")),windowWidth:Number(document.querySelector("#lensWindow").getAttribute("width")),edgeCases};
+ });
+ assert.equal(zoomGeometry.viewBox,"0 0 330 96","cadre de loupe inchangé");
+ assert.equal(zoomGeometry.ticks.length,31);
+ assert.equal(zoomGeometry.ticks.at(-1)-zoomGeometry.ticks[0],30,"3 cm visibles");
+ assert.ok(Math.abs(zoomGeometry.cellWidth*31-330)<1e-8);
+ assert.equal(zoomGeometry.windowWidth,124,"cadre de sélection cohérent avec les 31 graduations");
+ for(const {center,start,cells} of zoomGeometry.edgeCases){
+   assert.equal(start,Math.max(0,Math.min(170,center-15)));
+   assert.deepEqual(cells,Array.from({length:31},(_,i)=>start+i));
+   assert.ok(cells.includes(center));
+ }
  assert.equal(await page.locator(".zoom-endpoint").count(),1,"extrémité du segment visible dans la loupe");
  assert.equal(await page.locator(".segment-line").getAttribute("d"),"M35 58 H"+(35+n*4)+" M35 52 V64 M"+(35+n*4)+" 52 V64");
  assert.equal(await page.locator(".pencil-mark").count(),0,"aucun trait en mesure");
