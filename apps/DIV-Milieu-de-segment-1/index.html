@@ -216,7 +216,7 @@ dialog.reward-detail{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh 
  .guide-foot{font-size:.72rem}
 }
 </style></head><body>
-<header><div><strong>MATH'AS / LA MOITIÉ</strong> <small>· v0.3.10 Connect</small></div><div><button id="hubReturn" hidden>← Math’as</button> <button id="home" hidden>← Accueil</button> <button id="full">⛶ Plein écran</button></div></header>
+<header><div><strong>MATH'AS / LA MOITIÉ</strong> <small>· v0.3.11 Connect</small></div><div><button id="hubReturn" hidden>← Math’as</button> <button id="home" hidden>← Accueil</button> <button id="full">⛶ Plein écran</button></div></header>
 <aside id="connectAccount" hidden></aside><main id="app"></main><footer id="modeFooter">Progression enregistrée sur cet appareil · Mode libre</footer><button id="master" class="master-toggle" aria-pressed="false" aria-label="Master mode" title="Master mode" hidden>M</button>
 <dialog id="masterDialog" aria-labelledby="masterTitle"><form id="masterForm"><h2 id="masterTitle">Master mode</h2><label for="masterPassword">Mot de passe</label><input id="masterPassword" type="password" autocomplete="off" required autofocus><p id="masterError" role="alert" hidden>Mot de passe incorrect.</p><menu><button type="button" id="masterCancel">Annuler</button><button type="submit" class="primary">Valider</button></menu></form></dialog>
 <script>
@@ -249,15 +249,15 @@ function showTrophyDetails(){
  const rows=trophySpecs.map(([id,label,rule])=>'<div class="reward-row">'+cupMarkup(id,"reward-cup")+'<div><strong>'+esc(label)+'</strong><p>'+esc(rule)+'</p></div><span class="reward-state '+(progress.cups[id]?'done':'')+'">'+(progress.cups[id]?'Acquis':'À gagner')+'</span></div>').join("");
  detailDialog("trophyDetails","Tes trophées · "+trophyCount()+" / "+trophySpecs.length,'<p class="reward-intro">'+(official?"Les coupes acquises sont permanentes.":practice?"Master mode : aucune nouvelle coupe n’est enregistrée.":"Mode libre : trophées enregistrés sur cet appareil uniquement.")+'</p>'+rows);
 }
-function xpSummary(snapshot){const x=snapshot?.xp;if(!x||!Number.isSafeInteger(x.appXp)||x.appXp<0||!Number.isSafeInteger(x.max)||x.max<=0)return null;return {earned:x.appXp,max:x.max,repeat:Math.max(0,x.appXp-Object.values(snapshot.state?.rights||{}).reduce((sum,n)=>sum+(Number.isSafeInteger(n)&&n>=0?n:0),0))}}
+function xpSummary(snapshot){const x=snapshot?.xp;if(!x||!Number.isSafeInteger(x.appXp)||x.appXp<0||!Number.isSafeInteger(x.max)||x.max<=0)return null;return {earned:x.appXp,max:x.firstPathMax??x.max,base:x.baseMax??x.max,repeat:Math.max(0,x.appXp-Object.values(snapshot.state?.rights||{}).reduce((sum,n)=>sum+(Number.isSafeInteger(n)&&n>=0?n:0),0))}}
 function showXpDetails(){
  const x=official?.snapshot?.xp,summary=xpSummary(official?.snapshot);
  if(!summary){detailDialog("xpDetails","XP à récupérer",'<p class="reward-intro">Les XP Math’as Connect sont attribués après validation par le serveur. En mode libre et Master, aucun XP Connect n’est enregistré.</p>');return}
  const row=(label,key,rule)=>{const left=x.remaining?.[key],known=Number.isSafeInteger(left)&&left>=0;return '<div class="reward-row xp-row"><div><strong>'+esc(label)+'</strong><p>'+esc(rule)+'</p></div><span class="reward-state '+(known&&left===0?'done':'')+'">'+(!known?'Indisponible':left===0?'✓ Acquis':left+' XP restants')+'</span></div>'};
  const groups=[["Moitié d’entiers",["even","odd","mix"]],["Segments entiers",["gi1","gi2"]],["Calculs décimaux",DECIMALS],["Segments décimaux",["g1","g2","g3"]]];
- const parts=groups.map(([label,ids])=>'<h3>'+label+'</h3>'+ids.map(id=>row(LEVELS[id].name,id,(LEVELS[id].passes===2?'Deux séries de deux pages à 80 % ou plus ; bonus pour une série parfaite sans aide.':id==="decimal1"?'Une série à 80 % ou plus ; bonus à 100 %, aides gratuites autorisées.':'Une série à 80 % ou plus ; bonus à 100 % sans aide.'))).join("")).join("");
- const challenges='<h3>Défis de segments</h3>'+["integers","decimals"].map(f=>row(f==="integers"?"Défis entiers":"Défis décimaux",f+":sudden","Paliers de 5, 10 et 20 segments réussis, en Mort subite ou 3 vies. Les deux modes partagent les mêmes XP.")).join("");
- detailDialog("xpDetails","Tes XP · "+summary.earned+" récupérés",'<p class="reward-intro">'+summary.max+' XP possibles pour le premier parcours. Les droits de recrédit éventuellement ouverts par le professeur sont comptabilisés à part dans le total acquis. Les quantités restantes ci-dessous proviennent du serveur.</p>'+parts+challenges);
+ const parts=groups.map(([label,ids])=>'<h3>'+label+'</h3>'+ids.map(id=>row(LEVELS[id].name,id,(LEVELS[id].passes===2?'Deux séries de deux pages à 80 % ou plus (4 puis 3 XP) ; bonus de 3 XP pour une série parfaite sans aide.':id==="decimal1"?'Une série à 80 % ou plus ; bonus à 100 %, aides gratuites autorisées.':'Une série à 80 % ou plus ; bonus à 100 % sans aide.'))).join("")).join("");
+ const challenges='<h3>Défis de segments</h3>'+["integers","decimals"].map(f=>row(f==="integers"?"Défis entiers":"Défis décimaux",f+":sudden","Paliers de 5, 10 et 20 segments réussis : "+(f==="integers"?"10, 10 et 20 XP":"15, 15 et 30 XP")+". Les deux modes partagent les mêmes XP.")).join("");
+ detailDialog("xpDetails","Tes XP · "+summary.earned+" récupérés",'<p class="reward-intro">'+summary.base+' XP au barème actuel pour le premier parcours. '+(summary.max!==summary.base?'Ton plafond personnel est de '+summary.max+' XP : les anciens montants acquis sont conservés. ':'')+'Les droits de recrédit éventuellement ouverts par le professeur sont comptabilisés à part dans le total acquis. Les quantités restantes ci-dessous proviennent du serveur.</p>'+parts+challenges);
 }
 function mountRewardCards(){
  const rack=document.createElement("section");rack.id="rewardCards";rack.className="reward-cards";rack.setAttribute("aria-label","Scores et récompenses");
@@ -453,7 +453,7 @@ function applyOfficial(snapshot){
 }
 async function connectOfficial(){
  if(connecting||official)return;connecting=true;officialMessage="Vérification de la connexion…";showHome();
- try{const {openMilieu}=await import("./connect/client.mjs?v=20261126-v3");official=await openMilieu({classId:params.get("class"),teacher:params.get("joueur")==="prof",onInvalid:()=>{document.querySelector("dialog.half-guide[open]")?.close();checkpoint();official=null;officialMessage="Session modifiée. Ouvre le jeu depuis ton HUB.";document.getElementById("connectAccount").hidden=true;showHome()}});
+ try{const {openMilieu}=await import("./connect/client.mjs?v=20261201-xp230");official=await openMilieu({classId:params.get("class"),teacher:params.get("joueur")==="prof",onInvalid:()=>{document.querySelector("dialog.half-guide[open]")?.close();checkpoint();official=null;officialMessage="Session modifiée. Ouvre le jeu depuis ton HUB.";document.getElementById("connectAccount").hidden=true;showHome()}});
  applyOfficial(official.snapshot);const old=safeGet(activeRunKey());if(old&&old.session?.epoch!==official.snapshot.resetEpoch){if(isolatePreviousRun(activeRunKey(),"changed_parcours"))officialMessage="Le professeur a ouvert une nouvelle progression. L'ancienne partie reste archivée sans crédit.";else officialMessage="Ancienne partie conservée : stockage des archives indisponible."}showHome();if(run?.finished&&!run.ack)void settleOfficial();
  }catch(e){official=null;officialMessage=e.message||"Connexion indisponible.";showHome()}finally{connecting=false}
 }

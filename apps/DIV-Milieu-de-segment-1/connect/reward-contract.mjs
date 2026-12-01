@@ -1,16 +1,15 @@
 // Validated 26/11/2026. Server reward model; no client points accepted.
 import {judgeNativeCompletion} from './completion-proof.mjs';
-export const APP_KEY='milieu-segment',XP_MAX=280,RULESET=3;
-export const LEVELS=Object.freeze({even:{n:10,p:2,xp:[8,6,6]},odd:{n:10,p:2,xp:[8,6,6]},mix:{n:10,p:2,xp:[8,6,6]},gi1:{n:6,p:1,xp:[8,4]},gi2:{n:6,p:1,xp:[10,6]},decimal1:{n:5,p:1,xp:[2,2]},decimal2:{n:10,p:1,xp:[4,2]},decimal3:{n:15,p:1,xp:[6,4]},g1:{n:5,p:1,xp:[8,4]},g2:{n:10,p:1,xp:[10,6]},g3:{n:10,p:1,xp:[16,8]}});
+import {LEVEL_XP,THRESHOLDS,milestones,recordMilestones,RIGHTS,XP_MAX,acquired,validFirstPathRights} from './xp-rights.mjs';
+export {RIGHTS,XP_MAX,THRESHOLDS} from './xp-rights.mjs';
+export const APP_KEY='milieu-segment',RULESET=3;
+export const LEVELS=Object.freeze({even:{n:10,p:2,xp:LEVEL_XP.even},odd:{n:10,p:2,xp:LEVEL_XP.odd},mix:{n:10,p:2,xp:LEVEL_XP.mix},gi1:{n:6,p:1,xp:LEVEL_XP.gi1},gi2:{n:6,p:1,xp:LEVEL_XP.gi2},decimal1:{n:5,p:1,xp:LEVEL_XP.decimal1},decimal2:{n:10,p:1,xp:LEVEL_XP.decimal2},decimal3:{n:15,p:1,xp:LEVEL_XP.decimal3},g1:{n:5,p:1,xp:LEVEL_XP.g1},g2:{n:10,p:1,xp:LEVEL_XP.g2},g3:{n:10,p:1,xp:LEVEL_XP.g3}});
 export const DECIMALS=['decimal1','decimal2','decimal3'];
-export const ORDER=Object.keys(LEVELS),GEO={integers:['gi1','gi2'],decimals:['g1','g2','g3']},THRESHOLDS=[5,10,20];
+export const ORDER=Object.keys(LEVELS),GEO={integers:['gi1','gi2'],decimals:['g1','g2','g3']};
 export const family=k=>['even','odd','mix','gi1','gi2'].includes(k)?'integers':'decimals';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const recordKey=(k,mode)=>family(k)+':'+mode;
 const challengeIds=['integers:sudden','integers:lives','decimals:sudden','decimals:lives'];
-const milestones=k=>LEVELS[k].xp.map((v,i)=>[k+':'+(i===LEVELS[k].p?'perfect':'pass'+(i+1)),v]);
-const recordMilestones=f=>THRESHOLDS.map(t=>[f+':record:'+t,f==='integers'?16:24]);
-export const RIGHTS=Object.freeze(Object.fromEntries([...ORDER.flatMap(milestones),...Object.keys(GEO).flatMap(recordMilestones)]));
 export const TROPHIES=Object.freeze(['even','odd','mix','decimal',...Object.keys(GEO).map(f=>f+':segments'),...Object.keys(GEO).flatMap(f=>THRESHOLDS.map(t=>f+':sudden:'+t))]);
 const blankScore=()=>({allBest:0,dayBest:0,dayDate:null,allEvent:null,dayEvent:null});
 export const initialState=()=>({levels:{},records:{},recordCounts:{},scoresByActivity:{},scoresByClass:{},rights:{},bonusRights:{},archivedBonusXp:0,repeatKeys:[],cups:{},decimalUnlocked:false,epoch:0});
@@ -38,7 +37,7 @@ export function judgeCompletion(proof){
 }
 export const xpTotal=s=>(s.archivedBonusXp||0)+Object.values(s.rights).reduce((a,b)=>a+b,0)+Object.values(s.bonusRights).reduce((a,b)=>a+b,0);
 export function remaining(s){
- const left=entries=>entries.reduce((sum,[key,max])=>sum+(s.repeatKeys.includes(key)?max-(s.bonusRights[s.epoch+':'+key]||0):max-(s.rights[key]||0)),0);
+ const left=entries=>entries.reduce((sum,[key,max])=>sum+(s.repeatKeys.includes(key)?(acquired(s.bonusRights,s.epoch+':'+key)?0:max):(acquired(s.rights,key)?0:max)),0);
  return Object.fromEntries([...ORDER.map(k=>[k,left(milestones(k))]),...challengeIds.map(k=>[k,left(recordMilestones(k.split(':')[0]))])]);
 }
 export function scoreRecords(s,day,classId=null){
@@ -53,8 +52,8 @@ export function applyJudgement(old,j,{eventId,day,classId=null,teacherFree=false
  const s=clone(old),before=xpTotal(s),k=j.activity,f=family(k);
  if(!canPlay(s,k,j.mode,teacherFree))throw Error('activity_locked');
  const award=key=>{const max=RIGHTS[key];if(!max)throw Error('invalid_milestone');
-  if(s.repeatKeys.includes(key)&&s.rights[key]===max)s.bonusRights[s.epoch+':'+key]=max;
-  else s.rights[key]=max;
+  if(s.repeatKeys.includes(key)&&acquired(s.rights,key)){const bonusKey=s.epoch+':'+key;if(!acquired(s.bonusRights,bonusKey))s.bonusRights[bonusKey]=max;}
+  else if(!acquired(s.rights,key))s.rights[key]=max;
  };
  if(j.mode){
   const rk=recordKey(k,j.mode);s.records[rk]=Math.max(s.records[rk]||0,j.points);s.recordCounts[rk]=Math.max(s.recordCounts[rk]||0,j.firstGood);
@@ -78,7 +77,7 @@ export function applyJudgement(old,j,{eventId,day,classId=null,teacherFree=false
   if(j.points>r.allBest){r.allBest=j.points;r.allEvent=eventId}
   map[key]=r;};update(s.scoresByActivity);if(classId)update(s.scoresByClass[classId]??(s.scoresByClass[classId]={}));
  }
- if(Object.values(s.rights).reduce((a,b)=>a+b,0)>XP_MAX)throw Error('xp_cap');
+ if(!validFirstPathRights(s.rights))throw Error('xp_cap');
  return {state:s,xpDelta:xpTotal(s)-before};
 }
 export function resetProgression(old,scope,repeatXp=false){
@@ -91,6 +90,6 @@ export function resetProgression(old,scope,repeatXp=false){
  if(scope==='all')s.decimalUnlocked=false;
  s.archivedBonusXp=(s.archivedBonusXp||0)+Object.values(s.bonusRights).reduce((a,b)=>a+b,0);s.bonusRights={};
  s.epoch++;
- s.repeatKeys=repeatXp?[...ids.flatMap(milestones),...families.flatMap(recordMilestones)].map(([key])=>key).filter(key=>s.rights[key]===RIGHTS[key]):[];
+ s.repeatKeys=repeatXp?[...ids.flatMap(milestones),...families.flatMap(recordMilestones)].map(([key])=>key).filter(key=>acquired(s.rights,key)):[];
  return {archive,state:s};
 }

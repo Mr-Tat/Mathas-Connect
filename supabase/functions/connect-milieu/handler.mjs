@@ -1,4 +1,5 @@
 import {APP_KEY,RULESET,initialState,canPlay,judgeCompletion,applyJudgement,xpTotal,remaining,scoreRecords,XP_MAX,resetProgression} from '../../../apps/DIV-Milieu-de-segment-1/connect/reward-contract.mjs';
+import {firstPathMax} from '../../../apps/DIV-Milieu-de-segment-1/connect/xp-rights.mjs';
 import {verifySequence} from '../../../apps/DIV-Milieu-de-segment-1/connect/seeded-questions.mjs';
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 const int=v=>Number.isSafeInteger(v)&&v>=0;
@@ -24,7 +25,7 @@ export function createMilieuHandler({auth,db,access='closed',pilotClassId=null})
    const teacher=!u.is_anonymous,base={p_actor:u.id,p_class:b.classId,p_teacher:teacher};
    const call=async(name,args)=>{const {data,error}=await db.rpc('connect_milieu_'+name+'_v2',{...base,...args});if(error)throw Error(error.message);if(!data?.ok)throw Error('db_error');return data};
    const teacherCall=async(name,args={})=>{if(!teacher)throw Error('professor_required');const {data,error}=await db.rpc('connect_milieu_'+name+'_v2',{p_actor:u.id,p_class:b.classId,...args});if(error)throw Error(error.message);if(!data?.ok)throw Error('db_error');return data};
-   const draw=s=>({...s,state:state(s),ruleset:RULESET,authSubject:u.id,classId:b.classId,status:'approved',teacherFree:teacher,xp:{appXp:s.appXp,total:s.totalXp,max:XP_MAX,remaining:remaining(state(s)),delta:s.xpDelta||0},trophies:Object.keys(state(s).cups),scoreRecords:scoreRecords(state(s),s.day,b.classId)});
+   const draw=s=>({...s,state:state(s),ruleset:RULESET,authSubject:u.id,classId:b.classId,status:'approved',teacherFree:teacher,xp:{appXp:s.appXp,total:s.totalXp,max:b.rewardVersion===4?firstPathMax(state(s).rights):280,baseMax:XP_MAX,firstPathMax:firstPathMax(state(s).rights),remaining:remaining(state(s)),delta:s.xpDelta||0},trophies:Object.keys(state(s).cups),scoreRecords:scoreRecords(state(s),s.day,b.classId)});
    if(b.action==='teacher-cap-get'||b.action==='teacher-cap-set'){if(b.action==='teacher-cap-set'&&(![4,6].includes(b.maxActivity)))throw Error('invalid_result');return reply({...await teacherCall('class_cap',{p_max:b.action==='teacher-cap-set'?b.maxActivity:null}),authSubject:u.id,classId:b.classId})}
    if(b.action==='teacher-summary'){const summary=await teacherCall('teacher_summary');return reply({...summary,students:summary.students.map(draw),authSubject:u.id,classId:b.classId})}
    if(b.action==='teacher-restart'){
