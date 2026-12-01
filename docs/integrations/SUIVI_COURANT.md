@@ -56,7 +56,7 @@
 - Le [contrat complet](CONTRAT_FONCTIONNEL_COMMUN_APPLICATIONS_20261109.md), la [doctrine historique](DOCTRINE_EFFICACITE_ET_RETEX_20261104.md) et le [suivi hérité](SUIVI_DECISIONS_OUVERTES_20261107.md) restent conservés. Ne pas supposer clos un point historique sans nouvelle preuve.
 
 
-- La moitié — [#377](https://github.com/Mr-Tat/Mathas-Connect/pull/377) fusionnée `e965d2da`, v0.3.7/cache v052 : finitions trois manipulations impaires + accueil ; [Chromium/Connect injecté 46661558179](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46661558179), [Pages 46661792065](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46661792065), [HTTP SHA-256 46661794895](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46661794895) OK. Auth réelle et tactile physique non exécutées. [Fiche](applications/milieu-segment.md).
+- La moitié — candidat v0.3.8/cache v053 : brun de l’unité impaire (techniques 1 et 3), rappel +1 doré à côté des deux tas (technique 2), CI et publication à vérifier ; v0.3.7/cache v052 dernière publication vérifiée. [Fiche](applications/milieu-segment.md).
 
 - Abaque — [#343](https://github.com/Mr-Tat/Mathas-Connect/pull/343) publiée ; [#346](https://github.com/Mr-Tat/Mathas-Connect/pull/346) recette navigateur historique à actualiser. **#365 fusionnée le 27/11** : correction visuelle de l’aide activité 2 sur source+Connect, [fiche](applications/abaque-activite2-aide-responsive-20261127.md) ; code `main` confirmé, Pages et recette Auth à vérifier, sans changement pédagogique.
 
