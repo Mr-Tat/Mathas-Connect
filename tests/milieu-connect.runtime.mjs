@@ -78,9 +78,9 @@ test('Chromium réel avec JWT simulé, handler et PostgreSQL réels : preuve nat
  const browser=await chromium.launch({headless:true});
  const ctx=await browser.newContext({viewport:{width:1100,height:800},serviceWorkers:'block'});
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- let lost=true,recordCalls=0,shareCalls=0;
+ let lost=true,recordCalls=0,shareCalls=0,guideRequests=0,guideActive=false;
  await ctx.route('https://esm.sh/**',route=>route.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:"export function createClient(){return {auth:{getSession:async()=>({data:{session:{access_token:'"+otherActor+"',user:{id:'"+otherActor+"',is_anonymous:true}}}}),onAuthStateChange:()=>({})}}}"}));
- await ctx.route('https://awmhpfofacaglewammxt.supabase.co/functions/v1/connect-milieu',async route=>{
+ await ctx.route('https://awmhpfofacaglewammxt.supabase.co/functions/v1/connect-milieu',async route=>{if(guideActive)guideRequests++;
   const req=route.request(),data=req.postData(),body=data?JSON.parse(data):{};
   const response=await handler(new Request(req.url(),{method:req.method(),headers:req.headers(),...(data?{body:data}:{})}));
   if(body.action==='record'){recordCalls++;if(lost&&response.ok){lost=false;await route.abort();return}}
@@ -97,10 +97,10 @@ test('Chromium réel avec JWT simulé, handler et PostgreSQL réels : preuve nat
   assert.equal(await page.locator('.account-avatar').isVisible(),true);
   await page.locator('#refreshProgress').click();await page.locator('#refreshProgress').filter({hasText:'Actualiser la progression'}).waitFor();
   assert.equal(await page.locator('[data-start="gi2"]').isEnabled(),false);
-  const guideState=await page.evaluate(()=>JSON.stringify({snapshot:official.snapshot,progress,run,storage:Object.entries(localStorage)}));
+  guideActive=true;const guideState=await page.evaluate(()=>JSON.stringify({snapshot:official.snapshot,progress,run,storage:Object.entries(localStorage)}));
    await page.locator("#openHalfGuide").click();await page.locator('[data-guide-method="0"]').check();await page.locator("#guideHands").click();await page.locator('[data-guide-method="1"]').check();await page.locator('[data-guide-cut="0"]').click();await page.locator('[data-guide-method="2"]').check();await page.locator("#guideTwins").fill("4");await page.locator("#guideOdd").check();const guideN=Number((await page.locator("#guideCalculation").innerText()).split(" ")[0]);
   await page.locator("#guideAnswer").fill(String(guideN/2).replace(".",","));await page.locator("#guideValidate").click();assert.match(await page.locator("#guideFeedback").innerText(),/Bravo/);
-  await page.locator("#closeHalfGuide").click();await page.locator("dialog.half-guide").waitFor({state:"detached"});assert.equal(await page.evaluate(()=>JSON.stringify({snapshot:official.snapshot,progress,run,storage:Object.entries(localStorage)})),guideState);assert.equal(recordCalls,0);assert.equal(shareCalls,0);assert.equal(await page.locator('[data-start="gi2"]').isEnabled(),false);
+  await page.locator("#closeHalfGuide").click();await page.locator("dialog.half-guide").waitFor({state:"detached"});assert.equal(await page.evaluate(()=>JSON.stringify({snapshot:official.snapshot,progress,run,storage:Object.entries(localStorage)})),guideState);guideActive=false;assert.equal(guideRequests,0,"guide sans requête Edge");assert.equal(recordCalls,0);assert.equal(shareCalls,0);assert.equal(await page.locator('[data-start="gi2"]').isEnabled(),false);
 
   await page.locator('[data-start="gi1"]').click();
   for(let i=0;i<6;i++){
