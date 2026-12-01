@@ -54,10 +54,14 @@
 - Le [contrat complet](CONTRAT_FONCTIONNEL_COMMUN_APPLICATIONS_20261109.md), la [doctrine historique](DOCTRINE_EFFICACITE_ET_RETEX_20261104.md) et le [suivi hérité](SUIVI_DECISIONS_OUVERTES_20261107.md) restent conservés. Ne pas supposer clos un point historique sans nouvelle preuve.
 
 
-- La moitié — #355–357 publiées, deux étapes professeur, reprise décimale, Edge v5 ; cinq classes préparées (Entiers, cartes masquées), Auth hébergée fictive à vérifier avant visibilité. [Fiche](applications/milieu-segment.md).
+- La moitié — #370 fusionnée `6a07acea` (01/12), v0.3.2 / cache v047 ; CI PostgreSQL/Chromium et régression OK, Pages [46620145337](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46620145337) réussies ; recette Auth hébergée TEST et navigateur tactile physique encore à faire. [Fiche](applications/milieu-segment.md).
 
 - Abaque — [#343](https://github.com/Mr-Tat/Mathas-Connect/pull/343) publiée ; [#346](https://github.com/Mr-Tat/Mathas-Connect/pull/346) recette navigateur historique à actualiser. **#365 fusionnée le 27/11** : correction visuelle de l’aide activité 2 sur source+Connect, [fiche](applications/abaque-activite2-aide-responsive-20261127.md) ; code `main` confirmé, Pages et recette Auth à vérifier, sans changement pédagogique.
 
 - 27/11/2026 — [Compte unique multiclasse](applications/multiclass-identity-projection-20261127.md) : correction identité, capture et retrait d'inscription ; état de recette dans la fiche.
 
 - 27/11/2026 — [Monsieur T, accès intégral](applications/monsieur-t-acces-integral-20261127.md) : généralisation de la capacité authentifiée sans modification des acquis ni ouverture des catalogues ; voir la fiche pour la recette.
+
+- Rejeu XP commun (30/11) : voir [fiche dédiée](applications/rejeu-xp-commun-20261130.md) ; candidat à recetter puis publier.
+
+- Abaque activité 3 — [aides gratuites, repères et coupe V5](applications/abaque-aides-gratuites-v5-20261201.md) : décision du 01/12, recette avant publication.

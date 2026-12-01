@@ -518,9 +518,9 @@ test('Abaque : opération de conversion et indicateurs hors du pavé fixe',async
   for(const selector of ['[data-mode="one"]','[data-mode="three"]','[data-mode="five"]','[data-variant="sudden"]','[data-variant="lives"]']){
    await page.locator(selector).click();
    const ex=page.locator('.t3Ex').first();
-   await ex.locator('.t3Open').click();
+   if(await ex.locator('.t3BoardScroll.hidden').count())await ex.locator('.t3Open').click();
    if(await ex.locator('.t3HelpConfirm').isVisible())await ex.locator('.t3ConfirmOk').click();
-   await ex.locator('.t3UnitsBtn').click();
+   if(await ex.locator('.t3Abacus.hidden').count())await ex.locator('.t3UnitsBtn').click();
    if(await ex.locator('.t3HelpConfirm').isVisible())await ex.locator('.t3ConfirmOk').click();
    const comma=ex.locator('.t3Comma');
    const initial=Number(await comma.getAttribute('aria-valuenow'));
@@ -678,9 +678,9 @@ test('Abaque activité 3 : pastilles du premier essai vert, bleu, mauve, rouge e
   await modal(page,'Accueil');
   const button=page.locator('.homeModeBtn[data-mode="one"]');
   const details=await button.locator('.modeDots .modeDot').evaluateAll(xs=>xs.map(x=>x.classList[1]));
-  assert.deepEqual(details,['green','green','purple','red']);
+  assert.deepEqual(details,['purple','purple','purple','red']);
   assert.equal(await button.locator('.modeResult').textContent(),'3/4');
-  assert.match(await button.locator('.modeDots').getAttribute('aria-label'),/sans aide/);
+  assert.match(await button.locator('.modeDots').getAttribute('aria-label'),/unités/);
   assert.match(await button.locator('.modeDots').getAttribute('aria-label'),/unités/);
 
   // 12 et 20 résultats : quatre ronds par ligne, aucun résultat inventé.
@@ -698,7 +698,7 @@ test('Abaque activité 3 : pastilles du premier essai vert, bleu, mauve, rouge e
   }
   await page.reload();
   assert.deepEqual(await page.locator('.homeModeBtn[data-mode="one"] .modeDot').evaluateAll(xs=>xs.map(x=>x.classList[1])),
-   ['green','green','purple','red'],'les résultats demeurent après rechargement');
+   ['purple','purple','purple','red'],'les résultats demeurent après rechargement');
   assert.deepEqual(h.errors,[]);assert.deepEqual(h.external,[]);
  }finally{await h.close();}
 });
@@ -922,7 +922,7 @@ test('Abaque V4 : aides indépendantes, gratuites sur 1 page, dans le bon ordre'
   await page.locator('[data-mode="one"]').click();
   const all=page.locator('.t3Ex'),first=all.first();
   assert.equal(await all.count(),4);
-  assert.equal(await all.locator('.t3Assistance:not(.hidden)').count(),0,'aucune aide imposée');
+  assert.equal(await all.locator('.t3Assistance:not(.hidden)').count(),4,'aides gratuites déjà ouvertes');
   const order=await first.evaluate(el=>{
    const a=el.querySelector('.t3HelpControls>.t3UnitsBtn').getBoundingClientRect();
    const b=el.querySelector('.t3HelpControls>.t3Open').getBoundingClientRect();
@@ -930,11 +930,11 @@ test('Abaque V4 : aides indépendantes, gratuites sur 1 page, dans le bon ordre'
   });assert.equal(order,true,'abaque à gauche, virgule à droite');
   assert.match(await first.locator('.t3UnitsBtn').textContent(),/Gratuit/);
   assert.match(await first.locator('.t3Open').textContent(),/Gratuit/);
-  await first.locator('.t3UnitsBtn').click();
   assert.equal(await first.locator('.t3HelpConfirm:not(.hidden)').count(),0);
   assert.equal(await first.locator('.t3Abacus:not(.hidden)').count(),1);
-  assert.equal(await first.locator('.t3BoardScroll.hidden').count(),1,'la manipulation reste fermée');
-  await first.locator('.t3Open').click();
+  assert.equal(await first.locator('.t3BoardScroll:not(.hidden)').count(),1);
+  await first.locator('.t3UnitsBtn').click();assert.equal(await first.locator('.t3Abacus.hidden').count(),1);
+  await first.locator('.t3UnitsBtn').click();
   assert.equal(await first.locator('.t3BoardScroll:not(.hidden)').count(),1);
   assert.equal(await first.locator('.t3Correspondences').count(),0);
   assert.equal(await first.locator('.t3Abacus .t3UnitLabel').count(),7);
@@ -951,7 +951,6 @@ test('Abaque V4 : 3 pages abaque gratuit, manipulation payante, coupe sans aide'
   await page.goto(h.url);await fixture(page);
   await page.locator('[data-mode="three"]').click();
   const first=page.locator('.t3Ex').first();
-  await first.locator('.t3UnitsBtn').click();
   assert.equal(await first.locator('.t3HelpConfirm:not(.hidden)').count(),0);
   assert.equal(await first.locator('.t3Abacus:not(.hidden)').count(),1);
   await first.locator('.t3Open').click();
@@ -987,7 +986,7 @@ test('Abaque : arcs au-dessus des cases sans abaque et abaque statique, grandes 
   await page.goto(h.url);await fixture(page);
   await page.locator('[data-mode="one"]').click();
   const ex=page.locator('.t3Ex').first();
-  await ex.locator('.t3Open').click();
+  await ex.locator('.t3UnitsBtn').click();
   const arcs=ex.locator('.t3Board > .t3Movement');
   assert.equal(await arcs.count(),1);
   assert.equal(await ex.locator('.t3Abacus:not(.hidden)').count(),0,'pas d’abaque automatique');
@@ -997,6 +996,9 @@ test('Abaque : arcs au-dessus des cases sans abaque et abaque statique, grandes 
   await comma.focus();
   await page.keyboard.press(at>0?'ArrowLeft':'ArrowRight');
   assert.equal(await arcs.locator('svg path[d^="M "]').count(),1,'un déplacement produit un arc');
+  assert.equal(await ex.locator('.t3Digit.commaOriginal').count(),1);
+  assert.equal(await ex.locator('.t3Digit.commaCurrent').count(),1);
+  const marker=await ex.locator('.t3Digit.commaOriginal').evaluate(el=>({width:getComputedStyle(el,'::after').width,opacity:getComputedStyle(el,'::after').opacity}));assert.equal(marker.width,'6px');assert.equal(marker.opacity,'0.3');
   const placement=await ex.evaluate(node=>{
    const board=node.querySelector('.t3Board');
    const movement=board.querySelector(':scope > .t3Movement');
@@ -1012,6 +1014,7 @@ test('Abaque : arcs au-dessus des cases sans abaque et abaque statique, grandes 
   assert.equal(await ex.locator('.t3Correspondences').count(),0,'même après affichage, aucune grande flèche');
   const labels=ex.locator('.t3Abacus .t3UnitLabel');
   assert.equal(await labels.count(),7,'sept unités fixes');
+  assert.equal(await ex.locator('.t3UnitLabel.from,.t3UnitLabel.to,.t3UnitLabel.activeUnit').count(),0,'abaque neutre');
   const before=await labels.evaluateAll(ns=>ns.map(n=>[n.textContent,n.className,n.getBoundingClientRect().x]));
   await ex.locator('.t3Comma').focus();
   await page.keyboard.press(at>0?'ArrowLeft':'ArrowRight');
@@ -1092,8 +1095,6 @@ test('Abaque activité 3 : plateau aligné à gauche et abaque élargi, arcs et 
   await page.setViewportSize({width:1440,height:900});
   await page.locator('[data-mode="one"]').click();
   const ex=page.locator('.t3Ex').first();
-  await ex.locator('.t3UnitsBtn').click();
-  await ex.locator('.t3Open').click();
   const zone=ex.locator('.t3AbacusZone');
   const scroll=ex.locator('.t3BoardScroll');
   const board=ex.locator('.t3Board');
@@ -1133,4 +1134,35 @@ test('Abaque activité 3 : plateau aligné à gauche et abaque élargi, arcs et 
   }
   assert.deepEqual(h.errors,[]);assert.deepEqual(h.external,[]);
  }finally{await h.close();}
+});
+
+test('Lisibilité activités 2 et 3 : énoncés agrandis, flèche longue et abaque neutre',async()=>{
+ const h=await setup(),{page}=h;
+ try{
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto(h.url);await fixture(page);
+  await page.locator('#moveLaunchBtn').click();
+  for(const width of [1440,1100,900,390,320]){
+   await page.setViewportSize({width,height:900});
+   const result=await page.locator('.moveEx').first().evaluate(el=>{
+    const eq=el.querySelector('.moveEquation'),a=eq.querySelector('svg'),r=el.querySelector('.moveRail').getBoundingClientRect();
+    return {font:parseFloat(getComputedStyle(eq).fontSize),arrow:a.getBoundingClientRect().width,rail:r.width,within:eq.getBoundingClientRect().right<=r.left+1,overflow:document.documentElement.scrollWidth>innerWidth};
+   });
+   assert.ok(result.font>=19 && result.arrow>=28 && result.rail>100 && result.within && !result.overflow,JSON.stringify({width,result}));
+  }
+  await page.locator('#homeBtn').click();
+  await page.setViewportSize({width:1440,height:900});
+  await page.locator('[data-mode="one"]').click();
+  const ex=page.locator('.t3Ex').first();
+  for(const width of [1440,1100,900,390,320]){
+   await page.setViewportSize({width,height:900});
+   const result=await ex.evaluate(el=>{
+    const eq=el.querySelector('.t3Expression'),abaque=el.querySelector('.t3Abacus'),units=[...el.querySelectorAll('.t3FromUnit,.t3ToUnit')];
+    return {font:parseFloat(getComputedStyle(eq).fontSize),abacus:abaque.getBoundingClientRect().width,plain:units.every(u=>getComputedStyle(u).textDecorationLine==='none'),overflow:document.documentElement.scrollWidth>innerWidth,keypadClear:innerWidth<=780||el.getBoundingClientRect().right<=document.querySelector('.t3Keypad').getBoundingClientRect().left+2};
+   });
+   assert.ok(result.keypadClear && result.font>=20 && result.abacus>=Math.min(320,width-65) && result.plain && !result.overflow,JSON.stringify({width,result}));
+  }
+  assert.equal(await ex.locator('.t3Digit.commaCurrent').count(),1);
+  assert.deepEqual(h.errors,[]);assert.deepEqual(h.external,[]);
+ }finally{await h.close()}
 });
