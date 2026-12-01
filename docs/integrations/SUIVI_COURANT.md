@@ -53,7 +53,7 @@
 - Le [contrat complet](CONTRAT_FONCTIONNEL_COMMUN_APPLICATIONS_20261109.md), la [doctrine historique](DOCTRINE_EFFICACITE_ET_RETEX_20261104.md) et le [suivi hérité](SUIVI_DECISIONS_OUVERTES_20261107.md) restent conservés. Ne pas supposer clos un point historique sans nouvelle preuve.
 
 
-- La moitié — candidat feuille commune, loupe 20 mm verrouillable, mesure saisie seule et Accueil profil (01/12) ; CI/Pages à confirmer. [Fiche](applications/milieu-segment.md).
+- La moitié — #370 : feuille commune, loupe 20 mm verrouillable, mesure saisie seule, Accueil profil ; CI PostgreSQL/Chromium, régression et guidé OK sur `1b4d492c` ; Pages/recette hébergée encore à vérifier (01/12). [Fiche](applications/milieu-segment.md).
 
 - Abaque — [#343](https://github.com/Mr-Tat/Mathas-Connect/pull/343) publiée ; [#346](https://github.com/Mr-Tat/Mathas-Connect/pull/346) recette navigateur historique à actualiser. **#365 fusionnée le 27/11** : correction visuelle de l’aide activité 2 sur source+Connect, [fiche](applications/abaque-activite2-aide-responsive-20261127.md) ; code `main` confirmé, Pages et recette Auth à vérifier, sans changement pédagogique.
 
