@@ -213,15 +213,19 @@ if(process.env.SDK_BROWSER_PATH){
   await professor.waitForFunction(()=>document.querySelector('#results-student-content .mixed-xp')?.textContent?.includes('28 XP'));
   // Real HUB professor controls: class minimums, pupil override, inheritance,
   // native enforcement after reload, and isolation from multiplication-simple.
-  const tablePanel=professor.locator('#results-student-content details.management');
-  await tablePanel.locator('summary').click();
-  await tablePanel.getByRole('status').filter({hasText:'héritées de la classe'}).waitFor();
-  const tableScope=tablePanel.getByRole('combobox',{name:'Portée du verrouillage'});
+  await professor.locator('#results-student-content').getByRole('button',{name:'⚙ Autorisations de multiplication'}).click();
+  await professor.locator('#teacher-authorizations:visible').waitFor();
+  await professor.locator('#auth-restart:enabled').waitFor({timeout:20000});
+  assert.equal(await professor.locator('#auth-class').inputValue(),classId);
+  assert.equal(await professor.locator('#auth-app').inputValue(),'melange-calculs-ecrits');
+  assert.equal(await professor.locator('#auth-student').inputValue(),browserStudent);
+  await professor.waitForFunction(()=>document.getElementById('auth-inheritance')?.textContent.includes('hérité de la classe'));
+  const tableScope=professor.locator('#auth-scope');
   async function saveMinimums(scope,values){
    await tableScope.selectOption(scope);
-   for(let n=2;n<=9;n++)await tablePanel.locator('input[type="checkbox"][value="'+n+'"]').setChecked(values.includes(n));
-   await tablePanel.getByRole('button',{name:'Verrouiller les tables choisies',exact:true}).click();
-   await tablePanel.getByRole('status').filter({hasText:'Tables obligatoires enregistrées'}).waitFor();
+   for(let n=2;n<=9;n++)await professor.locator('#auth-multipliers input[type="checkbox"][value="'+n+'"]').setChecked(values.includes(n));
+   await professor.locator('#auth-multipliers-save').click();
+   await professor.waitForFunction(()=>document.getElementById('auth-feedback')?.textContent==='Enregistré.');
   }
   async function assertMinimums(values){
    frame=await openGame();
@@ -238,15 +242,15 @@ if(process.env.SDK_BROWSER_PATH){
   await saveMinimums('student',[2,9]);
   const pupilMinimum=check(await admin.from('connect_mixed_multiplier_locks').select('multipliers').eq('class_id',classId).eq('scope_key',browserStudent).single(),'pupil override from actual professor UI');
   assert.deepEqual(pupilMinimum.multipliers,[2,9]);await assertMinimums([2,9]);
-  await tablePanel.getByRole('button',{name:'Retirer le verrouillage',exact:true}).click();
-  await tablePanel.getByRole('status').filter({hasText:'Verrouillage retiré'}).waitFor();
+  await professor.locator('#auth-multipliers-clear').click();
+  await professor.waitForFunction(()=>document.getElementById('auth-feedback')?.textContent==='Enregistré.');
   assert.equal(check(await admin.from('connect_mixed_multiplier_locks').select('scope_key').eq('class_id',classId).eq('scope_key',browserStudent),'pupil override removed').length,0);
   await assertMinimums([3,8]);
   const existingMinimum=check(await admin.from('connect_multiplier_locks').select('multipliers').eq('class_id',classId).eq('scope_key','class').single(),'published multiplication preferences untouched');
   assert.deepEqual(existingMinimum.multipliers,[4,9]);
   await saveMinimums('class',[2,7]);
   console.log('PASS actual HUB controls → mixed-only class/pupil minimums → native enforced digits after reload → inheritance restored; multiplication-simple locks unchanged');
-  await professor.locator('#results-student-content .results-restart-button').click();await professor.locator('#teacher-authorizations:visible').waitFor();await professor.locator('#auth-restart:enabled').waitFor({timeout:20000});assert.equal(await professor.locator('#auth-class').inputValue(),classId);assert.equal(await professor.locator('#auth-app').inputValue(),'melange-calculs-ecrits');assert.equal(await professor.locator('#auth-scope').inputValue(),'student');assert.equal(await professor.locator('#auth-student').inputValue(),browserStudent);await professor.locator('#auth-restart').click();const dialog=professor.locator('dialog.parcours-dialog');await dialog.waitFor();await dialog.locator('input[type=checkbox]').uncheck();await dialog.locator('input[required]').fill('Élève Chromium Mélange');await dialog.getByRole('button',{name:'Confirmer le nouveau parcours'}).click();await dialog.waitFor({state:'detached'});
+  await tableScope.selectOption('student');await professor.locator('#auth-student').selectOption(browserStudent);await professor.locator('#teacher-authorizations:visible').waitFor();await professor.locator('#auth-restart:enabled').waitFor({timeout:20000});assert.equal(await professor.locator('#auth-class').inputValue(),classId);assert.equal(await professor.locator('#auth-app').inputValue(),'melange-calculs-ecrits');assert.equal(await professor.locator('#auth-scope').inputValue(),'student');assert.equal(await professor.locator('#auth-student').inputValue(),browserStudent);await professor.locator('#auth-restart').click();const dialog=professor.locator('dialog.parcours-dialog');await dialog.waitFor();await dialog.locator('input[type=checkbox]').uncheck();await dialog.locator('input[required]').fill('Élève Chromium Mélange');await dialog.getByRole('button',{name:'Confirmer le nouveau parcours'}).click();await dialog.waitFor({state:'detached'});
   frame=await openGame();await page.waitForFunction(()=>document.getElementById('xp-total')?.textContent==='50 XP');assert.deepEqual(await frame.evaluate(()=>JSON.parse(localStorage.getItem('mixcalc_classic_v1'))),{});
   const after=check(await admin.from('connect_states').select('reset_epoch,state_data').eq('student_id',browserStudent).eq('app_key','melange-calculs-ecrits').single(),'UI reset');assert.equal(after.reset_epoch,1);assert.deepEqual(after.state_data,{});
   const playerPage=await tc.newPage();playerPage.on('pageerror',e=>errors.push('teacher player: '+e.message));
