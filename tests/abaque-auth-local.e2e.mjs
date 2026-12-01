@@ -142,7 +142,7 @@ test('Chromium + Auth/Edge réels : clavier, XP, trophées, réponse perdue/offl
  try{
   await page.goto(game.replace('/apps/GRAN-abaque-m-1/','/apps/abaque-longueurs/'));
   await page.waitForURL(url=>url.pathname==='/apps/GRAN-abaque-m-1/'&&url.searchParams.get('connect')==='1');await expectConnected(page);
-  assert.match(await page.locator('.abaque-account-xp').textContent(),/28 \/ 204/);
+  assert.match(await page.locator('.abaque-account-xp').textContent(),/28 XP acquis/);
   assert.equal(await page.locator('[data-mode="one"] .abaque-xp-remaining').textContent(),'Reste 20 XP');
   await page.setViewportSize({width:320,height:740});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'menus Connect utilisables à 320 px');
@@ -156,7 +156,7 @@ test('Chromium + Auth/Edge réels : clavier, XP, trophées, réponse perdue/offl
    await page.locator('#abaque-share-no').click();declined++;
   });
   await page.locator('[data-mode="one"]').click();await inputConversion(page);await modal(page,'Accueil');
-  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('48 / 204'));
+  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('48 XP acquis'));
   assert.ok(declined>=1,'le consentement de projection est réellement présenté et refusé');
   await page.locator('#launchBtn').click();await page.locator('#unitBank [data-id="km"]').waitFor();
   h.offline(true);await solveConstruction(page,{started:true});
@@ -170,7 +170,7 @@ test('Chromium + Auth/Edge réels : clavier, XP, trophées, réponse perdue/offl
   h.offline(false);h.dropNextAck();await page.evaluate(()=>window.dispatchEvent(new Event('online')));
   await page.waitForFunction(()=>!document.querySelector('#abaque-connect-panel button').disabled);
   if(await pending(page))await page.evaluate(()=>window.dispatchEvent(new Event('online')));
-  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('54 / 204'));
+  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('54 XP acquis'));
   await page.waitForFunction(()=>{const key=Object.keys(localStorage).find(key=>key.startsWith('mathas.abaque.connect.'));return key&&JSON.parse(localStorage.getItem(key)).pending.length===0;});
   assert.equal(await pending(page),0);
   assert.equal(await page.locator('#trophy-launchBtn').getAttribute('data-earned'),'false','deux séries parfaites exigées');
@@ -178,11 +178,11 @@ test('Chromium + Auth/Edge réels : clavier, XP, trophées, réponse perdue/offl
   assert.equal((await request(pupil,'load')).data.xp.appXp,54,'complément unique malgré la réponse perdue');
   await seed(pupil,classic('three',10));await seed(pupil,classic('five',16));
   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
-  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('100 / 204'));
+  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('100 XP acquis'));
   await page.locator('[data-variant="lives"]').click();
   for(let i=1;i<=5;i++){await inputConversion(page,false,{expectModal:i%5===0});if(i%5===0)await modal(page,'Page suivante');}
   for(let i=1;i<=3;i++){await inputConversion(page,true,{expectModal:i===3});if(i===3)await modal(page,'Accueil');}
-  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('100 / 204'));
+  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('100 XP acquis'));
   assert.equal(await page.locator('[data-variant="sudden"] .abaque-xp-remaining').textContent(),'Reste 72 XP');
   assert.equal(await page.locator('#recordChoice .record-caption .abaque-xp-remaining').count(),0,'XP hors du cadre sombre');
   assert.equal(await page.locator('[data-variant="sudden"]').evaluate(button=>{
@@ -192,7 +192,7 @@ test('Chromium + Auth/Edge réels : clavier, XP, trophées, réponse perdue/offl
   await page.locator('[data-variant="sudden"]').click();
   for(let i=1;i<=40;i++){await inputConversion(page,false,{expectModal:i%5===0});assert.equal(await page.locator('.record-trophies .earned').count(),0,'coupes Connect attendent la preuve validée serveur');if(i%5===0)await modal(page,'Page suivante');}
   await inputConversion(page,true);await modal(page,'Accueil');
-  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('148 / 204'));
+  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('148 XP acquis'));
   const recorded=await request(pupil,'load');assert.equal(recorded.data.state.suddenBest,40);
   assert.deepEqual(recorded.data.trophies,['abaque:sudden-bronze','abaque:sudden-gold','abaque:sudden-silver'],'trois coupes réservées à Mort subite validées serveur');
   assert.equal(await page.locator('#personalTrophyCount').textContent(),'3 / 6');
@@ -200,7 +200,7 @@ test('Chromium + Auth/Edge réels : clavier, XP, trophées, réponse perdue/offl
   const second=sdk(),auth=await second.auth.signInAnonymously();assert.equal(auth.error,null);
   await pool.query("insert into connect_devices(auth_user_id,student_id,state) values($1,$2,'approved')",[auth.data.user.id,pupil.studentId]);
   const another=await browserPage({session:auth.data.session});
-  try{await another.page.goto(game);await expectConnected(another.page);assert.match(await another.page.locator('.abaque-account-xp').textContent(),/148 \/ 204/);assert.equal(await another.page.locator('#trophy-launchBtn').getAttribute('data-earned'),'false');assert.equal(await another.page.locator('#personalTrophyCount').textContent(),recorded.data.trophies.length+' / 6');assert.equal(await another.page.locator('#personalBest').textContent(),String(recorded.data.state.scoreRecords.allBest));assert.deepEqual(another.external,[]);assert.deepEqual(another.errors,[]);}finally{await another.context.close();}
+  try{await another.page.goto(game);await expectConnected(another.page);assert.match(await another.page.locator('.abaque-account-xp').textContent(),/148 XP acquis/);assert.equal(await another.page.locator('#trophy-launchBtn').getAttribute('data-earned'),'false');assert.equal(await another.page.locator('#personalTrophyCount').textContent(),recorded.data.trophies.length+' / 6');assert.equal(await another.page.locator('#personalBest').textContent(),String(recorded.data.state.scoreRecords.allBest));assert.deepEqual(another.external,[]);assert.deepEqual(another.errors,[]);}finally{await another.context.close();}
   const replacement=randomUUID();await pool.query('insert into connect_students(id,display_name) values($1,$2)',[replacement,'Autre profil fictif']);
   await pool.query('insert into connect_abaque_pilot_students(student_id) values($1)',[replacement]);
   await pool.query('insert into connect_enrollments(id,class_id,student_id) values($1,$2,$3)',[randomUUID(),pilotClass,replacement]);
@@ -220,8 +220,10 @@ test('Professeur réel local : consentement avant lecture, progression et reset 
   await page.goto(config.static+'/apps/GRAN-abaque-m-1/professeur.html?class='+pilotClass);
   await page.locator('#load').click();assert.equal(await page.locator('#results tr').count(),0);
   await page.locator('#fictive-confirm').check();await page.locator('#load').click();
-  const row=page.locator(`tr[data-student-id="${pupil.studentId}"]`);await row.waitFor();assert.match(await row.textContent(),/20 \/ 204/);assert.match(await row.textContent(),/Parcours : bronze/);
-  page.once('dialog',dialog=>dialog.accept());await row.getByRole('button',{name:'Remettre à zéro'}).click();
+  const row=page.locator(`tr[data-student-id="${pupil.studentId}"]`);await row.waitFor();assert.match(await row.textContent(),/20 XP acquis/);assert.match(await row.textContent(),/Parcours : bronze/);
+  assert.equal(await row.getByRole('checkbox',{name:'Regagner les XP'}).isChecked(),true,'nouveau parcours : rejeu XP coché par défaut');
+  await row.getByRole('checkbox',{name:'Regagner les XP'}).uncheck();
+  page.once('dialog',dialog=>dialog.accept());await row.getByRole('button',{name:'Nouveau parcours'}).click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('réinitialisé'));
   const reset=await request(pupil,'load');assert.equal(reset.data.resetEpoch,1);assert.equal(reset.data.xp.appXp,20);assert.deepEqual(reset.data.trophies,['abaque:bronze']);
   const replay=await seed(pupil,build());assert.equal(replay.xp.delta,0);
@@ -264,7 +266,7 @@ test('Panneau Tests en ligne avec Auth/Edge réels : confirmation des profils et
   const teacherLoaded=await request(teacher,'load');assert.equal(teacherLoaded.status,200);assert.equal(teacherLoaded.data.studentId,teacherStudent);
   await page.goto(game+'&joueur=prof');await expectConnected(page);
   await solveConstruction(page);
-  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp').textContent.includes('14 / 204'));
+  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp').textContent.includes('14 XP acquis'));
   assert.equal((await request(teacher,'load')).data.xp.appXp,14);
   assert.equal((await request(pupil,'load')).data.xp.appXp,0,'les XP de Monsieur T ne vont pas à l’élève');
   assert.deepEqual(h.errors,[]);assert.deepEqual(h.external,[]);
