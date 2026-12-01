@@ -666,3 +666,13 @@ button.request-reconnect-badge:focus-visible{outline:3px solid #2056a5;outline-o
  #teacher-apps .teacher-matrix-clear{font-size:10px;padding:2px 1px}
 }
 @media (max-width:1023px){#teacher-apps .teacher-app-scroll{max-height:76vh;overflow:auto}}
+
+/* Le nombre de classes vient du serveur : garder le tableau lisible si de nouvelles classes sont créées. */
+#teacher-apps .teacher-app-scroll.teacher-app-scroll-dynamic{overflow:auto;max-height:76vh}
+#teacher-apps .teacher-app-scroll-dynamic .teacher-app-table{min-width:var(--teacher-app-min-width,1270px)}
+#teacher-apps .teacher-app-scroll-dynamic .teacher-app-table thead th:not(:first-child){width:150px;font-size:12px}
+#teacher-apps .teacher-app-scroll-dynamic .teacher-app-table thead th:nth-last-child(4){width:104px}
+#teacher-apps .teacher-app-scroll-dynamic .teacher-app-table thead th:nth-last-child(3){width:158px}
+#teacher-apps .teacher-app-scroll-dynamic .teacher-app-table thead th:nth-last-child(2){width:90px}
+#teacher-apps .teacher-app-scroll-dynamic .teacher-app-table thead th:last-child{width:55px;overflow-wrap:anywhere}
+#teacher-apps .teacher-app-scroll-dynamic .teacher-app-table th:first-child,#teacher-apps .teacher-app-scroll-dynamic .teacher-app-table td:first-child{width:200px;min-width:200px;left:0}
