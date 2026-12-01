@@ -1455,6 +1455,14 @@ html[data-abaque-pending]:not([data-abaque-connected]) body::after{
 #convertScreen .t3ManipRow.abaqueOnly .t3AbacusZone{flex:0 1 310px!important;width:min(310px,100%)!important}
 @media(max-width:760px){#convertScreen .t3HelpControls{width:100%!important}#convertScreen .t3HelpControls>.t3UnitsBtn,#convertScreen .t3HelpControls>.t3Open{font-size:.71rem!important}#convertScreen .t3ManipRow{justify-content:center!important}#convertScreen .t3ManipRow .t3AbacusZone{flex:0 1 310px!important;width:min(310px,100%)!important}#convertScreen .t3ManipRow .t3BoardScroll{flex:1 1 100%!important}#convertScreen .t3ManipRow .t3BoardSide{flex:1 1 100%!important;max-width:none!important;flex-direction:row!important}}
 
+/* Activité 3 : virgule mobile et repère fixe. Sans impact sur la largeur des cases. */
+#convertScreen .t3Digit.commaOriginal::after,#convertScreen .t3Digit.commaCurrent::after{
+ content:"";position:absolute;top:0;bottom:0;right:-3px;width:6px;border-radius:2px;background:#a4560d;pointer-events:none;z-index:2;
+}
+#convertScreen .t3Digit.commaOriginal::after{opacity:.30}
+#convertScreen .t3Digit.commaCurrent::after{opacity:1;z-index:3}
+#convertScreen .t3Digit:last-child::after{right:0}
+
 /* Activité 2 : afficher les 7 colonnes de l'abaque d'aide sans défilement.
    Limité à l'aide : les autres abaques conservent leur largeur d'origine. */
 #moveScreen .moveAbacus .metricTableScroll{width:100%;min-width:0}
@@ -1712,7 +1720,7 @@ window.MATHAS_ITEMS = [
   }
 ];
 
-</script><script src="./connect/native-bridge.js?v=abaque-hints-v4-20261117"></script><script>
+</script><script src="./connect/native-bridge.js?v=abaque-hints-v5-20261201"></script><script>
 /* Progression uniquement locale et conservée sur cet appareil ; aucune requête réseau. */
 (()=>{'use strict';
  const isolatedDemo=window.MATHAS_ABAQUE_ENV?.laboratory===true||new URLSearchParams(location.search).get('demo')==='1';
@@ -2385,7 +2393,10 @@ function hintCost(ex,kind){
  const after=calcPoints({...ex,status:'good',earnedPoints:null,usedUnits:!!ex.usedUnits||kind==='units',usedManip:!!ex.usedManip||kind==='manip'});
  return Math.max(0,before-after);
 }
+const freeHelp=kind=>selectedMode==='one'||(selectedMode==='three'&&kind==='units');
+const paidHelp=ex=>(!!ex.usedUnits&&!freeHelp('units'))|| (!!ex.usedManip&&!freeHelp('manip'));
 function hintLabel(ex,kind){
+ if(freeHelp(kind))return 'Gratuit';
  if(kind==='units'&&ex.usedUnits||kind==='manip'&&ex.usedManip)return 'Déjà utilisé';
  const n=hintCost(ex,kind);return n?'−'+n+' point'+(n>1?'s':''):'Gratuit';
 }
@@ -2503,11 +2514,12 @@ function choosePageTask(kind,usedPairs,usedSteps,usedDirections){
 function makeSeries(){
  const usedPairs=new Set(),usedSteps=new Set(),usedDirections=new Set();
  series=kindsForPage().map(kind=>choosePageTask(kind,usedPairs,usedSteps,usedDirections));
- // Les aides gratuites restent facultatives pour permettre une vraie réussite sans aide.
+ // Les aides gratuites sont affichées dès le départ et n'empêchent pas la coupe.
+ for(const ex of series){ex.units=ex.usedUnits=freeHelp('units');ex.open=ex.usedManip=freeHelp('manip');if(ex.units||ex.open)ex.help=makeHelp(ex);}
  activeIndex=0;recordStep=0;locked=false;correctionMode=false;
  $('t3Summary').textContent='';$('t3Progress').textContent='';$('t3Progress').classList.add('hidden');$('t3Verify').textContent=selectedMode==='sudden'?'✓ Valider cet exercice':'✓ Vérifier les 4 réponses';
  $('t3PageLabel').textContent=selectedMode==='sudden'?`${recordVariant==='lives'?'3 vies':'Mort subite'} · Page ${pageNumber+1} · Exercice 1/5`:`Page ${pageNumber+1} / ${totalPages}`;
- $('t3Instructions').textContent=selectedMode==='sudden'&&recordVariant==='lives'?'3 vies : une erreur retire un cœur. Sans aide : 3 pts · Virgule : 2 pts · Unités : 1 pt.':selectedMode!=='sudden'?(selectedMode==='one'?'1 page : abaque et virgule gratuits, trophée seulement sans aide.':selectedMode==='three'?'3 pages : abaque gratuit, virgule −1 point.':'5 pages : abaque −1, virgule −2, les deux −3 points.'):suddenStreak===0?'Mort subite : une erreur termine la partie. Sans aide : 6 pts · Virgule : 4 pts · Unités : 2 pts.':suddenStreak<3?'Mort subite : unités verrouillées, manipulation encore autorisée.':'Mort subite : autonomie totale, aucune aide disponible.';
+ $('t3Instructions').textContent=selectedMode==='sudden'&&recordVariant==='lives'?'3 vies : une erreur retire un cœur. Sans aide : 3 pts · Virgule : 2 pts · Unités : 1 pt.':selectedMode!=='sudden'?(selectedMode==='one'?'1 page : abaque et virgule gratuits ; les trophées restent accessibles.':selectedMode==='three'?'3 pages : abaque gratuit, virgule −1 point (trophée sans aide payante).':'5 pages : abaque −1, virgule −2, les deux −3 points ; trophée sans aide payante.'):suddenStreak===0?'Mort subite : une erreur termine la partie. Sans aide : 6 pts · Virgule : 4 pts · Unités : 2 pts.':suddenStreak<3?'Mort subite : unités verrouillées, manipulation encore autorisée.':'Mort subite : autonomie totale, aucune aide disponible.';
  $('t3Verify').classList.remove('hidden');$('t3New').classList.add('hidden');
  scoreView();renderAll();
 }
@@ -2533,7 +2545,7 @@ function renderOne(i){
  el.classList.toggle('t3bad',ex.status==='badFinal');
  el.classList.toggle('t3retry',ex.status==='retry');
  el.classList.toggle('t3corrected',ex.status==='corrected');
- el.classList.toggle('unitsGuideActive',ex.open&&ex.units&&!ex.helpValidated);
+ el.classList.toggle('unitsGuideActive',false);
  el.classList.toggle('unitPromptActive',ex.open&&!ex.helpValidated);
  el.classList.toggle('t3HelpFinished',!!ex.helpValidated);
  const input=el.querySelector('.t3Answer');if(input.value!==ex.answer)input.value=ex.answer;
@@ -2578,7 +2590,7 @@ function renderAll(){
   input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nextAnswer()}});
   const consent=article.querySelector('.t3HelpConfirm');
   const ask=(action,loss)=>{
-   consent.querySelector('p').textContent=`Utiliser cette aide ? Cette réponse rapportera ${loss} point${loss>1?'s':''} de moins.`;
+   consent.querySelector('p').textContent=`Utiliser cette aide ? Cette réponse rapportera ${loss} point${loss>1?'s':''} de moins et le trophée de cette série ne pourra pas être gagné.`;
    consent.classList.remove('hidden');
    const cancel=()=>{consent.classList.add('hidden');article.querySelector('.t3ConfirmOk').onclick=null;};
    article.querySelector('.t3ConfirmCancel').onclick=cancel;
@@ -2587,7 +2599,7 @@ function renderAll(){
    article.querySelector('.t3ConfirmCancel').focus({preventScroll:true});
   };
   const openManip=()=>{
-   ex.open=true;ex.usedManip=true;ex.helpUsed=true;runUsedHelp=true;
+   ex.open=true;ex.usedManip=true;ex.helpUsed=paidHelp(ex);runUsedHelp=runUsedHelp||ex.helpUsed;
    if(!ex.help)ex.help=makeHelp(ex);
    renderOne(i);
   };
@@ -2601,7 +2613,7 @@ function renderAll(){
   article.querySelector('.t3UnitsBtn').addEventListener('click',()=>{
    if(unitsRestricted()||ex.helpValidated||locked||(selectedMode==='sudden'&&i!==recordStep))return;
    if(ex.units){ex.units=false;renderOne(i);return;}
-   const openAbacus=()=>{ex.units=true;ex.usedUnits=true;ex.helpUsed=true;runUsedHelp=true;if(!ex.help)ex.help=makeHelp(ex);renderOne(i)};
+   const openAbacus=()=>{ex.units=true;ex.usedUnits=true;ex.helpUsed=paidHelp(ex);runUsedHelp=runUsedHelp||ex.helpUsed;if(!ex.help)ex.help=makeHelp(ex);renderOne(i)};
    const loss=hintCost(ex,'units');
    if(loss===0||ex.usedUnits){openAbacus();return;}
    ask(openAbacus,loss);
@@ -2758,9 +2770,6 @@ function renderBoard(i){
  const headers=article.querySelector('.t3UnitLabels');headers.replaceChildren();headers.classList.toggle('hidden',!ex.units);
  if(ex.units)UNITS.forEach((u,j)=>{
   const d=document.createElement('div');d.className='t3UnitLabel';
-  if(j===POS[ex.from])d.classList.add('from');
-  if(j===POS[ex.to])d.classList.add('to');
-  if(j===state.comma)d.classList.add('activeUnit');
   d.textContent=u;d.setAttribute('aria-hidden','true');headers.appendChild(d);
  });
  const board=article.querySelector('.t3Digits');board.replaceChildren();
@@ -2768,7 +2777,6 @@ function renderBoard(i){
   const j=state.positions.indexOf(k),digit=j>=0?state.digits[j]:null,origZero=digit==='0',removed=state.removed.has(k);
   const added=state.added.has(k);
   const d=document.createElement('div');d.className='t3Digit';d.tabIndex=0;
-  if(ex.units&&k===POS[ex.from])d.classList.add('from');
   if(removed)d.classList.add('zero-removed');
   if(added)d.classList.add('zero-added');
   d.textContent=removed?'':digit!==null?digit:(added?'0':'');
@@ -2813,6 +2821,7 @@ function renderBoard(i){
     comma.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();state.comma=e.key==='ArrowLeft'?Math.max(0,state.comma-1):e.key==='ArrowRight'?Math.min(6,state.comma+1):e.key==='Home'?0:6;visual();const focus=commas.querySelector('.t3Comma');focus?.focus()}});
     slot.appendChild(comma)}
   });
+  [...board.children].forEach((digit,k)=>{digit.classList.toggle('commaCurrent',k===state.comma);digit.classList.toggle('commaOriginal',k===state.original&&k!==state.comma)});
   // L'abaque ne réagit pas à la virgule ; ses unités restent fixes.
   updateMovement();
  };
@@ -3003,5 +3012,5 @@ if(new URLSearchParams(location.search).get('connect')==='1'){
  document.documentElement.dataset.abaquePending='true';
  for(const element of document.body.children)if(element.tagName!=='SCRIPT')element.inert=true;
 }
-</script><script type="module" src="./connect/bootstrap.mjs?v=20261130-rejeu-xp-v1"></script>
+</script><script type="module" src="./connect/bootstrap.mjs?v=20261201-aides-v5"></script>
 <script type="module" src="./demo-controls.mjs"></script></body></html>

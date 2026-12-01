@@ -10,7 +10,7 @@ const proof=(kind,tasks,version=3,completed=true)=>({
  ...(completed?{}:{abandoned:true})
 });
 test('V3 : 1 page manipulation automatique gratuite (3 points), abaque -1 (2 points), XP inchangés sauf abaque',()=>{
- assert.equal(VERSION,4);
+ assert.equal(VERSION,5);
  assert.equal(conversionPoints('one',{manip:true},3),3);
  assert.equal(conversionPoints('one',{manip:true,units:true},3),2);
  assert.equal(conversionPoints('one',{manip:true},2),2,'ancienne preuve V2 stable');
@@ -59,12 +59,12 @@ test('Aucune coupe supplémentaire à partir des XP ou de l’ancien score ; acq
  assert.doesNotMatch(sql,/DELETE FROM|DROP TABLE|TRUNCATE TABLE/);
  assert.match(html,/if\(clean&&correct===total\)data\.cleanPerfect\[key\]=true/);
  assert.match(html,/if\(clean\)data\.suddenCleanBest=/);
- assert.match(html,/Les aides gratuites restent facultatives/);
+ assert.match(html,/Les aides gratuites sont affichées/);
  assert.match(html,/runUsedHelp=false/);
  assert.match(html,/recordMode\(selectedMode,runCorrect,total,runDots,!runUsedHelp\)/);
  assert.match(html,/recordSudden\(suddenStreak,!runUsedHelp\)/);
  const bridge=r('apps/GRAN-abaque-m-1/connect/native-bridge.js');
- assert.match(bridge,/version:4/);
+ assert.match(bridge,/version:5/);
 });
 test('L’aide a une confirmation annulable, deux zones séparées et disparaît à la validation',()=>{
  const h=r('apps/GRAN-abaque-m-1/index.html');
@@ -72,7 +72,7 @@ test('L’aide a une confirmation annulable, deux zones séparées et disparaît
   't3UnitLabels','t3Movement','unitPromptActive','t3HelpFinished','helpValidated=true'])
   assert.ok(h.includes(s),s);
  assert.match(h,/ex\.units=true;ex\.usedUnits=true/);
- assert.match(h,/runUsedHelp=true/);
+ assert.match(h,/runUsedHelp=runUsedHelp\|\|ex.helpUsed/);
  assert.match(h,/width:172px/);
 });
 
