@@ -216,7 +216,7 @@ dialog.reward-detail{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh 
  .guide-foot{font-size:.72rem}
 }
 </style></head><body>
-<header><div><strong>MATH'AS / LA MOITIÉ</strong> <small>· v0.3.9 Connect</small></div><div><button id="hubReturn" hidden>← Math’as</button> <button id="home" hidden>← Accueil</button> <button id="full">⛶ Plein écran</button></div></header>
+<header><div><strong>MATH'AS / LA MOITIÉ</strong> <small>· v0.3.10 Connect</small></div><div><button id="hubReturn" hidden>← Math’as</button> <button id="home" hidden>← Accueil</button> <button id="full">⛶ Plein écran</button></div></header>
 <aside id="connectAccount" hidden></aside><main id="app"></main><footer id="modeFooter">Progression enregistrée sur cet appareil · Mode libre</footer><button id="master" class="master-toggle" aria-pressed="false" aria-label="Master mode" title="Master mode" hidden>M</button>
 <dialog id="masterDialog" aria-labelledby="masterTitle"><form id="masterForm"><h2 id="masterTitle">Master mode</h2><label for="masterPassword">Mot de passe</label><input id="masterPassword" type="password" autocomplete="off" required autofocus><p id="masterError" role="alert" hidden>Mot de passe incorrect.</p><menu><button type="button" id="masterCancel">Annuler</button><button type="submit" class="primary">Valider</button></menu></form></dialog>
 <script>
@@ -553,14 +553,14 @@ function geoSvgBounds(angle,height){const a=angle*Math.PI/180,c=Math.cos(a),s=Ma
 // La latte et la loupe partagent les mêmes coordonnées en millimètres.
 // La ligne de crayon est juste au-dessus du bord gradué, sans révéler la réponse.
 const SEGMENT_Y=58,RULER_Y=64,ZOOM_SEGMENT_Y=23,ZOOM_RULER_Y=29;
-const ZOOM_COUNT=20,ZOOM_SCALE=330/(ZOOM_COUNT+1),ZOOM_ORIGIN=ZOOM_SCALE/2;
+const ZOOM_COUNT=30,ZOOM_SCALE=330/(ZOOM_COUNT+1),ZOOM_ORIGIN=ZOOM_SCALE/2;
 function zoomStart(center){return Math.max(0,Math.min(200-ZOOM_COUNT,Math.round(center??10)-ZOOM_COUNT/2))}
 function diagram(q,ruler){
  const end=X+q.n*S,y=ruler?SEGMENT_Y:37,cap=6;
  const label=isMeasured(run.id)&&!q.measureKnown?"":fmt(q.n)+" cm";
  const angle=geoAngle(run.index),height=ruler?130:68,tick=selectedTick(q);
  return '<svg class="active-segment-svg" viewBox="'+geoSvgBounds(angle,height)+'" aria-label="Segment'+(label?" de "+label:"")+'"><g transform="rotate('+angle+')"><text x="'+((X+end)/2)+'" y="19" text-anchor="middle" font-size="17" font-weight="800" fill="#38304e">'+label+'</text><g id="segment" role="button" tabindex="0" aria-label="Sélectionner le segment"><path d="M'+X+' '+y+' H'+end+'" stroke="#3b659c" stroke-width="22" opacity="0"/><path class="segment-line" d="M'+X+' '+y+' H'+end+' M'+X+' '+(y-cap)+' V'+(y+cap)+' M'+end+' '+(y-cap)+' V'+(y+cap)+'" stroke="#3b659c" stroke-width="3" stroke-linecap="round"/></g>'+
- (ruler?'<rect x="'+(X-9)+'" y="'+RULER_Y+'" width="818" height="61" rx="5" fill="#f2dfab" stroke="#bca474"/>'+ticks(0,200,X,S,RULER_Y,26)+'<rect id="lensWindow" x="'+(X+zoomStart(q.lens)*S-S/2)+'" y="48" width="84" height="55" rx="3" fill="#7756a4" fill-opacity=".10" stroke="'+(q.lensLocked?"#397657":"#7756a4")+'" stroke-width="1.8" pointer-events="none"/>'+(Number.isInteger(tick)?pencil(X+tick*S,y,"normal"):"")+'<rect id="rulerHit" x="'+(X-5)+'" y="48" width="810" height="80" fill="transparent" style="cursor:crosshair"/>':'')+'</g></svg>'
+ (ruler?'<rect x="'+(X-9)+'" y="'+RULER_Y+'" width="818" height="61" rx="5" fill="#f2dfab" stroke="#bca474"/>'+ticks(0,200,X,S,RULER_Y,26)+'<rect id="lensWindow" x="'+(X+zoomStart(q.lens)*S-S/2)+'" y="48" width="'+((ZOOM_COUNT+1)*S)+'" height="55" rx="3" fill="#7756a4" fill-opacity=".10" stroke="'+(q.lensLocked?"#397657":"#7756a4")+'" stroke-width="1.8" pointer-events="none"/>'+(Number.isInteger(tick)?pencil(X+tick*S,y,"normal"):"")+'<rect id="rulerHit" x="'+(X-5)+'" y="48" width="810" height="80" fill="transparent" style="cursor:crosshair"/>':'')+'</g></svg>'
 }
 function lensSVG(center,q=current()){
  const a=zoomStart(center),tick=selectedTick(q),sx=ZOOM_ORIGIN-a*ZOOM_SCALE,ex=ZOOM_ORIGIN+(q.n-a)*ZOOM_SCALE,y=ZOOM_SEGMENT_Y;
