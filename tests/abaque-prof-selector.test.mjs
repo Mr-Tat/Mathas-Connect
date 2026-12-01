@@ -77,7 +77,7 @@ test('Changer de classe recharge les droits du bon jeu sans requête de multipli
  assert.ok(loader.indexOf('if(authSwitchView())')<loader.indexOf("teacher-multipliers-get"));
  assert.match(js,/\$\('auth-class'\)\.onchange=\(\)=>void loadAuthorizations\(\)/);
  assert.match(js,/\$\('auth-app'\)\.onchange=\(\)=>void loadAuthorizations\(\)/);
- assert.match(js,/if\(selected==='authorizations'\)void loadAuthorizations\(\)/);
+ assert.match(js,/if\(selected==='authorizations'\)void loadAuthorizations\(requestedStudent\)/);
  assert.match(js,/abaqueModeRequest\('teacher-mode-get',classId\)/);
  assert.match(js,/abaqueModeRequest\('teacher-mode-set',classId,\{mode\}\)/);
  assert.match(js,/if\(sequence!==abaqueModeSequence\|\|abaqueModeClass.value!==classId/);
