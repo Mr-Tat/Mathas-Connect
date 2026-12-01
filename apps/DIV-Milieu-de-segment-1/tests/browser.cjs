@@ -88,6 +88,24 @@ const http=require("node:http"),fs=require("node:fs");
  assert.equal(await guide.locator(".guide-method-feedback").count(),0);assert.equal(await guide.locator("#guideFeedback").innerText(),"");
    assert.equal(await guide.locator(".guide-split-note").count(),0);assert.equal(await guide.locator("#guideTwinSum .token").count(),0);assert.equal(await guide.locator("#guideTwinTotal").innerText(),"= "+(2*Math.floor(n/2)));await twinColor(false);if(n%2){const unit=guide.locator("#guideTwinUnit");assert.equal(await unit.getAttribute("aria-pressed"),"false");assert.equal(await unit.locator(".guide-empty-token").count(),1);await unit.click();assert.equal(await unit.getAttribute("aria-pressed"),"true");assert.equal(await unit.locator(".token").innerText(),"1");assert.equal(await guide.locator("#guideTwinTotal").innerText(),"= "+n);await twinColor(true);assert.equal(await guide.locator(".guide-split-note").count(),1);await slider.fill(String(Math.floor(n/2)+1));assert.equal(await guide.locator("#guideTwinTotal").innerText(),"= "+(n+2));await twinColor(true);await slider.fill(String(Math.floor(n/2)));await unit.click();assert.equal(await guide.locator("#guideTwinTotal").innerText(),"= "+(n-1));await twinColor(false);assert.equal(await guide.locator(".guide-split-note").count(),0);await unit.click()}else assert.equal(await guide.locator("#guideTwinUnit").count(),0);
    if(n%2){await method(0).check();assert.equal(await guide.locator("#guideFingerToken .token").innerText(),"1");await method(1).check();assert.equal(await guide.locator("#guideLastBall .token").innerText(),"1");assert.equal(await guide.locator("#guidePileCount").innerText(),Math.floor(n/2)+" et "+Math.floor(n/2));await method(2).check();assert.equal(await guide.locator("#guideTwinUnit").getAttribute("aria-pressed"),"true");assert.equal(await slider.inputValue(),String(Math.floor(n/2)));await twinColor(true)}
+   if(n===19){
+    const originalViewport=page.viewportSize();
+    for(const [width,height] of [[800,600],[1024,600],[1024,768],[1366,768]]){
+     await page.setViewportSize({width,height});
+     for(let i=0;i<3;i++){
+      await method(i).check();
+      const layout=await guide.evaluate(d=>{
+       d.scrollTop=0;const box=el=>el.getBoundingClientRect();
+       const active=d.querySelector(".guide-method-body:not([hidden])"),bounds=box(active);
+       const all=["#guideCalculation","#guideAnswer","#guideValidate",".guide-keypad"].map(sel=>box(d.querySelector(sel)));
+       const choices=[...d.querySelectorAll(".guide-method-head")].map(box);
+       return {visible:[bounds,...all,...choices].every(r=>r.top>=0&&r.bottom<=innerHeight+1&&r.width>0),left:choices.every(r=>r.right<=bounds.left+1),height:d.scrollHeight,client:d.clientHeight,overflow:d.scrollWidth>d.clientWidth+1};
+      });
+      assert.ok(layout.visible&&layout.left&&!layout.overflow,width+"x"+height+" méthode "+i+" "+JSON.stringify(layout));
+     }
+    }
+    await page.setViewportSize(originalViewport);
+   }
    assert.equal(await guide.locator("#guideAnswer").inputValue(),"");
    await guide.locator("#guideAnswer").fill(String(n/2).replace(".",","));await guide.locator("#guideValidate").click();assert.match(await guide.locator("#guideFeedback").innerText(),/Bravo/);
  }
