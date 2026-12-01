@@ -1,0 +1,5 @@
+# Portail professeur — Applications compactes (01/12/2026)
+
+Une commande Ordre écrit les cinq presets puis Toutes via les endpoints existants ; les catégories restent distinctes. Aucun changement de données au chargement ou à la publication. En cas d’échec partiel, message explicite et nouvelle tentative possible ; pas de transaction inter-Edge. Si Toutes n’est pas chargé, ordre commun et section Toutes désactivés. Desktop ≥1024 px : tableau pleine largeur, sticky natif du viewport ; écrans plus étroits : scroll interne avec en-tête sticky. Tests statiques ajoutés, recette navigateur authentifiée à effectuer. Aucun changement SQL/Edge.
+
+Publication initiale : PR #371, main bab442b60b73a23f7537b2a1fad028c4b11d8f81, Pages 46629281173 OK ; CI 786 réussites, 0 échec, 1 ignoré. Contrôle Chromium local sur tableau reconstitué et CSS ciblé avec données fictives : débordement du titre Position à 1024 px corrigé par redistribution des largeurs (13 / 5×11,2 / 8 / 10 / 8 / 5 %). Vérifications desktop 1024/1280/1366/1920 : largeur et sticky OK ; GSM 390 : scroll interne et sticky OK. Recette authentifiée LIVE non exécutée (URL inaccessible depuis l'environnement).

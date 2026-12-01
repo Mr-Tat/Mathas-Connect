@@ -10,19 +10,19 @@ async function check(url,{expectJson=false}={}){
  return expectJson?response.json():response;
 }
 
-test('Abaque : catalogue de chaque classe cohérent avec la visibilité choisie par le professeur',async()=>{
- // Les visibilités et vedettes réelles sont des réglages du professeur, pas des invariants.
+test('Abaque : respecter la visibilité décidée par le professeur, carte unique et lien officiel',async()=>{
+ // Depuis le 27/11, les réglages de visibilité et vedette de chaque classe sont libres.
  for(const space of SPACES){
   const data=await check(CATALOG+'?space='+space,{expectJson:true});
   assert.equal(data.ok,true,space);
   assert.ok(Array.isArray(data.apps),space);
   const matches=data.apps.filter(x=>x.app_key==='abaque-longueurs');
-  assert.ok(matches.length<=1,space+' : aucune carte dupliquée');
+  assert.ok(matches.length<=1,space+' : carte unique');
   if(!matches.length)continue;
   const item=matches[0];
   assert.equal(item.hub_section,'outil',space);
   assert.equal(item.enabled,true,space);
-  assert.equal(typeof item.featured,'boolean',space+' : réglage vedette');
+  assert.equal(typeof item.featured,'boolean',space+' : vedette définie par le professeur');
   assert.equal(new URL(item.launch_url).searchParams.get('connect'),'1',space);
  }
 });

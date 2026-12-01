@@ -85,16 +85,40 @@ test('Dialogue professeur Chromium : aucune écriture à la lecture, confirmatio
   await d.getByRole('button',{name:'Annuler'}).click();assert.equal(calls.length,1);
   await page.locator('#abaque-restart-open').click();await d.waitFor();
   await d.locator('select').first().selectOption('class');
-  await d.locator('input').fill('Nom erroné');
+  await d.locator('input:not([type=checkbox])').fill('Nom erroné');
   await d.getByRole('button',{name:'Confirmer la nouvelle progression'}).click();
   assert.equal(calls.filter(x=>x.action==='teacher-parcours-restart').length,0);
-  await d.locator('input').fill('Classe fictive');
+  await d.locator('input:not([type=checkbox])').fill('Classe fictive');
   await d.getByRole('button',{name:'Confirmer la nouvelle progression'}).click();
   await page.getByText('Nouvelle progression enregistrée',{exact:false}).waitFor();
   const mutations=calls.filter(x=>x.action==='teacher-parcours-restart');assert.equal(mutations.length,1);
-  assert.equal(mutations[0].part,'activity3');assert.equal(mutations[0].scope,'class');assert.equal(mutations[0].confirmed,true);assert.equal(mutations[0].students.length,2);
+  assert.equal(mutations[0].part,'activity3');assert.equal(mutations[0].scope,'class');assert.equal(mutations[0].confirmed,true);assert.equal(mutations[0].repeatXp,true);assert.equal(mutations[0].students.length,2);
   const after=(await query("select student_id,reset_epoch from connect_states where app_key='abaque-longueurs'")).rows;
   for(const row of before)assert.equal(Number(after.find(x=>x.student_id===row.student_id).reset_epoch),Number(row.reset_epoch)+1);
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
+});
+
+test('Rejeu Abaque: complet, partiel, refus, preuve et plafond par parcours',async()=>{ 
+ const p=await pupil();const first=await send(p,build());assert.equal(first.xp.appXp,14);
+ const restart2=async(part,repeat)=>{const old=await load(p);return (await query('select connect_abaque_restart_scope_v2($1,$2,$3,$4,$5::jsonb,$6) v',[teacher,pilotClass,'student',part,JSON.stringify(targets(p,old.resetEpoch)),repeat])).rows[0].v};
+ await restart2('all',true);let s=await load(p);assert.equal(s.xp.appXp,14);assert.equal(s.xp.remaining.build,20);
+ const event=build();s=await send(p,event);assert.equal(s.xp.appXp,28);assert.equal(s.xp.delta,14);assert.equal(s.xp.remaining.build,6);
+ s=await send(p,event);assert.equal(s.xp.delta,0);assert.equal(s.xp.appXp,28);
+ s=await send(p,build());assert.equal(s.xp.delta,6);assert.equal(s.xp.remaining.build,0);assert.equal(s.xp.appXp,34);
+ s=await send(p,build());assert.equal(s.xp.delta,0);
+ await restart2('activity3',true);s=await load(p);assert.equal(s.xp.remaining.build,0);assert.equal(s.xp.appXp,34);
+ s=await send(p,build());assert.equal(s.xp.delta,0);
+ await restart2('all',false);s=await send(p,build());assert.equal(s.xp.delta,0);assert.equal(s.xp.appXp,34);
+ await restart2('all',true);s=await send(p,build());assert.equal(s.xp.delta,14);assert.equal(s.xp.appXp,48);
+});
+
+test('Activation sans rétrocrédit : les réussites déjà faites sont consommées, les suivantes restent disponibles',async()=>{const p=await pupil();await send(p,build());const a=await load(p);await restart('student','all',targets(p,a.resetEpoch));await send(p,build());const b=await load(p);await query("select connect_abaque_enable_replay_v1($1,'all',connect_abaque_current_waivers_v1($1))",[p.student]);const c=await load(p);assert.equal(c.xp.appXp,b.xp.appXp);assert.deepEqual(c.state,b.state);assert.equal(c.xp.remaining.build,6);let d=await send(p,build());assert.equal(d.xp.delta,6);d=await send(p,build());assert.equal(d.xp.delta,0);});
+
+test('V5 : aides gratuites, XP entiers, coupe or ; aides payantes et replay protégés',async()=>{
+ const p=await pupil();const convert=(kind,flags={})=>({...classic(kind),version:5,tasks:Array.from({length:{one:4,three:12,five:20}[kind]},()=>({from:'m',to:'cm',source:2,answer:200,units:false,manip:false,...flags}))});
+ let a=await send(p,convert('one',{units:true,manip:true}));assert.equal(a.xp.delta,20);assert.equal(a.state.cleanPerfect.one,true);
+ a=await send(p,convert('three',{units:true}));assert.equal(a.xp.delta,32);assert.equal(a.state.cleanPerfect.three,true);
+ a=await send(p,convert('five',{units:true}));assert.equal(a.xp.delta,30);assert.ok(!a.trophies.includes('abaque:gold'));
+ a=await send(p,convert('five'));assert.equal(a.xp.delta,10);assert.ok(a.trophies.includes('abaque:gold'));
 });
