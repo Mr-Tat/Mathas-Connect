@@ -66,4 +66,4 @@
 
 - Rejeu XP commun (30/11) : voir [fiche dédiée](applications/rejeu-xp-commun-20261130.md) ; candidat à recetter puis publier.
 
-- Abaque activité 3 — [aides gratuites, repères et coupe V5](applications/abaque-aides-gratuites-v5-20261201.md) : décision du 01/12, recette avant publication.
+- Abaque activité 3 — [#379](https://github.com/Mr-Tat/Mathas-Connect/pull/379) fusionnée `87c5ccfe` : pavé sous Accueil, source #5 fusionnée, huit workflows candidat verts, [Pages 46682264568](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46682264568) OK ; HTTP/SHA indépendant non effectué. [Fiche](applications/abaque-aides-gratuites-v5-20261201.md).
