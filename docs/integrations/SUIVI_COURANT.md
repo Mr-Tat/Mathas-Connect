@@ -62,3 +62,5 @@
 - 27/11/2026 — [Monsieur T, accès intégral](applications/monsieur-t-acces-integral-20261127.md) : généralisation de la capacité authentifiée sans modification des acquis ni ouverture des catalogues ; voir la fiche pour la recette.
 
 - Rejeu XP commun (30/11) : voir [fiche dédiée](applications/rejeu-xp-commun-20261130.md) ; candidat à recetter puis publier.
+
+- Abaque activité 3 — [aides gratuites, repères et coupe V5](applications/abaque-aides-gratuites-v5-20261201.md) : décision du 01/12, recette avant publication.

@@ -114,3 +114,11 @@ test('Rejeu Abaque: complet, partiel, refus, preuve et plafond par parcours',asy
 });
 
 test('Activation sans rétrocrédit : les réussites déjà faites sont consommées, les suivantes restent disponibles',async()=>{const p=await pupil();await send(p,build());const a=await load(p);await restart('student','all',targets(p,a.resetEpoch));await send(p,build());const b=await load(p);await query("select connect_abaque_enable_replay_v1($1,'all',connect_abaque_current_waivers_v1($1))",[p.student]);const c=await load(p);assert.equal(c.xp.appXp,b.xp.appXp);assert.deepEqual(c.state,b.state);assert.equal(c.xp.remaining.build,6);let d=await send(p,build());assert.equal(d.xp.delta,6);d=await send(p,build());assert.equal(d.xp.delta,0);});
+
+test('V5 : aides gratuites, XP entiers, coupe or ; aides payantes et replay protégés',async()=>{
+ const p=await pupil();const convert=(kind,flags={})=>({...classic(kind),version:5,tasks:Array.from({length:{one:4,three:12,five:20}[kind]},()=>({from:'m',to:'cm',source:2,answer:200,units:false,manip:false,...flags}))});
+ let a=await send(p,convert('one',{units:true,manip:true}));assert.equal(a.xp.delta,20);assert.equal(a.state.cleanPerfect.one,true);
+ a=await send(p,convert('three',{units:true}));assert.equal(a.xp.delta,32);assert.equal(a.state.cleanPerfect.three,true);
+ a=await send(p,convert('five',{units:true}));assert.equal(a.xp.delta,30);assert.ok(!a.trophies.includes('abaque:gold'));
+ a=await send(p,convert('five'));assert.equal(a.xp.delta,10);assert.ok(a.trophies.includes('abaque:gold'));
+});
