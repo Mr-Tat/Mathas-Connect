@@ -99,7 +99,7 @@ test('Chromium réel avec JWT simulé, handler et PostgreSQL réels : preuve nat
   assert.equal(await page.locator('[data-start="gi2"]').isEnabled(),false);
   await page.locator('[data-start="gi1"]').click();
   for(let i=0;i<6;i++){
-   await page.locator('#reveal').click();
+   await page.locator('[data-geo-select="'+i+'"]').click();
    const n=await page.evaluate(()=>current().n);
    await page.locator('input[data-field="answer"]').fill(String(n/20).replace('.',','));
    await page.locator('#ok').click();
