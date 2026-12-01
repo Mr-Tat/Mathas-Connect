@@ -56,7 +56,7 @@
 - Le [contrat complet](CONTRAT_FONCTIONNEL_COMMUN_APPLICATIONS_20261109.md), la [doctrine historique](DOCTRINE_EFFICACITE_ET_RETEX_20261104.md) et le [suivi hérité](SUIVI_DECISIONS_OUVERTES_20261107.md) restent conservés. Ne pas supposer clos un point historique sans nouvelle preuve.
 
 
-- La moitié — v0.3.9/v054, [#380](https://github.com/Mr-Tat/Mathas-Connect/pull/380) et [#348 Auth réelle locale](https://github.com/Mr-Tat/Mathas-Connect/pull/348) fusionnées ; [4/4 CI](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46700835918), [HTTP SHA-256 commun 7/7](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46700565022), Edge v6 alignée. Reste Auth hébergée fictive et PC physique. [Fiche](applications/milieu-segment.md).
+- La moitié — v0.3.9/v054, [#380](https://github.com/Mr-Tat/Mathas-Connect/pull/380) et [#348 Auth réelle locale](https://github.com/Mr-Tat/Mathas-Connect/pull/348) fusionnées ; [4/4 CI](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46700835918), [HTTP SHA-256 commun 7/7](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46700565022), Edge v6 alignée. Reste Auth hébergée fictive et PC physique. [Fiche](applications/milieu-segment.md). Miniature : correction géométrique ciblée (CI/Pages à vérifier).
 
 
 - 27/11/2026 — [Compte unique multiclasse](applications/multiclass-identity-projection-20261127.md) : correction identité, capture et retrait d'inscription ; état de recette dans la fiche.

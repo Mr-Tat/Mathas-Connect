@@ -120,3 +120,6 @@ Demande professeur : voir calcul, choix, manipulation et réponse simultanément
 
 ### 01/12/2026 — recette Auth réelle locale, PR #348 (candidat actualisé)
 Banc GoTrue/Deno/PostgREST/Chromium strictement isolé : schéma local V3, deux étapes, politique scolaire, contrat ruleset 3, vrai JWT, seuil professeur 4/6, lancement scolaire obligatoire, feuille commune et nouvelle loupe, rejeu automatique après perte d’ACK, refus puis consentement différé et isolation. Aucun code de production ni Supabase modifié. CI réussie et #348 fusionnée (voir état consolidé) ; recette Auth hébergée distincte NON EXÉCUTÉE.
+
+### 01/12/2026 — miniature HUB : latte et extrémités
+Correctif SVG seul : points A et B distincts, M vert, 81 graduations millimétriques de 0 à 8 cm (30 px/cm), alignements A=0, M=3,8, B=7,6 ; labels et traits de lecture. Test géométrique dédié. URL catalogue inchangée (Supabase vérifié en lecture seule) ; aucune modification du moteur, des données ou des droits. CI et publication à vérifier ; contrôle visuel par le professeur.
