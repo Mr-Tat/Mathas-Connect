@@ -24,7 +24,7 @@ function validSnapshot(value,subject,pupil=null){
   uuid.test(value.studentId)&&(!pupil||value.studentId===pupil)&&integer(value.revision)&&integer(value.resetEpoch)&&
   value.state&&typeof value.state==='object'&&!Array.isArray(value.state)&&Array.isArray(value.trophies)&&
   value.activityAccess&&typeof value.activityAccess.activity2==='boolean'&&typeof value.activityAccess.activity3==='boolean'&&typeof value.activityAccess.teacherFree==='boolean'&&['stage1_only','through_2','all_open','mastery_80'].includes(value.activityAccess.unlockMode)&&
-  value.xp?.max===204&&integer(value.xp.appXp)&&value.xp.appXp<=204&&integer(value.xp.total)&&
+  value.xp?.max===204&&integer(value.xp.appXp)&&integer(value.xp.total)&&
   Object.entries(caps).every(([kind,cap])=>integer(value.xp.remaining?.[kind])&&value.xp.remaining[kind]<=cap);
 }
 async function connect(){
@@ -143,13 +143,13 @@ async function connect(){
   if(homeAccount&&homeName&&homeXp){
    homeAccount.hidden=false;
    homeName.textContent=snapshot.displayName||'Compte Connect';
-   homeXp.textContent=online?snapshot.xp.appXp+' / 204 XP acquis':'Hors connexion · XP en attente';
+   homeXp.textContent=online?snapshot.xp.appXp+' XP acquis':'Hors connexion · XP en attente';
    paintConnectedAvatar(homeAvatar,chosenAvatar,snapshot.displayName);
   }
   document.querySelector('.demo-notice').textContent=online?(snapshot.activityAccess.teacherFree?'Compte Monsieur T · toutes les activités accessibles · XP et trophées à gagner':CLASS===PILOT?'Laboratoire connecté · résultats liés à ton compte':'Mode Connect · résultats liés à ton compte'):'Hors connexion · résultats conservés en attente de synchronisation';
   label.textContent=snapshot.displayName||'Compte Connect';
   dot.hidden=false;face.hidden=false;paintConnectedAvatar(face,chosenAvatar,snapshot.displayName);face.style.display='inline-grid';
-  xp.textContent=online?snapshot.xp.appXp+' / 204 XP acquis · '+snapshot.trophies.length+' / 6 trophées':'Connexion à confirmer';
+  xp.textContent=online?snapshot.xp.appXp+' XP acquis · '+snapshot.trophies.length+' / 6 trophées':'Connexion à confirmer';
   hints.render(snapshot.xp.remaining,showRemaining);
   if(online){
    try{localStorage.setItem(cacheKey,JSON.stringify(snapshot));localStorage.setItem(cachedBindingKey+subject,JSON.stringify({studentId:pupil}));}

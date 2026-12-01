@@ -281,3 +281,7 @@ Sources : `docs/integrations/REFERENCE_TECHNIQUE.md`, `docs/integrations/CONTRAT
 - [Ancien patron Objectif record — **historique pour le bonus +20 %**, NE PAS copier ce coefficient](PATRON_REUTILISABLE_OBJECTIF_RECORD_3_VIES_XP_20261101.md).
 
 **Pour les prochaines IA :** Réutiliser le **système** (identité, preuve, XP, trophées, score, projection, rendu) et les **principes** (entraîner avec des points comparables, survie x2 points, XP demi/plein par jalon), **pas les chiffres** d'une application sans validation de la difficulté et du SQL du nouveau jeu. En cas de doute, exposer clairement l'incertitude et faire valider les nouveaux seuils pédagogiques au professeur.
+
+## Mise à jour normative du 30/11/2026 — nouveau parcours
+
+Le professeur autorise par défaut le rejeu des XP de toutes les activités recommencées, avec possibilité de décocher cette autorisation. Les XP historiques et coupes uniques restent acquis. Le barème de chaque activité reste inchangé. Un droit partiel complété dans le nouveau parcours ne doit jamais donner plus que le droit complet du parcours ; un reset de scores sans nouveau parcours n'ouvre pas de droits XP. Une reprise partielle ne permet pas de regagner les XP des activités préservées. Ce contrat prime sur les anciens défauts spécifiques aux applications.
