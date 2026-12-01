@@ -25,6 +25,34 @@ const http=require("node:http"),fs=require("node:fs");
  assert.equal(await page.locator('[data-start="gi1"] .mini-segment text').count(),3);
  for(const width of [320,390,768,1100]){await page.setViewportSize({width,height:800});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"menu DA "+width)}
  await page.setViewportSize({width:1100,height:800});
+ // Guide accessible avant tout exercice, hors progression.
+ const guide=page.locator("dialog.half-guide");
+ const guideBefore=await page.evaluate(()=>JSON.stringify({progress,storage:Object.entries(localStorage),run}));
+ await page.locator("#openHalfGuide").click();await guide.waitFor();
+ assert.equal(await page.locator("#guideCalculation").innerText(),"12 : 2 = ?");
+ assert.equal(await guide.locator(".guide-method-body:visible").count(),0);
+ await guide.locator('[data-guide-method="0"]').check();
+ assert.equal(await guide.locator(".guide-count-step").count(),6);
+ assert.equal(await guide.locator(".guide-method-body:visible").count(),1);
+ await guide.locator('[data-guide-method="1"]').check();await guide.locator('[data-guide-method="2"]').check();
+ assert.equal(await guide.locator(".guide-method-body:visible").count(),3);
+ assert.equal(await guide.locator(".guide-dot").count(),12);
+ await guide.locator("#guideOdd").check();
+ assert.equal(await guide.locator("#guideCalculation").innerText(),"11 : 2 = ?");
+ assert.equal(await guide.locator(".guide-count-step").count(),5);
+ assert.equal(await guide.locator(".guide-dot").count(),10);
+ assert.equal(await guide.locator(".guide-rest").count(),3);
+ assert.equal(await guide.locator(".guide-rest .token").count(),3);
+ await guide.locator("#guideAnswer").fill("5");await guide.locator("#guideValidate").click();assert.match(await guide.locator("#guideFeedback").innerText(),/Réessaie/);
+ await guide.locator("#guideAnswer").fill("5,5");await guide.locator("#guideValidate").click();assert.match(await guide.locator("#guideFeedback").innerText(),/Bravo/);
+ await guide.locator('[data-guide-method="1"]').uncheck();assert.equal(await guide.locator(".guide-method-body:visible").count(),2);assert.equal(await guide.locator("#guideAnswer").inputValue(),"5,5");
+ for(const width of [320,390,1100]){await page.setViewportSize({width,height:800});assert.equal(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,"guide sans débordement "+width)}
+ for(let i=0;i<20;i++){await guide.locator("#guideNew").click();const n=Number((await guide.locator("#guideCalculation").innerText()).split(" ")[0]);assert.ok(n>=1&&n<=19&&n%2===1)}
+ await guide.locator("#guideOdd").uncheck();assert.equal(await guide.locator(".guide-rest").count(),0);
+ for(let i=0;i<20;i++){await guide.locator("#guideNew").click();const n=Number((await guide.locator("#guideCalculation").innerText()).split(" ")[0]);assert.ok(n>=2&&n<=20&&n%2===0)}
+ await guide.locator("#closeHalfGuide").click();await guide.waitFor({state:"detached"});
+ assert.equal(await page.evaluate(()=>JSON.stringify({progress,storage:Object.entries(localStorage),run})),guideBefore,"guide sans mutation");
+ assert.equal(await page.locator('[data-start="odd"]').isDisabled(),true);
  await page.locator('[data-start="even"]').click();
  assert.equal(await page.locator('.pad [data-key="7"]').evaluate(el=>getComputedStyle(el).backgroundImage.includes("data:image/svg+xml")),true,"pavé texturé");
  assert.equal(await page.locator('input[data-field="answer"]').first().evaluate(el=>getComputedStyle(el).backgroundImage),"none","champ de réponse uni");
@@ -34,7 +62,7 @@ const http=require("node:http"),fs=require("node:fs");
  const vals=await page.evaluate(()=>pageItems().map(q=>fmt(q.n/2)));
  await fields.first().focus();assert.equal(await page.locator("#padOK").innerText(),"Avancer");
  for(let i=0;i<5;i++){await fields.nth(i).fill(vals[i]);assert.equal(await page.locator("#padOK").innerText(),i===4?"Valider":"Avancer");await page.locator("#padOK").click();if(i<4){assert.equal(await fields.nth(i+1).evaluate(el=>document.activeElement===el),true);assert.equal(await page.evaluate(()=>run.q[0].attempts),0,"aucune validation anticipée")}}
- assert.equal(await page.locator("#padOK").innerText(),"Page suivante");assert.equal(await page.evaluate(()=>run.checked),true);await page.locator("#home").click();await page.locator("#discard").click();await page.locator('[data-start="even"]').click();
+ assert.equal(await page.locator("#padOK").innerText(),"Page suivante");assert.equal(await page.evaluate(()=>run.checked),true);await page.locator("#home").click();const draftBefore=await page.evaluate(()=>JSON.stringify(safeGet(draftKey())));await page.locator("#openHalfGuide").click();await guide.locator("#guideOdd").check();await guide.locator("#closeHalfGuide").click();await guide.waitFor({state:"detached"});assert.equal(await page.evaluate(()=>JSON.stringify(safeGet(draftKey()))),draftBefore,"brouillon intact");assert.equal(await page.locator("#resume").isVisible(),true);await page.locator("#discard").click();await page.locator('[data-start="even"]').click();
  for(let series=0;series<2;series++){
    if(series)await page.locator('[data-start="even"]').click();
    for(let p=0;p<2;p++){
