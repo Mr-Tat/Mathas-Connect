@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<link rel="icon" type="image/png" href="../../assets/brand/favicon.png">
+<link rel="icon" type="image/svg+xml" href="../../assets/brand/favicon-addition-simple.svg">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Objectif record — Élève | Math’as Connect</title>
 <script>
@@ -10,6 +10,10 @@
 (function(){
  const q=new URLSearchParams(location.search);
  const app=q.get('app')||'addition-simple';
+ // Purely visual; do not use the query parameter for access decisions.
+ const iconNames=Object.freeze({'addition-simple':'addition-simple','addition-multiple':'addition-multiple','multiplication':'multiplication','soustraction':'soustraction','melange':'melange'});
+ const iconName=Object.hasOwn(iconNames,app)?iconNames[app]:'addition-simple';
+ document.querySelector('link[rel="icon"]').href='../../assets/brand/favicon-'+iconName+'.svg';
  const native=app==='addition-simple'||app==='addition-multiple'||
   (app==='soustraction'&&q.get('class')==='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9');
  if(native)document.documentElement.classList.add('mathas-native-connect-hud');

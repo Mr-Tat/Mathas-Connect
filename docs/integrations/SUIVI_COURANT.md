@@ -13,6 +13,8 @@
 
 ## Applications en cours depuis cette nouvelle série
 
+- Favicons distincts des applications et HUB M lisible : [fiche transversale](applications/favicons-20261204.md) (candidat 04/12/2026).
+
 - 01/12/2026 — Portail professeur / Applications : tableau compact, en-tête fixe au défilement et commande d’ordre commune classes + Toutes ; aucune modification automatique des réglages existants. Voir `docs/integrations/applications/teacher-apps-compact.md`.
 
 | Application / `app_key` | Étape | XP / coupes / scores approuvés ? | PR et prochaine action | Fiche |
