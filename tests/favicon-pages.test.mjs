@@ -36,3 +36,18 @@ test('Chaque page HTML Connect et chaque sous-jeu ont un favicon local valide',(
   assert.ok(existsSync(resolved)&&statSync(resolved).isFile(),name+' : fichier favicon introuvable : '+href);
  }
 });
+
+
+test('Les lanceurs scolaires ont des favicons dédiés et le HUB garde son M',()=>{
+ const expected={"hub.html":"hub","index.html":"hub","connexion.html":"hub","prof.html":"hub","projection.html":"hub","projection-v2.html":"hub","apps/addition-plusieurs/index.html":"addition-multiple","apps/multiplication-simple/index.html":"multiplication","apps/soustraction-simple/index.html":"soustraction","apps/calculs-melanges/index.html":"melange","apps/GRAN-abaque-m-1/index.html":"abaque","apps/GRAN-abaque-m-1/professeur.html":"abaque","apps/abaque-longueurs/index.html":"abaque","apps/abaque-longueurs/professeur.html":"abaque","apps/objective-record/eleve.html":"addition-simple","apps/objective-record/engines/addition-simple/index.html":"addition-simple"};
+ for(const [path,key] of Object.entries(expected)){
+  const html=readFileSync(join(root,path),'utf8');
+  const tag=Array.from(html.matchAll(/<link\b[^>]*>/gi),m=>m[0]).find(tag=>attribute(tag,'rel')==='icon');
+  assert.ok(tag,path);
+  assert.ok(attribute(tag,'href').endsWith('favicon-'+key+(key==='hub'?'.png':'.svg')),path);
+ }
+ const shared=readFileSync(join(root,'apps/objective-record/eleve.html'),'utf8');
+ for(const key of ['addition-simple','addition-multiple','multiplication','soustraction','melange'])assert.ok(shared.includes("'"+key+"':'"+key+"'"),key);
+ const middle=readFileSync(join(root,'apps/DIV-Milieu-de-segment-1/index.html'),'utf8');
+ assert.ok(middle.includes('./favicon.svg'));
+});
