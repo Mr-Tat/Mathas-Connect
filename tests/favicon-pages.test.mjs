@@ -44,10 +44,20 @@ test('Les lanceurs scolaires ont des favicons dédiés et le HUB garde son M',()
   const html=readFileSync(join(root,path),'utf8');
   const tag=Array.from(html.matchAll(/<link\b[^>]*>/gi),m=>m[0]).find(tag=>attribute(tag,'rel')==='icon');
   assert.ok(tag,path);
-  assert.ok(attribute(tag,'href').endsWith('favicon-'+key+(key==='hub'?'.png':'.svg')),path);
+  assert.ok(attribute(tag,'href').split(/[?#]/)[0].endsWith('favicon-'+key+(key==='hub'?'.png':'.svg')),path);
  }
  const shared=readFileSync(join(root,'apps/objective-record/eleve.html'),'utf8');
  for(const key of ['addition-simple','addition-multiple','multiplication','soustraction','melange'])assert.ok(shared.includes("'"+key+"':'"+key+"'"),key);
  const middle=readFileSync(join(root,'apps/DIV-Milieu-de-segment-1/index.html'),'utf8');
  assert.ok(middle.includes('./favicon.svg'));
+});
+
+
+test('Le favicon HUB angulaire possède la transparence PNG et une source vectorielle',()=>{
+ const png=readFileSync(join(root,'assets/brand/favicon-hub.png'));
+ assert.equal(png.readUInt32BE(16),64);assert.equal(png.readUInt32BE(20),64);
+ assert.ok(png.includes(Buffer.from('tRNS')),'palette alpha PNG absente');
+ const svg=readFileSync(join(root,'assets/brand/mathas-m-hub-hd.svg'),'utf8');
+ assert.ok(svg.includes('viewBox="0 0 256 256"')&&svg.includes('#080458'));
+ for(const path of ['hub.html','index.html','connexion.html','prof.html','projection.html','projection-v2.html'])assert.ok(readFileSync(join(root,path),'utf8').includes('favicon-hub.png?v=20261204-transparent'),path);
 });
