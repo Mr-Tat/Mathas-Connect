@@ -2860,7 +2860,7 @@ function renderBoard(i){
    digit.classList.toggle('commaCurrent',k===state.comma);
    digit.classList.toggle('commaOriginal',k===state.original&&k!==state.comma);
    digit.setAttribute('aria-label',`Colonne ${UNITS[k]} : ${displayed[k]||'vide'}`);
-  })
+  });
   // L'abaque ne réagit pas à la virgule ; ses unités restent fixes.
   updateMovement();
  };
