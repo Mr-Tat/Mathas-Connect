@@ -6,9 +6,9 @@ const html=read('apps/GRAN-abaque-m-1/index.html');
 const migration=read('supabase/migrations/20261116190500_abaque_t3_internal_75_percent_gates.sql')
  .replaceAll("''","'");
 
-test('Le professeur ouvre l’activité 3, les scores internes à 75 % restent nécessaires',()=>{
- assert.match(html,/case 'all_open':teacherAllows=true/);
- assert.match(html,/return teacherAllows&&\(!\['one','three','five','sudden','lives'\]\.includes\(what\)\|\|progressiveUnlocked\(what\)\)/);
+test('Les scores internes à 75 % restent nécessaires en mastery_80 uniquement',()=>{
+ assert.match(html,/case 'all_open':return true/);
+ assert.match(html,/case 'mastery_80':return pedagogicalUnlock\(what\)/);
  for(const [kind,mode,total] of [['three','one',4],['five','three',12]]){
   assert.match(html,new RegExp("has75\\('"+mode+"',"+total+"\\)"),kind);
  }
@@ -16,7 +16,7 @@ test('Le professeur ouvre l’activité 3, les scores internes à 75 % restent n
  assert.match(html,/best\*4>=total\*3/);
  assert.match(html,/\['sudden','lives'\]\.includes\(what\)/);
  assert.match(html,/what==='stage2'&&passes\('stage1'\)>=2/);
- assert.match(html,/what==='stage3'&&passes\('stage2'\)>=2/);
+ assert.match(html,/what==='stage3'&&passes\('stage1'\)>=2&&passes\('stage2'\)>=2/);
  assert.match(html,/classActivityAccess\.teacherFree\)return true/);
  assert.match(html,/const grade=correct===total\?'green':correct\*4>=total\*3\?'orange':'red'/);
 });
