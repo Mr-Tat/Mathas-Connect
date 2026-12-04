@@ -27,6 +27,8 @@
 ## 3. Contrat retenu, technique et tests
 
 - **Règles approuvées** : liens/barème versionné ; exemples de cas limites et résultat attendu (premier gain, répétition, erreurs, reset) … ; `SANS OBJET` si absent.
+- **Progression et déblocage professeur** : seuil de référence 80 %, seuil réellement atteignable et adapté au nombre de questions/barème, prérequis et modes d’ouverture partielle/normale validés … ; mode « Tout débloquer » intégral sans prérequis … ; tests sous/au seuil, ouverture partielle et intégrale, conditions de réussite et de récompense inchangées … ; SANS OBJET motivé si aucune progression.
+- **Favicon local distinct** : proposition représentative du contenu … ; aperçu 16/32 px … ; chemin et test du véritable onglet (lanceurs partagés/redirections inclus) … ; SANS OBJET pour lien tiers.
 - **Connect** : `app_key`, identité/session, limites serveur, preuve de fin + UUID/ACK et restauration, état/trophées permanents … .
 - **Parcours** : HUB → jeu → score/XP/coupes → professeur → projection volontaire si existante ; interface et petits écrans … .
 - **Monsieur T joueur — obligatoire** : capacité serveur et identité dédiées … ; inventaire exhaustif des exercices, difficultés et modes … ; accès immédiat depuis un profil sans acquis et avec verrous élèves actifs … ; client ET serveur … ; élève fictif toujours bloqué + URL falsifiée refusée … ; aucun crédit artificiel ni changement de catalogue … ; preuve / SHA / état … .
