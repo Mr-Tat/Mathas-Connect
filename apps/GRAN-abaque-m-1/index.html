@@ -1846,7 +1846,7 @@ window.MATHAS_ITEMS = [
  const passes=key=>data[key].passes.length;
  const beginRun=()=>{runPractice=master};
  const canRecord=()=>!master&&!runPractice;
- // La classe ouvre l'activité 3 ; ses étapes sont toujours acquises à 75 %.
+ // En parcours au mérite, la classe ouvre l'activité 3 et ses étapes sont acquises à 75 %.
  // Les deux premières activités gardent leurs 2 validations à 80 %.
  const has75=(mode,total)=>{
   const best=data.modeScores[mode];
@@ -1858,20 +1858,18 @@ window.MATHAS_ITEMS = [
   ||['sudden','lives'].includes(what)&&[['one',4],['three',12],['five',20]].every(([mode,total])=>has75(mode,total));
  const pedagogicalUnlock=what=>what==='stage1'
   ||what==='stage2'&&passes('stage1')>=2
-  ||what==='stage3'&&passes('stage2')>=2
-  ||['one','three','five','sudden','lives'].includes(what)&&passes('stage2')>=2&&progressiveUnlocked(what);
+  ||what==='stage3'&&passes('stage1')>=2&&passes('stage2')>=2
+  ||['one','three','five','sudden','lives'].includes(what)&&passes('stage1')>=2&&passes('stage2')>=2&&progressiveUnlocked(what);
  const unlocked=what=>{
   if((master&&!connectBinding)||classActivityAccess.teacherFree)return true;
   if(!connectBinding)return pedagogicalUnlock(what);
-  let teacherAllows=false;
   switch(classActivityAccess.unlockMode){
-   case 'stage1_only':teacherAllows=what==='stage1';break;
-   case 'through_2':teacherAllows=what==='stage1'||what==='stage2';break;
-   case 'all_open':teacherAllows=true;break;
+   case 'stage1_only':return what==='stage1';
+   case 'through_2':return what==='stage1'||what==='stage2'&&passes('stage1')>=2;
+   case 'all_open':return true;
    case 'mastery_80':return pedagogicalUnlock(what);
    default:return what==='stage1';
   }
-  return teacherAllows&&(!['one','three','five','sudden','lives'].includes(what)||progressiveUnlocked(what));
  };
  // Master autorise les essais, mais leurs résultats n'avancent pas les déblocages des élèves.
  const recordStage=(key,correct,total)=>{
@@ -2569,7 +2567,7 @@ async function startMode(mode,variant="sudden"){
 function makeHelp(ex){
  const chars=String(ex.source).split('');
  const end=POS[ex.from],start=end-chars.length+1;
- return {digits:chars,positions:chars.map((_,i)=>start+i),original:end,comma:end,added:new Set(),removed:new Set()};
+ return {digits:chars,positions:chars.map((_,i)=>start+i),original:end,comma:end};
 }
 function renderOne(i){
  const ex=series[i],el=$('t3ExList').children[i];if(!el)return;
@@ -2797,6 +2795,15 @@ function scheduleUnitCorrespondences(){
 window.addEventListener('resize',scheduleUnitCorrespondences,{passive:true});
 window.addEventListener('scroll',scheduleUnitCorrespondences,{passive:true});
 $('t3ExList').addEventListener('scroll',scheduleUnitCorrespondences,{passive:true,capture:true});
+function automaticHelpDigits(state){
+ const nonzero=state.positions.filter((_,i)=>state.digits[i]!=='0');
+ const first=Math.min(state.comma,...nonzero),last=Math.max(state.comma,...nonzero);
+ return Array.from({length:7},(_,k)=>{
+  if(k<first||k>last)return '';
+  const i=state.positions.indexOf(k);
+  return i<0?'0':state.digits[i];
+ });
+}
 function renderBoard(i){
  const ex=series[i],state=ex.help,article=$('t3ExList').children[i];if(!state)return;
  article.querySelector('.t3UnitsBtn').setAttribute('aria-pressed',String(ex.units));
@@ -2807,17 +2814,7 @@ function renderBoard(i){
  });
  const board=article.querySelector('.t3Digits');board.replaceChildren();
  for(let k=0;k<7;k++){
-  const j=state.positions.indexOf(k),digit=j>=0?state.digits[j]:null,origZero=digit==='0',removed=state.removed.has(k);
-  const added=state.added.has(k);
-  const d=document.createElement('div');d.className='t3Digit';d.tabIndex=0;
-  if(removed)d.classList.add('zero-removed');
-  if(added)d.classList.add('zero-added');
-  d.textContent=removed?'':digit!==null?digit:(added?'0':'');
-  const canChange=digit===null||origZero;
-  d.setAttribute('aria-label',`Colonne ${UNITS[k]} : ${d.textContent||'vide'}${canChange?' ; toucher pour modifier le zéro':''}`);
-  if(canChange){const toggle=()=>{const s=digit===null?state.added:state.removed;s.has(k)?s.delete(k):s.add(k);renderBoard(i)};
-   d.addEventListener('click',toggle);d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
-  }else{d.style.cursor='default';d.tabIndex=-1}
+  const d=document.createElement('div');d.className='t3Digit';d.style.cursor='default';d.tabIndex=-1;
   board.appendChild(d);
  }
  const movement=article.querySelector('.t3Movement');
@@ -2854,7 +2851,16 @@ function renderBoard(i){
     comma.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();state.comma=e.key==='ArrowLeft'?Math.max(0,state.comma-1):e.key==='ArrowRight'?Math.min(6,state.comma+1):e.key==='Home'?0:6;visual();const focus=commas.querySelector('.t3Comma');focus?.focus()}});
     slot.appendChild(comma)}
   });
-  [...board.children].forEach((digit,k)=>{digit.classList.toggle('commaCurrent',k===state.comma);digit.classList.toggle('commaOriginal',k===state.original&&k!==state.comma)});
+  const displayed=automaticHelpDigits(state);
+  [...board.children].forEach((digit,k)=>{
+   const j=state.positions.indexOf(k),original=j<0?'':state.digits[j];
+   digit.textContent=displayed[k];
+   digit.classList.toggle('zero-added',displayed[k]==='0'&&original==='');
+   digit.classList.toggle('zero-removed',displayed[k]===''&&original==='0');
+   digit.classList.toggle('commaCurrent',k===state.comma);
+   digit.classList.toggle('commaOriginal',k===state.original&&k!==state.comma);
+   digit.setAttribute('aria-label',`Colonne ${UNITS[k]} : ${displayed[k]||'vide'}`);
+  });
   // L'abaque ne réagit pas à la virgule ; ses unités restent fixes.
   updateMovement();
  };

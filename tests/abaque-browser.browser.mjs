@@ -834,7 +834,7 @@ test('Abaque : compte identifié mais non autorisé ne bascule jamais dans le mo
  }finally{await h.close();}
 });
 
-test('Abaque : prof all_open ouvre activité 3, mais 3/4 puis 9/12 puis 15/20 restent obligatoires',async()=>{
+test('Abaque : prof all_open intégral et mastery_80 progressif',async()=>{
  const subject='00000000-0000-4000-8000-000000000175';
  const pupil='00000000-0000-4000-8000-000000000176';
  const mockSdk=`export function createClient(){return {auth:{
@@ -843,7 +843,7 @@ test('Abaque : prof all_open ouvre activité 3, mais 3/4 puis 9/12 puis 15/20 re
  }}}`;
  const snapshot={ok:true,status:'approved',ruleset:1,appKey:'abaque-longueurs',classId:labClass,
   authSubject:subject,studentId:pupil,revision:0,resetEpoch:0,displayName:'Eleve 75',
-  state:{},trophies:[],activityAccess:{activity2:true,activity3:true,teacherFree:false,unlockMode:'all_open'},
+  state:{stage1:{passes:['orange','orange']},stage2:{passes:['orange','orange']}},trophies:[],activityAccess:{activity2:true,activity3:true,teacherFree:false,unlockMode:'mastery_80'},
   xp:{max:204,appXp:0,total:0,remaining:{build:20,moves:20,one:20,three:32,five:40,lives:72,sudden:72}}};
  const h=await setup(async route=>{
   const url=route.request().url();
@@ -866,7 +866,7 @@ test('Abaque : prof all_open ouvre activité 3, mais 3/4 puis 9/12 puis 15/20 re
   const permitted=async mode=>(await btn(mode).getAttribute('aria-disabled'))==='false';
   const records=async()=>(await page.locator('[data-variant="sudden"]').getAttribute('aria-disabled'))==='false';
   const setProgress=async(state,access=snapshot.activityAccess)=>page.evaluate(({snap,state,access})=>{
-   window.MATHAS_PROGRESS.applyServer({...snap,state,activityAccess:access});
+   window.MATHAS_PROGRESS.applyServer({...snap,state:{...snap.state,...state},activityAccess:access});
   },{snap:snapshot,state,access});
   assert.equal(await permitted('one'),true);
   assert.equal(await permitted('three'),false);
@@ -910,6 +910,12 @@ test('Abaque : prof all_open ouvre activité 3, mais 3/4 puis 9/12 puis 15/20 re
   assert.equal(await permitted('one'),false,'le professeur bloque toujours activité 3');
   assert.equal(await permitted('three'),false);
   assert.equal(await records(),false);
+  await setProgress({stage1:{passes:[]},stage2:{passes:[]},modeScores:{}},{activity2:true,activity3:false,teacherFree:false,unlockMode:'through_2'});
+  assert.equal(await page.evaluate(()=>window.MATHAS_PROGRESS.unlocked('stage2')),false);
+  await setProgress({stage1:{passes:[]},stage2:{passes:[]},modeScores:{}},{activity2:true,activity3:true,teacherFree:false,unlockMode:'all_open'});
+  for(const mode of ['one','three','five'])assert.equal(await permitted(mode),true,mode);
+  assert.equal(await records(),true);
+  assert.equal(await page.locator('[data-variant="lives"]').getAttribute('aria-disabled'),'false');
   assert.deepEqual(h.errors,[]);
   assert.deepEqual(h.external,[]);
  }finally{await h.close();}

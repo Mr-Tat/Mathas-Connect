@@ -31,9 +31,9 @@ test('Quatre modes uniques par classe avec choix 80 % restaurable et aucun effac
 });
 
 test('Mode professeur autorise les activités, sous-niveaux progressifs, Master Connect interdit aux élèves',()=>{
- assert.match(html,/case 'stage1_only':teacherAllows=what==='stage1'/);
- assert.match(html,/case 'through_2':teacherAllows=what==='stage1'\|\|what==='stage2'/);
- assert.match(html,/case 'all_open':teacherAllows=true/);
+ assert.match(html,/case 'stage1_only':return what==='stage1'/);
+ assert.match(html,/case 'through_2':return what==='stage1'\|\|what==='stage2'&&passes\('stage1'\)>=2/);
+ assert.match(html,/case 'all_open':return true/);
  assert.match(html,/case 'mastery_80':return pedagogicalUnlock\(what\)/);
   assert.match(html,/progressiveUnlocked\(what\)/);
  assert.match(sql,/definition:=replace\(definition,original_fragment,new_fragment\)/);
@@ -90,4 +90,20 @@ test('Mode de défi et mode libre gardent la même logique XP, coupes et reçus'
  assert.match(html,/recordStage\('stage2'/);
  assert.match(html,/recordMode\(selectedMode/);
  assert.match(sql,/connect_abaque_access_v1/);
+});
+
+import {runInNewContext} from 'node:vm';
+test('Matrice des quatre modes : prérequis, profil professeur et libre intégral',()=>{
+ const code=html.slice(html.indexOf(' const has75='),html.indexOf(' // Master autorise les essais'));
+ assert.ok(code.includes('const unlocked='));
+ const keys=['stage1','stage2','stage3','one','three','five','sudden','lives'];
+ const allowed=(mode,stage1=0,stage2=0,modeScores={},teacherFree=false)=>runInNewContext(code+'\nkeys.map(unlocked)',{master:false,connectBinding:true,classActivityAccess:{unlockMode:mode,teacherFree},data:{modeScores,modes:{}},passes:k=>k==='stage1'?stage1:stage2,keys}).join(',');
+ assert.equal(allowed('stage1_only',2,2,{one:4,three:12,five:20}),'true,false,false,false,false,false,false,false');
+ assert.equal(allowed('through_2'),'true,false,false,false,false,false,false,false');
+ assert.equal(allowed('through_2',2),'true,true,false,false,false,false,false,false');
+ assert.equal(allowed('mastery_80',2,1),'true,true,false,false,false,false,false,false');
+ assert.equal(allowed('mastery_80',2,2),'true,true,true,true,false,false,false,false');
+ assert.equal(allowed('mastery_80',2,2,{one:3,three:9,five:15}),'true,true,true,true,true,true,true,true');
+ assert.equal(allowed('all_open'),'true,true,true,true,true,true,true,true');
+ assert.equal(allowed('stage1_only',0,0,{},true),'true,true,true,true,true,true,true,true');
 });

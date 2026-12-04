@@ -66,3 +66,5 @@
 - Rejeu XP commun (30/11) : voir [fiche dédiée](applications/rejeu-xp-commun-20261130.md) ; candidat à recetter puis publier.
 
 - Abaque — [#379](https://github.com/Mr-Tat/Mathas-Connect/pull/379) et [source #5](https://github.com/Mr-Tat/abaque-m-1/pull/5) fusionnées ; 8/8 CI et [nouvelle Auth réelle locale](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46700835309) réussies, [HTTP SHA-256 commun 7/7](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/46700565022), Edge v15/V5 alignées. #347 clôturée obsolète, #346 déjà fusionnée. Reste Auth hébergée fictive et PC physique. [Fiche](applications/abaque-aides-gratuites-v5-20261201.md).
+
+- Abaque — 04/12 : candidat quatre modes professeur et zéros automatiques, source #6 ; CI et déploiement à vérifier. [Fiche](applications/abaque-aides-gratuites-v5-20261201.md).

@@ -6,9 +6,9 @@ const html=read('apps/GRAN-abaque-m-1/index.html');
 const migration=read('supabase/migrations/20261116190500_abaque_t3_internal_75_percent_gates.sql')
  .replaceAll("''","'");
 
-test('Le professeur ouvre l’activité 3, les scores internes à 75 % restent nécessaires',()=>{
- assert.match(html,/case 'all_open':teacherAllows=true/);
- assert.match(html,/return teacherAllows&&\(!\['one','three','five','sudden','lives'\]\.includes\(what\)\|\|progressiveUnlocked\(what\)\)/);
+test('Les scores internes à 75 % restent nécessaires en mastery_80 uniquement',()=>{
+ assert.match(html,/case 'all_open':return true/);
+ assert.match(html,/case 'mastery_80':return pedagogicalUnlock\(what\)/);
  for(const [kind,mode,total] of [['three','one',4],['five','three',12]]){
   assert.match(html,new RegExp("has75\\('"+mode+"',"+total+"\\)"),kind);
  }
@@ -16,12 +16,12 @@ test('Le professeur ouvre l’activité 3, les scores internes à 75 % restent n
  assert.match(html,/best\*4>=total\*3/);
  assert.match(html,/\['sudden','lives'\]\.includes\(what\)/);
  assert.match(html,/what==='stage2'&&passes\('stage1'\)>=2/);
- assert.match(html,/what==='stage3'&&passes\('stage2'\)>=2/);
+ assert.match(html,/what==='stage3'&&passes\('stage1'\)>=2&&passes\('stage2'\)>=2/);
  assert.match(html,/classActivityAccess\.teacherFree\)return true/);
  assert.match(html,/const grade=correct===total\?'green':correct\*4>=total\*3\?'orange':'red'/);
 });
 
-test('La migration valide les scores en production, y compris quand all_open est choisi',()=>{
+test('La migration historique validait les scores même quand all_open était choisi',()=>{
  assert.ok(migration.includes("IN ('all_open','mastery_80')"));
  assert.ok(migration.includes("kind='three' AND NOT"));
  assert.ok(migration.includes("kind='five' AND NOT"));
@@ -44,4 +44,13 @@ test('Les champs longs et l’affichage compact sont cohérents avec 4, 12, 20 c
  assert.match(html,/const scoreText=Number\.isInteger\(best\)\?\x60\$\{best\}\/\$\{total\}\x60:\x60\?\/\$\{total\}\x60/);
  assert.match(html,/const homeVisibleMode=m=>m==='sudden'\|\|unlocked\('stage3'\)/);
  assert.match(html,/Au moins 75 % en 1, 3 et 5 pages/);
+});
+
+test('Migration actuelle : seuls les modes limités gardent les 80 %, seul mastery_80 garde les 75 %',()=>{
+ const sql=read('supabase/migrations/20261204083000_abaque_four_modes_full_open.sql');
+ const active=sql.split("new_fragment:='")[1].split("';")[0].replaceAll("''","'");
+ assert.ok(active.includes("IN ('through_2','mastery_80')"));
+ assert.ok(active.includes("kind IN ('one','three','five','lives','sudden')"));
+ assert.ok(active.includes("{stage1,passes}")&&active.includes("{stage2,passes}"));
+ assert.ok(!active.includes("'all_open'"));
 });

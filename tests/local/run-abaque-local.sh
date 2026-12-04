@@ -94,7 +94,7 @@ done
 # Match LIVE parcours/replay and V5 rules after the historical V1 contract.
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 < "$ROOT/supabase/release-candidates/20261126_abaque_restart_scope_candidate.sql" >/dev/null
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 -c 'ALTER TABLE public.connect_abaque_receipts ADD COLUMN IF NOT EXISTS class_id uuid REFERENCES public.connect_classes(id)' >/dev/null
-for migration in "$ROOT/supabase/release-candidates/20261130_abaque_replay_xp.sql" "$ROOT/supabase/migrations/20261201080000_abaque_free_hints_v5.sql"; do
+for migration in "$ROOT/supabase/release-candidates/20261130_abaque_replay_xp.sql" "$ROOT/supabase/migrations/20261201080000_abaque_free_hints_v5.sql" "$ROOT/supabase/migrations/20261204083000_abaque_four_modes_full_open.sql"; do
  docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 < "$migration" >/dev/null
 done
 # Only the disposable TEST-class fixture can open every classroom activity.

@@ -6,7 +6,7 @@ import pg from 'pg';
 import {createClient} from '@supabase/supabase-js';
 import {chromium} from 'playwright';
 import {modal,inputConversion,solveConstruction} from './helpers/abaque-browser-driver.mjs';
-import {build,moves,classic,pilotClass} from './fixtures/abaque-events.mjs';
+import {build,moves,classic,record,pilotClass} from './fixtures/abaque-events.mjs';
 const manifest=process.env.ABAQUE_LOCAL_MANIFEST;
 if(!/^\/tmp\/mathas-abaque-local\.[a-zA-Z0-9]+\/local\.json$/.test(manifest||''))throw Error('local_auth_fixture_required');
 const config=JSON.parse(readFileSync(manifest,'utf8'));
@@ -319,4 +319,24 @@ test('Chromium + Auth réels : XP absents sans compte/approbation, hors ligne et
   assert.equal(await page.locator('.abaque-xp-remaining:visible').count(),0,'une réponse approuvée reçue après logout ne doit pas réafficher les XP');
   assert.deepEqual(h.external,[]);assert.deepEqual(h.errors,[]);
  }finally{delayed?.release();await h.context.close();}
+});
+
+// Local disposable profiles only: exercise the SQL guard through authenticated Edge.
+test('Quatre modes : autorisations SQL réelles, seuils 80/75 et Mort subite immédiate',async()=>{
+ const teacher=await manager(),pupil=await anonymous('Fictif quatre modes');
+ await pool.query("update connect_devices set state='approved' where auth_user_id=$1",[pupil.subject]);
+ const mode=async value=>{const r=await request(teacher,'teacher-mode-set',{mode:value});assert.equal(r.status,200,r.data.error);assert.equal(r.data.mode,value)};
+ const denied=async(event,error)=>{const l=await request(pupil,'load');assert.equal(l.status,200,l.data.error);const r=await request(pupil,'record',{expectedStudentId:pupil.studentId,revision:l.data.revision,resetEpoch:l.data.resetEpoch,event:{...event,expectedResetEpoch:l.data.resetEpoch}});assert.equal(r.status,403,JSON.stringify(r.data));assert.equal(r.data.error,error)};
+ try{
+  await mode('stage1_only');await denied(moves(),'teacher_authorization_required');
+  await mode('through_2');await denied(moves(),'activity_locked');
+  await seed(pupil,build(10));await denied(moves(),'activity_locked');await seed(pupil,build(10));
+  await seed(pupil,moves(7));await denied(classic('one'),'teacher_authorization_required');
+  await mode('mastery_80');await denied(classic('one'),'activity_locked');await seed(pupil,moves(7));
+  await denied(classic('three'),'activity_locked');await seed(pupil,classic('one',3));
+  await denied(classic('five'),'activity_locked');await seed(pupil,classic('three',9));
+  await denied(record('sudden',1),'activity_locked');await seed(pupil,classic('five',15));await seed(pupil,record('sudden',1));
+  const free=await anonymous('Fictif libre sans acquis');await pool.query("update connect_devices set state='approved' where auth_user_id=$1",[free.subject]);
+  await mode('all_open');await seed(free,record('sudden',1));await seed(free,record('lives',1));
+ }finally{await mode('all_open')}
 });

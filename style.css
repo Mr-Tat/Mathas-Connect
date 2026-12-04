@@ -604,7 +604,7 @@ button.request-reconnect-badge:focus-visible{outline:3px solid #2056a5;outline-o
 #teacher-authorizations .authorization-multipliers label:has(input:checked){background:#175b75;border-color:#7fd7ee}
 #teacher-authorizations input[type=checkbox],#teacher-authorizations input[type=radio]{accent-color:#47bfdb;width:19px;height:19px}
 #teacher-authorizations .authorization-radio{display:flex;gap:9px;align-items:center;padding:7px 0;cursor:pointer}
-#teacher-authorizations .abaque-unlock-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+#teacher-authorizations .abaque-unlock-modes{display:grid;grid-template-columns:repeat(4,minmax(142px,1fr));gap:8px;overflow-x:auto;padding:2px 2px 5px}
 #teacher-authorizations .abaque-unlock-modes .authorization-radio{align-items:flex-start;gap:12px;padding:14px;border:1px solid #4b728c;border-radius:12px;background:#1b374c}
 #teacher-authorizations .abaque-unlock-modes .authorization-radio:has(input:checked){background:#16495a;border-color:#66c8d3;box-shadow:inset 0 0 0 1px #66c8d3}
 #teacher-authorizations .abaque-unlock-modes input{flex:none;margin:3px 0 0}
@@ -676,3 +676,11 @@ button.request-reconnect-badge:focus-visible{outline:3px solid #2056a5;outline-o
 #teacher-apps .teacher-app-scroll-dynamic .teacher-app-table thead th:nth-last-child(2){width:90px}
 #teacher-apps .teacher-app-scroll-dynamic .teacher-app-table thead th:last-child{width:55px;overflow-wrap:anywhere}
 #teacher-apps .teacher-app-scroll-dynamic .teacher-app-table th:first-child,#teacher-apps .teacher-app-scroll-dynamic .teacher-app-table td:first-child{width:200px;min-width:200px;left:0}
+
+/* Abaque : quatre choix sur une ligne, le libre intégral se distingue en vert. */
+#teacher-authorizations .abaque-unlock-modes .authorization-radio{min-width:0;gap:7px;padding:10px 8px;overflow-wrap:normal}
+#teacher-authorizations .abaque-unlock-modes .authorization-radio span{min-width:0}
+#teacher-authorizations .abaque-unlock-modes strong{font-size:.88rem}
+#teacher-authorizations .abaque-unlock-modes small{font-size:.76rem}
+#teacher-authorizations .abaque-unlock-modes .abaque-free-mode{background:#214c3b;border-color:#509e75}
+#teacher-authorizations .abaque-unlock-modes .abaque-free-mode:has(input:checked){background:#22623f;border-color:#8de2aa;box-shadow:inset 0 0 0 1px #8de2aa}

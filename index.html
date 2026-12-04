@@ -10,7 +10,7 @@
   <title>Espace professeur | Math’as Connect</title>
   <link rel="icon" type="image/png" href="./assets/brand/favicon.png">
   <link rel="apple-touch-icon" href="./assets/brand/apple-touch-icon.png">
-  <link rel="stylesheet" href="./style.css?v=20261126-progression-milieu-v3-deux-etapes-20261201-apps-compact-v2">
+  <link rel="stylesheet" href="./style.css?v=20261126-progression-milieu-v3-deux-etapes-20261201-apps-compact-v2-20261204-abaque-modes">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://awmhpfofacaglewammxt.supabase.co" crossorigin>
   <script type="module" src="./app.js?v=20261201-school-rejeu-xp-v1"></script>
@@ -149,10 +149,10 @@
             <h3 id="abaque-class-gates-title">📏 Abaque des longueurs · ouverture des activités</h3>
             <p class="hint">Choisis un seul mode pour toute la classe. Tu peux ouvrir les activités pour suivre la leçon, puis remettre le défi des 80 % sans supprimer les résultats, XP ou trophées. Monsieur T conserve son accès personnel à toutes les activités.</p>
             <div class="abaque-unlock-modes" role="radiogroup" aria-label="Mode de déblocage de l’Abaque">
-              <label class="authorization-radio"><input type="radio" name="abaque-unlock-mode" value="stage1_only" disabled><span><strong>Bloqué à la 1</strong><small>Les élèves restent à l’activité 1, même s’ils ont réussi.</small></span></label>
-              <label class="authorization-radio"><input type="radio" name="abaque-unlock-mode" value="through_2" disabled><span><strong>Autoriser la 2</strong><small>Activités 1 et 2 accessibles, sans exiger 80 % dans la 1.</small></span></label>
-              <label class="authorization-radio"><input type="radio" name="abaque-unlock-mode" value="all_open" disabled><span><strong>Autoriser la 3</strong><small>Tout le parcours accessible, même sans 80 % (y compris les modes 1, 3, 5 pages et records).</small></span></label>
-              <label class="authorization-radio"><input type="radio" name="abaque-unlock-mode" value="mastery_80" disabled><span><strong>Bloquer à 80 %</strong><small>Déblocage au mérite : deux séries réussies à 80 % pour les activités 1 et 2, puis réussite des modes successifs.</small></span></label>
+              <label class="authorization-radio"><input type="radio" name="abaque-unlock-mode" value="stage1_only" disabled><span><strong>Bloqué à la 1</strong><small>Activité 1 uniquement.</small></span></label>
+              <label class="authorization-radio"><input type="radio" name="abaque-unlock-mode" value="through_2" disabled><span><strong>Bloqué à la 2</strong><small>Activité 2 après 2 séries à 80 %.</small></span></label>
+              <label class="authorization-radio"><input type="radio" name="abaque-unlock-mode" value="mastery_80" disabled><span><strong>Tout débloqué (80 %)</strong><small>80 % entre activités ; 75 % dans la 3.</small></span></label>
+              <label class="authorization-radio abaque-free-mode"><input type="radio" name="abaque-unlock-mode" value="all_open" disabled><span><strong>Tout débloqué</strong><small>Tous les exercices, records inclus.</small></span></label>
             </div>
             <p class="teacher-context" id="abaque-class-gates-status" role="status" aria-live="polite">Choisis une classe pour charger le mode enregistré.</p>
           </section>
