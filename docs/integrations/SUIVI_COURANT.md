@@ -13,7 +13,7 @@
 
 ## Applications en cours depuis cette nouvelle série
 
-- Favicons : quatre calculs écrits épurés et aux palettes validées ([PR #399](https://github.com/Mr-Tat/Mathas-Connect/pull/399), Pages 14/14). **Micro-ajustement du 05/12 en cours :** multiplication × à gauche d'1 px et multiplicateur représenté par une seule case ; soustraction − abaissé d'1 px. M commun et autres icônes inchangés. [Fiche](applications/favicons-20261204.md).
+- Favicons : quatre calculs écrits aux palettes validées ([PR #399](https://github.com/Mr-Tat/Mathas-Connect/pull/399)). **Micro-corrections publiées [PR #401](https://github.com/Mr-Tat/Mathas-Connect/pull/401)** : × 1 px à gauche, multiplicateur une seule case, − 1 px plus bas ; [Pages + **14/14 SHA-256**](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/47508795989), CI OK. M commun et autres favicons inchangés. Validation visuelle professeur dans les onglets restante. [Fiche](applications/favicons-20261204.md).
 
 - 01/12/2026 — Portail professeur / Applications : tableau compact, en-tête fixe au défilement et commande d’ordre commune classes + Toutes ; aucune modification automatique des réglages existants. Voir `docs/integrations/applications/teacher-apps-compact.md`.
 
