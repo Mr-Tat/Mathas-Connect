@@ -76,7 +76,7 @@ test('Quatre calculs écrits : palettes cohérentes, chiffres supprimés, mini M
   assert.ok(svg.includes('viewBox="0 0 64 64"'),key);
   assert.ok(svg.includes('rx="13" fill="'+fond+'"'),key+' : fond incorrect');
   assert.ok(svg.includes('<g fill="'+accent+'">'),key+' : accent incorrect');
-  assert.ok(!/<text\\b/i.test(svg),key+' : aucun chiffre ni texte à taille miniature');
+  assert.ok(!/<text\b/i.test(svg),key+' : aucun chiffre ni texte à taille miniature');
   assert.ok(svg.includes('<rect x="8" y="48" width="48" height="4"/>'),key+' : barre du calcul posé');
   const mark=svg.match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0];
   assert.ok(mark&&mark.includes('fill="#42B0D4"'),key+' : signature Math’as');
@@ -93,8 +93,12 @@ test('Quatre calculs écrits : palettes cohérentes, chiffres supprimés, mini M
  const multi=readFileSync(join(root,'assets/brand/favicon-addition-multiple.svg'),'utf8');
  const simple=readFileSync(join(root,'assets/brand/favicon-addition-simple.svg'),'utf8');
  assert.ok(multi.includes('<rect x="36" y="12"')&&multi.includes('<rect x="36" y="24"')&&multi.includes('<rect x="36" y="36"'),'Addition multiple : trois rangées');
- assert.ok(simple.includes('<rect x="36" y="20"')&&simple.includes('<rect x="36" y="34"'),'Addition simple : deux rangées');
+ assert.ok(simple.includes('<rect x="36" y="20"')&&simple.includes('<rect x="36" y="32"'),'Addition simple : deux rangées');
  assert.ok(!simple.includes('<rect x="36" y="12"'),'Distinction des deux additions');
+ for(const key of Object.keys(expected)){
+  const svg=readFileSync(join(root,'assets/brand','favicon-'+key+'.svg'),'utf8');
+  assert.ok(svg.includes('<rect x="36" y="56" width="8" height="4"/>'),'Résultat schématique entièrement dans le cadre');
+ }
  assert.ok(readFileSync(join(root,'assets/brand/favicon-multiplication.svg'),'utf8').includes('M12 28l4-4 8 8 8-8'),'Multiplication : signe ×');
  assert.ok(readFileSync(join(root,'assets/brand/favicon-soustraction.svg'),'utf8').includes('<rect x="8" y="32" width="20" height="4"/>'),'Soustraction : signe −');
  const version='?v=20261205-calculs-colors-v1';
