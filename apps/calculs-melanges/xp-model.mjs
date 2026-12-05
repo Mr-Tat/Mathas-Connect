@@ -5,7 +5,7 @@
 // Simulation locale uniquement. Attribution réelle exclusivement côté PostgreSQL.
 export const RULES=Object.freeze({perfect4:28,pass10:38,bonus10:8,pass20:63,bonus20:13,sudden5:20,sudden10:20,hard3:20,hard7:20});
 // Keep integer XP: 16/20 gives 32, then 20/20 adds 6 (38 = half of 76).
-// HARD natively selects all three operations; its half tier is not launchable.
+// HARD respecte désormais les opérations sélectionnées au départ : ses droits XP sont 25 %, 50 % ou 100 %.
 export const HALF_RULES=Object.freeze({perfect4:14,pass10:19,bonus10:4,pass20:32,bonus20:6,sudden5:10,sudden10:10,hard3:10,hard7:10});
 // Cumulative rounding: /10 perfect totals 12, /20 perfect totals 19.
 export const QUARTER_RULES=Object.freeze({perfect4:7,pass10:10,bonus10:2,pass20:16,bonus20:3,sudden5:5,sudden10:5,hard3:5,hard7:5});

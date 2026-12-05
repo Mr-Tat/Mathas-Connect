@@ -27,10 +27,11 @@ const mixed='melange-calculs-ecrits';
 // Compatibility is bounded by an explicit UTC release deadline. Empty,
 // invalid or expired means strict mode. Set the release deadline only when
 // coordinating Edge + Pages; no indefinite fallback and no fabricated tickets.
-const MIXED_LEGACY_RELEASE_UNTIL='';
+const MIXED_LEGACY_RELEASE_UNTIL='2026-12-08T12:00:00Z';
 const mixedLegacyUntil=(Deno.env.get('CONNECT_MIXED_LEGACY_UNTIL')??MIXED_LEGACY_RELEASE_UNTIL).trim();
 const mixedLegacyOpen=()=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(mixedLegacyUntil)
- && Number.isFinite(Date.parse(mixedLegacyUntil))&&Date.now()<Date.parse(mixedLegacyUntil);
+ && Number.isFinite(Date.parse(mixedLegacyUntil))&&Date.now()<Date.parse(mixedLegacyUntil)
+ &&Date.now()<Date.parse(MIXED_LEGACY_RELEASE_UNTIL);
 const SCHOOL_TEST_CLASS='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9';
 const legacy:Record<string,string>={'8fe170fa-9e8f-4e80-885a-b0ba68026f64':'observation','71f5f4a5-3f25-4ec7-ac29-c33d2e6b395e':'phase1','1b021ed9-4846-4203-9c7b-4b5fa8d7adab':'phase2','0d8ba828-59cc-468b-a4b8-7b2a1af10b88':'phase2b','a9195199-0a28-4e86-99ce-47b36dd6e646':'2eco'};
 const schoolPreset=(classId:string)=>legacy[classId.toLowerCase()]||'class-'+classId.toLowerCase().replace(/-/g,'');
@@ -159,6 +160,28 @@ Deno.serve(async req=>{
     }const device=await read(db.from('connect_devices').select('student_id').eq('auth_user_id',user.id).eq('state','approved').limit(1));if(!device)return null;const enrolled=await read(db.from('connect_enrollments').select('student_id').eq('student_id',device.student_id).eq('class_id',b.classId).is('left_at',null));if(!enrolled)return null;const active=await read(db.from('connect_students').select('id').eq('id',device.student_id).is('archived_at',null));return active?device.student_id:null};
   // Isolated mixed application. No change to existing game RPCs or XP scales.
   if(b.appKey===mixed){
+   // Authorizations are isolated from Multiplication simple and from the
+   // independent multiplier/table-aid policies of this application.
+   if(b.action==='teacher-operations-get'||b.action==='teacher-operations-set'){
+    if(!await managed())return deny('forbidden',403);
+    if(b.action==='teacher-operations-get'){
+     const r=await db.from('connect_mixed_operation_locks').select('scope_key,operations').eq('class_id',b.classId).limit(260);
+     return r.error?deny('db_error',500):answer({ok:true,locks:r.data??[]});
+    }
+    const student=b.studentId??null;
+    if(student!==null){
+     if(!valid(student))return deny('invalid_student');
+     const member=await read(db.from('connect_enrollments').select('student_id').eq('class_id',b.classId).eq('student_id',student).is('left_at',null));
+     if(!member)return deny('not_enrolled',403);
+    }
+    const values=b.operations;
+    if(values!==null&&(!Array.isArray(values)||!values.length||values.length>3||new Set(values).size!==values.length||values.some((op:any)=>!['add','sub','mul'].includes(op))))
+     return deny('invalid_operations');
+    const r=values===null
+     ?await db.from('connect_mixed_operation_locks').delete().eq('class_id',b.classId).eq('scope_key',student??'class')
+     :await db.from('connect_mixed_operation_locks').upsert({class_id:b.classId,scope_key:student??'class',operations:values,updated_at:new Date().toISOString()},{onConflict:'class_id,scope_key'});
+    return r.error?deny('db_error',500):answer({ok:true});
+   }
    if(b.action==='teacher-table-aid-get'||b.action==='teacher-table-aid-set'){
     if(!await managed())return deny('forbidden',403);
     if(b.action==='teacher-table-aid-get'){
@@ -208,40 +231,52 @@ Deno.serve(async req=>{
       if(entry?.visible!==true)return deny('app_hidden_for_class',403);
      }
      const current=await read(db.from('connect_states').select('revision,state_data,reset_epoch').eq('student_id',studentId).eq('app_key',mixed));
-     const [locks,aids]=await Promise.all([
+     const [locks,aids,opLocks]=await Promise.all([
        db.from('connect_mixed_multiplier_locks').select('scope_key,multipliers,updated_at').eq('class_id',b.classId).in('scope_key',['class',studentId]).limit(2),
-       db.from('connect_mixed_table_aid').select('scope_key,allowed').eq('class_id',b.classId).in('scope_key',['class',studentId]).limit(2)
+       db.from('connect_mixed_table_aid').select('scope_key,allowed').eq('class_id',b.classId).in('scope_key',['class',studentId]).limit(2),
+        db.from('connect_mixed_operation_locks').select('scope_key,operations,updated_at').eq('class_id',b.classId).in('scope_key',['class',studentId]).limit(2)
      ]);
-     if(locks.error||aids.error)return deny('db_error',500);
+     if(locks.error||aids.error||opLocks.error)return deny('db_error',500);
      const configured=(locks.data??[]).find((x:any)=>x.scope_key===studentId)??(locks.data??[]).find((x:any)=>x.scope_key==='class')??null;
      const multiplierLock=configured?.multipliers??null;
      const multiplierLockVersion=configured?.updated_at??null;
      const tableAidAllowed=(aids.data??[]).find((x:any)=>x.scope_key===studentId)?.allowed??(aids.data??[]).find((x:any)=>x.scope_key==='class')?.allowed??true;
+      const configuredOps=(opLocks.data??[]).find((x:any)=>x.scope_key===studentId)??(opLocks.data??[]).find((x:any)=>x.scope_key==='class')??null;
+      const operationLock=configuredOps?.operations??null;
+      const operationLockVersion=configuredOps?.updated_at??null;
      if(b.action==='game-start'){
       const revision=current?.revision??0,resetEpoch=current?.reset_epoch??0;
       const ops=b.operationsSelectedAtStart;
+       const pool=b.multipliersSelectedAtStart;
+       const withPool=pool!==undefined;
+       if(withPool&&(!Array.isArray(pool)||!pool.length||pool.length>8||new Set(pool).size!==pool.length||pool.some((v:any)=>!int(v,2,9))))
+        return deny('invalid_start');
+       if((Array.isArray(operationLock)&&!operationLock.every((op:string)=>Array.isArray(ops)&&ops.includes(op)))
+        ||(withPool&&Array.isArray(multiplierLock)&&!multiplierLock.every((n:number)=>pool.includes(n))))
+        return deny('start_permissions_required',403);
       if(!['training','classic','sudden','hard','three-lives','hard-three-lives'].includes(b.mode)||!int(b.level,1,3)
        ||(b.mode==='classic'?![4,10,20].includes(b.total):b.total!==null)
        ||!Array.isArray(ops)||!ops.length||ops.length>3||new Set(ops).size!==ops.length||ops.some((op:any)=>!['add','sub','mul'].includes(op))
-       ||(['hard','hard-three-lives'].includes(b.mode)&&ops.length!==3)
        ||!int(b.expectedRevision,0,1e9)||!int(b.expectedResetEpoch,0,1e9)
        ||typeof b.expectedTableAidAllowed!=='boolean'
-       ||(b.expectedMultiplierLockVersion!==null&&typeof b.expectedMultiplierLockVersion!=='string'))return deny('invalid_start');
+       ||(b.expectedMultiplierLockVersion!==null&&typeof b.expectedMultiplierLockVersion!=='string')
+       ||(b.expectedOperationLockVersion!==undefined&&b.expectedOperationLockVersion!==null&&typeof b.expectedOperationLockVersion!=='string'))return deny('invalid_start');
       if(b.expectedRevision!==revision||b.expectedResetEpoch!==resetEpoch)return deny('start_parcours_changed',409);
-      if(b.expectedMultiplierLockVersion!==multiplierLockVersion||b.expectedTableAidAllowed!==tableAidAllowed)return deny('start_permissions_changed',409);
+      if(b.expectedMultiplierLockVersion!==multiplierLockVersion||b.expectedTableAidAllowed!==tableAidAllowed
+       ||(b.expectedOperationLockVersion!==undefined&&b.expectedOperationLockVersion!==operationLockVersion))return deny('start_permissions_changed',409);
       let eventId=null;
       if(b.mode!=='training'){
        eventId=crypto.randomUUID();
-       const gameConfig={mode:b.mode,level:b.level,total:b.total,operationsSelectedAtStart:[...ops].sort()};
+       const gameConfig={mode:b.mode,level:b.level,total:b.total,operationsSelectedAtStart:[...ops].sort(),...(withPool?{multipliersSelectedAtStart:[...pool].sort((a:number,b:number)=>a-b)}:{})};
        const saved=await db.from('connect_school_start_tickets').insert({event_id:eventId,student_id:studentId,class_id:b.classId,auth_user_id:user.id,app_key:mixed,reset_epoch:resetEpoch,game_config:gameConfig});
        if(saved.error)return deny('start_ticket_unavailable',503);
       }
-      return answer({ok:true,eventId,revision,resetEpoch,multiplierLock,multiplierLockVersion,tableAidAllowed,storageSubject:studentId});
+      return answer({ok:true,eventId,revision,resetEpoch,multiplierLock,multiplierLockVersion,operationLock,operationLockVersion,tableAidAllowed,storageSubject:studentId});
      }
      const {data:permanent,error:trophyError}=await db.rpc('connect_trophy_rewards_v1',{p_student:studentId,p_app:mixed});
       if(trophyError)return deny('trophies_unavailable',503);
       const state=permanent?{...(current?.state_data??{}),rewards:permanent}:current?.state_data??null;
-      return answer({ok:true,revision:current?.revision??0,resetEpoch:current?.reset_epoch??0,state,multiplierLock,multiplierLockVersion,tableAidAllowed,storageSubject:studentId});
+      return answer({ok:true,revision:current?.revision??0,resetEpoch:current?.reset_epoch??0,state,multiplierLock,multiplierLockVersion,operationLock,operationLockVersion,tableAidAllowed,storageSubject:studentId});
     }
     if(b.action==='student-xp'){
      const r=await db.rpc('connect_mixed_xp_read_v1',{p_student:studentId,p_app:mixed,p_include_milestones:true});
@@ -253,7 +288,12 @@ Deno.serve(async req=>{
      ||(b.mode==='classic'?(![4,10,20].includes(b.total)||b.score>b.total):b.total!==null)
      ||typeof b.aidUsed!=='boolean'||typeof b.masterMode!=='boolean'
      ||!Array.isArray(b.operationsSelectedAtStart)||!Array.isArray(b.operationsCompleted)||!Array.isArray(b.firstTry)
-     ||b.operationsSelectedAtStart.length>3||b.operationsCompleted.length>1000||b.firstTry.length!==b.operationsCompleted.length)return deny('invalid_result');
+     ||b.operationsSelectedAtStart.length>3
+      ||(b.multipliersSelectedAtStart!==undefined&&(!Array.isArray(b.multipliersSelectedAtStart)
+       ||b.multipliersSelectedAtStart.length<1||b.multipliersSelectedAtStart.length>8
+       ||new Set(b.multipliersSelectedAtStart).size!==b.multipliersSelectedAtStart.length
+       ||b.multipliersSelectedAtStart.some((n:any)=>!int(n,2,9))))
+      ||b.operationsCompleted.length>1000||b.firstTry.length!==b.operationsCompleted.length)return deny('invalid_result');
     if(b.action==='game-record'&&!mixedLegacyOpen()){
      // A pre-ticket result already committed by the atomic recorder can still
      // recover its idempotent ACK; this never admits an unseen browser journal.
@@ -266,7 +306,10 @@ Deno.serve(async req=>{
       .eq('event_id',b.eventId).eq('student_id',studentId).eq('class_id',b.classId).eq('auth_user_id',user.id).eq('app_key',mixed));
      const cfg=ticket?.game_config;
      if(!ticket||ticket.reset_epoch!==b.expectedResetEpoch||cfg?.mode!==b.mode||cfg?.level!==b.level||cfg?.total!==b.total
-      ||JSON.stringify(cfg?.operationsSelectedAtStart)!==JSON.stringify([...b.operationsSelectedAtStart].sort()))
+      ||JSON.stringify(cfg?.operationsSelectedAtStart)!==JSON.stringify([...b.operationsSelectedAtStart].sort())
+       ||(cfg?.multipliersSelectedAtStart!==undefined
+        &&JSON.stringify(cfg.multipliersSelectedAtStart)!==JSON.stringify([...(b.multipliersSelectedAtStart??[])].sort((a:number,b:number)=>a-b)))
+       ||(cfg?.multipliersSelectedAtStart===undefined&&b.multipliersSelectedAtStart!==undefined))
       return deny('start_ticket_invalid',403);
     }
     let rewards=null;try{rewards=normalizeRewards(b.rewards)}catch{return deny('invalid_rewards')}

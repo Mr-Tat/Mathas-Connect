@@ -9,6 +9,9 @@
  const lock=JSON.parse(frame?.getAttribute('data-multiplier-lock')||'null');
  Object.defineProperty(window,'__mathasMixedMultiplierLock',{value:lock});
  Object.defineProperty(window,'__mathasMixedMultiplierVersion',{value:frame?.getAttribute('data-multiplier-lock-version')||null});
+ const operationLock=JSON.parse(frame?.getAttribute('data-operation-lock')||'null');
+ Object.defineProperty(window,'__mathasMixedOperationLock',{value:operationLock});
+ Object.defineProperty(window,'__mathasMixedOperationVersion',{value:frame?.getAttribute('data-operation-lock-version')||null});
  Object.defineProperty(window,'__mathasMixedTeacherAllowTables',{value:frame?.getAttribute('data-table-aid-allowed')!=='false'});
  const number=name=>Number(frame?.getAttribute(name)||0);
  let checkingStart=false;
@@ -33,7 +36,7 @@
   authorizeStart,
   begin(s,hard,permit=null){
    current=s;
-   sessions.set(s,{hard,eventId:permit?.eventId??crypto.randomUUID(),startAuthorized:typeof permit?.eventId==='string',selected:hard?['add','sub','mul']:[...s.ops],operations:[],first:[],ended:false,aid:false,
+   sessions.set(s,{hard,eventId:permit?.eventId??crypto.randomUUID(),startAuthorized:typeof permit?.eventId==='string',selected:[...s.ops],multipliers:Array.isArray(s.multipliers)?[...s.multipliers]:[2,3,4,5,6,7,8,9],operations:[],first:[],ended:false,aid:false,
     master:window.__masterMode===true,revision:permit?.revision??number('data-revision'),epoch:permit?.resetEpoch??number('data-reset-epoch')});
   },
   solved(s,calc){const p=sessions.get(s);if(!p||p.ended)return;p.operations.push(calc.op);p.first.push(calc.firstTry===true);p.master ||= window.__masterMode===true;},
@@ -45,7 +48,7 @@
    let rewards=null;try{rewards=JSON.parse(localStorage.getItem('mathas_trophies_v3_melange-calculs')||'null')}catch{}
    const event={schemaVersion:1,appKey:'melange-calculs-ecrits',eventId:p.eventId,
     mode:p.hard?(s.mode==='three-lives'?'hard-three-lives':'hard'):s.mode,level:s.level,score:s.score,total:s.mode==='classic'?s.total:null,
-    operationsSelectedAtStart:p.selected,operationsCompleted:p.operations,firstTry:p.first,
+    operationsSelectedAtStart:p.selected,multipliersSelectedAtStart:p.multipliers,operationsCompleted:p.operations,firstTry:p.first,
     rewards,aidUsed:p.aid||!!s.aidUsed,masterMode:p.master||window.__masterMode===true,expectedRevision:p.revision,expectedResetEpoch:p.epoch,...(p.startAuthorized?{startAuthorized:true}:{})};
    parent.postMessage({type:'mathas-mixed-completion-v1',event},parent.location.origin);
   }

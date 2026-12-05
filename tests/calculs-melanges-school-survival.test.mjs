@@ -28,7 +28,7 @@ test('Trois erreurs sont requises, le dernier calcul doit être incorrect',()=>{
  assert.equal(normalizeCompletion({...proof('three-lives'),firstTry:Array(13).fill(true)}),null);
  assert.equal(normalizeCompletion({...proof('three-lives'),firstTry:[...Array(10).fill(true),false,false,true]}),null);
  assert.ok(normalizeCompletion(proof('hard-three-lives')));
- assert.equal(normalizeCompletion(proof('hard-three-lives',1,10,['add'])),null);
+ assert.ok(normalizeCompletion(proof('hard-three-lives',1,10,['add'])));
 });
 test('Le palier gagné en trois vies est complété, jamais doublé, par Mort subite',()=>{
  let state=applyCompletion(empty(),normalizeCompletion(proof('three-lives')));
@@ -85,7 +85,7 @@ test('Les scores trois vies alimentent le TOP mais pas les trophées Mort subite
  const engine=read('apps/calculs-melanges/game-original.html');
  assert.match(engine,/const sudden=\/mort subite\/i\.test\(label\),lives=\/3 vies\/i\.test\(label\)/);
  assert.match(engine,/if\(sudden\|\|lives\)/);
- assert.match(engine,/if\(points\.sudden&&!points\.hard&&points\.correct>=25\)/);
+ assert.match(engine,/if\(points\.fullOperations&&points\.sudden&&!points\.hard&&points\.correct>=25\)/);
  assert.match(read('supabase/migrations/20261106083400_mixed_certified_projection_game_points.sql'),/v_game_points/);
 });
 

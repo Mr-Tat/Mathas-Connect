@@ -916,8 +916,14 @@ for(let n=2;n<=9;n++){
  label.append(input,document.createTextNode(' '+n));
  $('auth-multipliers').append(label);
 }
+const authOperations=new Map();
+for(const [op,title] of [['add','Addition (+)'],['sub','Soustraction (−)'],['mul','Multiplication (×)']]){
+ const label=document.createElement('label'),input=document.createElement('input');
+ input.type='checkbox';input.value=op;authOperations.set(op,input);
+ label.append(input,document.createTextNode(' '+title));$('auth-operations').append(label);
+}
 // Authorization classes are populated from the authenticated teacher dashboard.
-let authLocks=[],authAid=[],authLoadSequence=0,authSettingsLoaded=false,authRoster=[];
+let authLocks=[],authAid=[],authOperationLocks=[],authLoadSequence=0,authSettingsLoaded=false,authRoster=[];
 const authRestartApps=new Set(['addition-ecrite-simple','addition-ecrite-multiple','multiplication-ecrite-simple','soustraction-ecrite-simple','melange-calculs-ecrits']);
 const authTableApps=new Set(['multiplication-ecrite-simple','melange-calculs-ecrits']);
 const authSay=(message)=>{$('auth-feedback').textContent=message};
@@ -931,6 +937,16 @@ function authRender(){
  const active=configured??(student?inherited:null);
  const values=active?.multipliers??[];
  for(const [n,box] of authMultipliers)box.checked=values.includes(n);
+ if($('auth-app').value==='melange-calculs-ecrits'){
+  const own=authOperationLocks.find(x=>x.scope_key===scope);
+  const fromClass=authOperationLocks.find(x=>x.scope_key==='class');
+  const required=(own??(student?fromClass:null))?.operations??[];
+  for(const [op,box] of authOperations)box.checked=required.includes(op);
+  $('auth-operations-inheritance').textContent=own
+   ?'Réglage spécifique '+(student?'de cet élève':'de cette classe')+' · les autres opérations restent libres.'
+   :student&&fromClass?'Réglage hérité de la classe. Enregistrer créera une exception pour cet élève.'
+   :'Aucune opération imposée. L’élève en sélectionne au moins une.';
+ }
  $('auth-inheritance').textContent=configured
   ?'Réglage spécifique '+(student?'de cet élève':'de cette classe')+'. L’élève peut ajouter des multiplicateurs.'
   :student&&inherited?'Réglage hérité de la classe. Enregistrer créera une exception pour cet élève.'
@@ -942,13 +958,14 @@ function authRender(){
  if(saved){
   saved.hidden=!authSettingsLoaded||(student&&!scope);
   if(!saved.hidden)saved.textContent='✓ Enregistré : '+summarizeSavedAuthorizations({
-   multipliers:authLocks,aids:authAid,studentId:student?scope:null
+   multipliers:authLocks,aids:authAid,operations:authOperationLocks,appKey:$('auth-app').value,studentId:student?scope:null
   });
  }
 }
 function authSwitchView(){
  const appKey=$('auth-app').value,isAbaque=appKey==='abaque-longueurs';
  $('auth-calculation-settings').hidden=!authTableApps.has(appKey);
+ if($('auth-operations-block'))$('auth-operations-block').hidden=appKey!=='melange-calculs-ecrits';
  $('auth-progression-settings').hidden=!authRestartApps.has(appKey);
  $('auth-restart').disabled=true;
  $('abaque-class-gates').hidden=!isAbaque;
@@ -975,13 +992,14 @@ async function loadAuthorizations(requestedStudent=null){
  $('auth-student').replaceChildren();
  try{
   const classId=cls.value,appKey=$('auth-app').value;
-  const [dashboard,locks,aid]=await Promise.all([
+  const [dashboard,locks,aid,operations]=await Promise.all([
    call('teacher-dashboard',{classId}),
    authTableApps.has(appKey)?resultCall('teacher-multipliers-get',{classId,appKey}):Promise.resolve({locks:[]}),
-   authTableApps.has(appKey)?resultCall('teacher-table-aid-get',{classId,appKey}):Promise.resolve({locks:[]})
+   authTableApps.has(appKey)?resultCall('teacher-table-aid-get',{classId,appKey}):Promise.resolve({locks:[]}),
+    appKey==='melange-calculs-ecrits'?resultCall('teacher-operations-get',{classId,appKey}):Promise.resolve({locks:[]})
   ]);
   if(seq!==authLoadSequence||cls.value!==classId||$('auth-app').value!==appKey)return false;
-  authLocks=locks.locks||[];authAid=aid.locks||[];
+  authLocks=locks.locks||[];authAid=aid.locks||[];authOperationLocks=operations.locks||[];
   authSettingsLoaded=true;
   const students=(dashboard.students||[]).slice().sort((a,b)=>String(a.display_name).localeCompare(String(b.display_name),'fr'));
   authRoster=students;
@@ -1021,6 +1039,13 @@ async function authSave(action,data){
  }catch(error){authSay('Échec de l’enregistrement : '+error.message)}
  finally{buttons.forEach(b=>b.disabled=false)}
 }
+$('auth-operations-save').onclick=()=>{
+ if($('auth-app').value!=='melange-calculs-ecrits')return;
+ const operations=[...authOperations].filter(([,box])=>box.checked).map(([op])=>op);
+ if(!operations.length){authSay('Coche au moins une opération, ou choisis « Supprimer ce réglage ».');return}
+ void authSave('teacher-operations-set',{operations});
+};
+$('auth-operations-clear').onclick=()=>void authSave('teacher-operations-set',{operations:null});
 $('auth-multipliers-save').onclick=()=>{
  const vals=[...authMultipliers].filter(([,v])=>v.checked).map(([n])=>n);
  if(!vals.length){authSay('Coche au moins une table, ou choisis « Supprimer ce réglage ».');return}

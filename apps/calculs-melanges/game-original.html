@@ -3427,6 +3427,11 @@ body.light-mode #hardMenuScreen .hard-welcome-v6 strong {color:#9d3046;}
 .mathas-illustrated-header .mathas-header-copy>h1{margin:0!important}
 .mathas-illustrated-header .mathas-header-copy>.subtitle-row{margin:0!important;display:inline-flex!important;align-items:center!important}
 </style>
+<style id="mathas-mixed-required-ops">
+#opsSelector .op-toggle.teacher-required{background:#253248!important;border-color:#8092ab!important;box-shadow:inset 0 0 0 1px #101b2c!important;filter:grayscale(.45);opacity:1!important;cursor:not-allowed!important}
+#opsSelector .op-toggle.teacher-required .check{background:#c9d4e4!important;color:#101927!important}
+#opsSelector .op-toggle.teacher-required:hover{transform:none!important}
+</style>
 </head>
 <body>
 <main class="app">
@@ -3595,8 +3600,8 @@ body.light-mode #hardMenuScreen .hard-welcome-v6 strong {color:#9d3046;}
   let repaired=0;
   for(const n of [4,10,20])for(let i=0;i<3;i++){
     const was=rawT.mastery?.[n]?.[i]===true;
-    trophy.mastery[n][i]=was||normal[i][n];
-    if(!was&&normal[i][n])repaired++;
+    trophy.mastery[n][i]=was;
+    // Legacy best scores omit the operation selection; keep old awards without minting new ones.
   }
   const normalSudden=read(storage.normal.sudden)||{};
   for(let i=0;i<3;i++){
@@ -3606,7 +3611,7 @@ body.light-mode #hardMenuScreen .hard-welcome-v6 strong {color:#9d3046;}
       for(const [key,score] of Object.entries(normalSudden))
         if(Number(String(key).split('|')[0])===i+1)v=Math.max(v,Number(score)||0);
     }else v=Number(normalSudden[String(i+1)]?.score??normalSudden[String(i+1)]);
-    if(Number.isFinite(v)&&v>=25&&!trophy.sudden[i]){trophy.sudden[i]=true;repaired++}
+    // Historical sudden scores alone do not prove all three operations were selected.
   }
   for(const color of ['bronze','silver','gold']){
     const arr=Array.isArray(rawT.hardAwards?.[color])?rawT.hardAwards[color]:[];
@@ -3618,9 +3623,7 @@ body.light-mode #hardMenuScreen .hard-welcome-v6 strong {color:#9d3046;}
   for(let i=0;i<3;i++){
     const best=Number(h[String(i+1)]?.score??h[String(i+1)]);
     if(!Number.isFinite(best))continue;
-    for(const [color,minimum] of Object.entries(thresholds))if(best>=minimum&&!trophy.hardAwards[color][i]){
-      trophy.hardAwards[color][i]=true;repaired++;
-    }
+    // A hard record alone does not certify three selected operations; previously awarded cups remain.
   }
   const oldT=JSON.stringify(rawT);
   if(repaired||Object.keys(rawT).length&&JSON.stringify(trophy)!==oldT)write(trophyKey,trophy);
@@ -3666,6 +3669,9 @@ function chosenOp(list=settings.ops){return list[rand(0,list.length-1)]}
 const minimumMultipliers=Array.isArray(window.__mathasMixedMultiplierLock)?window.__mathasMixedMultiplierLock.filter(n=>Number.isInteger(n)&&n>=2&&n<=9):[];
 const teacherMultiplierVersion=minimumMultipliers.length?String(window.__mathasMixedMultiplierVersion||minimumMultipliers.join('-')):null;
 let appliedTeacherMultiplierVersion=null;
+const minimumOperations=Array.isArray(window.__mathasMixedOperationLock)?window.__mathasMixedOperationLock.filter(op=>['add','sub','mul'].includes(op)):[];
+const teacherOperationVersion=minimumOperations.length?String(window.__mathasMixedOperationVersion||minimumOperations.join('-')):null;
+let appliedTeacherOperationVersion=null;
 function selectedMultipliers(){return [...new Set([...settings.multipliers,...minimumMultipliers])].length?[...new Set([...settings.multipliers,...minimumMultipliers])]:[ALL_MULTIPLIERS[0]]}
 
 /* theme/fullscreen */
@@ -3673,18 +3679,27 @@ function setTheme(light){document.body.classList.toggle('light',light);$('themeB
 setTheme(safeGet(STORE.theme,'dark')==='light');$('themeBtn').onclick=()=>setTheme(!document.body.classList.contains('light'));$('fullBtn').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{}};document.addEventListener('fullscreenchange',()=>$('fullBtn').textContent=document.fullscreenElement?'✕ Quitter plein écran':'⛶ Plein écran');
 
 /* settings */
-function loadSettings(){const s=safeGet(STORE.settings,{});if(Array.isArray(s.ops)&&s.ops.length)settings.ops=s.ops.filter(x=>OPINFO[x]);settings.level=[1,2,3].includes(+s.level)?+s.level:1;settings.subMethod=s.subMethod==='takeTop'?'takeTop':'addBottom';settings.mulMethod=s.mulMethod==='side'?'side':'top';settings.tensFirst=!!s.tensFirst;window.__mathasTensFirst=!!settings.tensFirst;const m=Array.isArray(s.multipliers)?s.multipliers.map(Number).filter(n=>ALL_MULTIPLIERS.includes(n)):[...ALL_MULTIPLIERS];
+function loadSettings(){const s=safeGet(STORE.settings,{});const storedOps=Array.isArray(s.ops)?[...new Set(s.ops.filter(x=>OPINFO[x]))]:[];
+ appliedTeacherOperationVersion=teacherOperationVersion;
+ settings.ops=minimumOperations.length
+  ?(s.teacherOperationVersion===teacherOperationVersion&&storedOps.length
+    ?[...new Set([...storedOps,...minimumOperations])]:[...minimumOperations])
+  :(storedOps.length?storedOps:[...APP_CFG.normal.defaultSettings.ops]);settings.level=[1,2,3].includes(+s.level)?+s.level:1;settings.subMethod=s.subMethod==='takeTop'?'takeTop':'addBottom';settings.mulMethod=s.mulMethod==='side'?'side':'top';settings.tensFirst=!!s.tensFirst;window.__mathasTensFirst=!!settings.tensFirst;const m=Array.isArray(s.multipliers)?s.multipliers.map(Number).filter(n=>ALL_MULTIPLIERS.includes(n)):[...ALL_MULTIPLIERS];
  appliedTeacherMultiplierVersion=teacherMultiplierVersion;
  if(minimumMultipliers.length)settings.multipliers=s.teacherMultiplierVersion===teacherMultiplierVersion&&m.length
    ?[...new Set([...m,...minimumMultipliers])]:[...minimumMultipliers];
  else settings.multipliers=m.length?[...new Set(m)]:[...ALL_MULTIPLIERS];
  renderSettings()}
-function saveSettings(){settings.multipliers=selectedMultipliers();safeSet(STORE.settings,{...settings,teacherMultiplierVersion:appliedTeacherMultiplierVersion})}
-function renderSettings(){settings.multipliers=selectedMultipliers();document.querySelectorAll('.op-toggle').forEach(b=>b.classList.toggle('active',settings.ops.includes(b.dataset.op)));$('subSettings').classList.toggle('disabled-setting',!settings.ops.includes('sub'));$('mulSettings').classList.toggle('disabled-setting',!settings.ops.includes('mul'));document.querySelector(`input[name="subMethod"][value="${settings.subMethod}"]`).checked=true;document.querySelector(`input[name="mulMethod"][value="${settings.mulMethod}"]`).checked=true;$('levelSelect').value=String(settings.level);$('levelBtn').textContent=`Niveau ${settings.level}`;document.querySelectorAll('.mult-chip').forEach(b=>{const required=minimumMultipliers.includes(+b.dataset.mult);
+function saveSettings(){settings.multipliers=selectedMultipliers();settings.ops=[...new Set([...settings.ops,...minimumOperations])];safeSet(STORE.settings,{...settings,teacherMultiplierVersion:appliedTeacherMultiplierVersion,teacherOperationVersion:appliedTeacherOperationVersion})}
+function renderSettings(){settings.multipliers=selectedMultipliers();document.querySelectorAll('.op-toggle').forEach(b=>{const required=minimumOperations.includes(b.dataset.op);
+ b.classList.toggle('active',settings.ops.includes(b.dataset.op));
+ b.classList.toggle('teacher-required',required);b.disabled=required;
+ b.title=required?'Opération obligatoire du professeur':'';b.setAttribute('aria-pressed',String(settings.ops.includes(b.dataset.op)));
+ });$('subSettings').classList.toggle('disabled-setting',!settings.ops.includes('sub'));$('mulSettings').classList.toggle('disabled-setting',!settings.ops.includes('mul'));document.querySelector(`input[name="subMethod"][value="${settings.subMethod}"]`).checked=true;document.querySelector(`input[name="mulMethod"][value="${settings.mulMethod}"]`).checked=true;$('levelSelect').value=String(settings.level);$('levelBtn').textContent=`Niveau ${settings.level}`;document.querySelectorAll('.mult-chip').forEach(b=>{const required=minimumMultipliers.includes(+b.dataset.mult);
  b.classList.toggle('active',b.dataset.mult==='all'?ALL_MULTIPLIERS.every(n=>settings.multipliers.includes(n)):settings.multipliers.includes(+b.dataset.mult));
  b.classList.toggle('teacher-required',required);b.disabled=required;
  b.title=required?'Table obligatoire du professeur':'';});const tf=$('tensFirstToggle');if(tf)tf.checked=!!settings.tensFirst}
-$('opsSelector').onclick=e=>{const b=e.target.closest('.op-toggle');if(!b)return;const op=b.dataset.op;if(settings.ops.includes(op)){if(settings.ops.length===1)return;settings.ops=settings.ops.filter(x=>x!==op)}else settings.ops.push(op);saveSettings();renderSettings()};
+$('opsSelector').onclick=e=>{const b=e.target.closest('.op-toggle');if(!b)return;const op=b.dataset.op;if(minimumOperations.includes(op))return;if(settings.ops.includes(op)){if(settings.ops.length===1)return;settings.ops=settings.ops.filter(x=>x!==op)}else settings.ops.push(op);saveSettings();renderSettings()};
 document.querySelectorAll('input[name="subMethod"]').forEach(r=>r.onchange=()=>{settings.subMethod=r.value;saveSettings()});document.querySelectorAll('input[name="mulMethod"]').forEach(r=>r.onchange=()=>{settings.mulMethod=r.value;saveSettings()});
 const tensFirstToggle=$('tensFirstToggle');if(tensFirstToggle)tensFirstToggle.onchange=()=>{settings.tensFirst=!!tensFirstToggle.checked;window.__mathasTensFirst=!!settings.tensFirst;saveSettings()};
 $('multPicker').onclick=e=>{const b=e.target.closest('.mult-chip');if(!b)return;const v=b.dataset.mult;if(v==='all')settings.multipliers=[...ALL_MULTIPLIERS];else{const n=+v;if(minimumMultipliers.includes(n))return;if(ALL_MULTIPLIERS.every(x=>settings.multipliers.includes(x)))settings.multipliers=[n];else if(settings.multipliers.includes(n)){if(settings.multipliers.length>1)settings.multipliers=settings.multipliers.filter(x=>x!==n)}else settings.multipliers.push(n)}saveSettings();renderSettings()};
@@ -3697,7 +3712,7 @@ function carryPattern(a,b,count){const incoming=Array(count).fill(0),outgoing=Ar
 function genAdd(max,exact=false){const want=Math.random()<APP_CFG.normal.carryBorrowTargetChance;for(let t=0;t<2000;t++){const la=max,lb=exact?max:Math.max(1,max-(Math.random()<APP_CFG.normal.shorterByOneChance?1:0));const a=randomDigits(la),b=randomDigits(lb),count=Math.max(la,lb),p=carryPattern(a,b,count);if(t<1800&&p.has!==want)continue;const result=(BigInt(a)+BigInt(b)).toString(),answerCount=result.length;return{op:'add',a,b,result,count,answerCount,incoming:p.incoming,outgoing:p.outgoing,answer:Array(answerCount).fill(''),carry:Array(count).fill(''),wrong:Array(answerCount).fill(''),carryWrong:Array(count).fill(''),firstTry:true,solved:false}}}
 function borrowExpected(top,bottom,count){const a=rtl(top,count),b=rtl(bottom,count),need=Array(count).fill(false);let carry=0;for(let c=0;c<count;c++){const lower=b[c]+carry;if(a[c]<lower){if(c===count-1)return null;need[c]=true;carry=1}else carry=0}return need}
 function genSub(max,exact=false){const want=Math.random()<APP_CFG.normal.carryBorrowTargetChance;for(let t=0;t<20000;t++){const lt=max,lb=exact?max:Math.max(1,max-(Math.random()<APP_CFG.normal.shorterByOneChance?1:0));const top=randomDigits(lt),bottom=randomDigits(lb);if(BigInt(bottom)>=BigInt(top))continue;const need=borrowExpected(top,bottom,lt);if(!need)continue;const has=need.some(Boolean);if(t<19000&&has!==want)continue;const result=(BigInt(top)-BigInt(bottom)).toString();return{op:'sub',top,bottom,result,count:lt,bottomLength:lb,topDigits:rtl(top,lt),bottomDigits:rtl(bottom,lt),borrowed:Array(lt).fill(false),expectedBorrow:need,adjust:Array(lt).fill(''),adjustExpected:Array(lt).fill(null),answer:Array(lt).fill(''),wrong:Array(lt).fill(''),firstTry:true,solved:false}}}
-function genMul(max,exact=false,hard=false){const len=exact?max:chooseLen(max),a=randomDigits(len),pool=hard?APP_CFG.hard.multipliers:selectedMultipliers(),m=pool[rand(0,pool.length-1)],result=(BigInt(a)*BigInt(m)).toString(),count=a.length,answerCount=result.length,incoming=Array(count).fill(0),outgoing=Array(count).fill(0);let carry=0;for(let c=0;c<count;c++){incoming[c]=carry;const p=digitAt(a,c)*m+carry;carry=Math.floor(p/10);outgoing[c]=carry}return{op:'mul',a,m,result,count,answerCount,incoming,outgoing,answer:Array(answerCount).fill(''),carry:Array(count).fill(''),side:Array(count).fill(''),sideUsed:[],wrong:Array(answerCount).fill(''),carryWrong:Array(count).fill(''),firstTry:true,solved:false}}
+function genMul(max,exact=false,hard=false){const len=exact?max:chooseLen(max),a=randomDigits(len),pool=hard?(hardSession?.multipliers??APP_CFG.hard.multipliers):(session?.multipliers??selectedMultipliers()),m=pool[rand(0,pool.length-1)],result=(BigInt(a)*BigInt(m)).toString(),count=a.length,answerCount=result.length,incoming=Array(count).fill(0),outgoing=Array(count).fill(0);let carry=0;for(let c=0;c<count;c++){incoming[c]=carry;const p=digitAt(a,c)*m+carry;carry=Math.floor(p/10);outgoing[c]=carry}return{op:'mul',a,m,result,count,answerCount,incoming,outgoing,answer:Array(answerCount).fill(''),carry:Array(count).fill(''),side:Array(count).fill(''),sideUsed:[],wrong:Array(answerCount).fill(''),carryWrong:Array(count).fill(''),firstTry:true,solved:false}}
 function generate(op,max,exact=false,hard=false){return op==='add'?genAdd(max,exact):op==='sub'?genSub(max,exact):genMul(max,exact,hard)}
 
 /* rendering helpers */
@@ -3810,7 +3825,7 @@ function lock(s,calc,hard=false){if(!s.solved)window.MathasMixedBridge?.solved(h
 /* normal session */
 function startSession(mode,total=null){
   aidOpen=false;closeAid();
-  session={mode,total,level:settings.level,max:LEVELS[settings.level],score:0,completed:0,mistakes:0,ops:[...settings.ops],tablesUsed:false,aidUsed:false};
+  session={mode,total,level:settings.level,max:LEVELS[settings.level],score:0,completed:0,mistakes:0,ops:[...settings.ops],multipliers:[...selectedMultipliers()],tablesUsed:false,aidUsed:false};
   window.MathasMixedBridge?.begin(session,false);
   $('hintBtn')?.classList.remove('hidden');if($('hintBtn'))$('hintBtn').textContent=mode==='training'?'🧭 Guide':'💡 Indice';
   $('menuScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');makePair()
@@ -3854,7 +3869,7 @@ function scoreStore(k){return safeGet(k,{})}function classicKey(){return String(
 function saveClassic(){const d=scoreStore(STORE.classic),k=classicKey(),old=d[k],cand={score:session.score,total:session.total,aideTables:session.aidUsed,aideVisuelle:session.aidUsed};const oldAid=!!(old?.aideVisuelle??old?.aideTables),candAid=!!cand.aideVisuelle;const oldRate=old&&old.total?old.score/old.total:-1,candRate=cand.total?cand.score/cand.total:0;const better=!old||candRate>oldRate||(candRate===oldRate&&cand.total>old.total)||(candRate===oldRate&&cand.total===old.total&&oldAid&&!candAid);if(better){d[k]=cand;safeSet(STORE.classic,d)}return better}
 function saveSudden(){const d=scoreStore(STORE.sudden),k=String(session.level),old=d[k],cand={score:session.score,aideTables:session.aidUsed,aideVisuelle:session.aidUsed};const oldAid=!!(old?.aideVisuelle??old?.aideTables),candAid=!!cand.aideVisuelle;const better=!old||cand.score>old.score||(cand.score===old.score&&oldAid&&!candAid);if(better){d[k]=cand;safeSet(STORE.sudden,d)}return better}
 function refreshScores(){const c=scoreStore(STORE.classic),s=scoreStore(STORE.sudden),lives=scoreStore('mixcalc_threeLives_v1'),cr=[],sr=[];for(let l=1;l<=3;l++){if(c[l])cr.push(`<div class="score-line"><span>Niveau ${l}</span><strong class="${(c[l].aideVisuelle??c[l].aideTables)?'aid-used-score':''}">${c[l].score}/${c[l].total}</strong></div>`);if(s[l])sr.push(`<div class="score-line"><span>Niveau ${l} · Mort subite</span><strong class="${(s[l].aideVisuelle??s[l].aideTables)?'aid-used-score':''}">${s[l].score}</strong></div>`);if(lives[l])sr.push(`<div class="score-line"><span>Niveau ${l} · 3 vies</span><strong>${lives[l].score}</strong></div>`)}$('classicScores').innerHTML=cr.length?`<div class="score-title">Meilleurs scores</div>${cr.join('')}`:'';$('classicScores').classList.toggle('hidden',!cr.length);$('suddenScores').innerHTML=sr.length?`<div class="score-title">Meilleurs scores</div>${sr.join('')}`:'';$('suddenScores').classList.toggle('hidden',!sr.length)}
-function setLast(label,score){safeSet(STORE.last,{label,score,at:new Date().toISOString(),aid:!!session?.aidUsed});refreshLast()}
+function setLast(label,score){safeSet(STORE.last,{label,score,at:new Date().toISOString(),aid:!!session?.aidUsed,operations:[...(session?.ops??[])]});refreshLast()}
 function refreshLast(){const d=safeGet(STORE.last,null),c=$('lastCard');if(!d){c.classList.add('hidden');return}c.classList.remove('hidden');const m=c.querySelector('.last-main');m.textContent=`${d.label} · Score : ${d.score}`;m.classList.toggle('aid-used-score',!!d.aid);try{c.querySelector('.last-sub').textContent=`Fait à ${new Date(d.at).toLocaleTimeString('fr-BE',{hour:'2-digit',minute:'2-digit'})}`}catch{}}
 
 /* aid */
@@ -3935,12 +3950,12 @@ function startHard(level,mode){
   if(mode==='challenge')return;
     if(mode==='training'&&!hardThreeUnlocked(level))return;
   if((mode==='sudden'||mode==='three-lives')&&!hardSuddenUnlocked(level))return;
-  hardSession={level,mode,score:0,completed:0,mistakes:0,max:HARD[level],currentFirstTry:true};
+  hardSession={level,mode,score:0,completed:0,mistakes:0,max:HARD[level],ops:[...settings.ops],multipliers:[...selectedMultipliers()],currentFirstTry:true};
   window.MathasMixedBridge?.begin(hardSession,true);
   $('hardMenu').classList.add('hidden');$('hardGame').classList.remove('hidden');newHardCalc()
 }
 function newHardCalc(){
-  hardState=generate(chosenOp(['add','sub','mul']),hardSession.max,false,true);
+  hardState=generate(chosenOp(hardSession.ops),hardSession.max,false,true);
   hardPhase='answering';hardSession.currentFirstTry=true;hardActive={calc:0,kind:'answer',col:0};
   $('hardCalc').innerHTML='';renderState(hardState,0,$('hardCalc'),true);$('hardPrimary').textContent='Valider';updateHardBar();
   setFeedbackText('','',true);focusTarget(nextTarget(hardState,0),true)
@@ -3986,10 +4001,10 @@ function validateHard(){
     hardSession.mistakes++;hardSession.completed++;
     if(hardSession.mistakes>=3){
       hardPhase='ended';$('hardPrimary').textContent='Retour au menu HARD';
-      enregistrerResultatMathas(hardSession.score,hardSession.completed,`Hard ${hardSession.level}`,3+hardSession.level,false,['add','sub','mul']);
+      enregistrerResultatMathas(hardSession.score,hardSession.completed,`Hard ${hardSession.level}`,3+hardSession.level,false,hardSession.ops);
       const lifeRecords=scoreStore('mixcalc_hardThreeLives_v1'),key=String(hardSession.level);
       if((lifeRecords[key]??-1)<hardSession.score){lifeRecords[key]=hardSession.score;safeSet('mixcalc_hardThreeLives_v1',lifeRecords)}
-      safeSet(STORE.last,{label:`Hard ${hardSession.level} · 3 vies`,score:String(hardSession.score),at:new Date().toISOString(),aid:false});
+      safeSet(STORE.last,{label:`Hard ${hardSession.level} · 3 vies`,score:String(hardSession.score),at:new Date().toISOString(),aid:false,operations:[...hardSession.ops]});
       window.MathasMixedBridge?.finish(hardSession);
       setFeedbackText(`3 vies terminées. Score : ${hardSession.score}.`,'bad',true);
       finishAnim(`Score ${hardSession.score}`);
@@ -4002,8 +4017,8 @@ function validateHard(){
   if(hardSession.mode==='sudden'){
     const d=hardBest(),old=Number(d[hardSession.level]),rec=!Number.isFinite(old)||hardSession.score>old;if(rec){d[hardSession.level]=hardSession.score;safeSet(STORE.hard,d)}
     hardPhase='ended';$('hardPrimary').textContent='Retour au menu HARD';setFeedbackText(`Erreur. Score final : ${hardSession.score}.`,'bad',true);
-    enregistrerResultatMathas(hardSession.score,hardSession.score+1,`Hard ${hardSession.level}`,3+hardSession.level,false,['add','sub','mul']);
-    safeSet(STORE.last,{label:`Hard ${hardSession.level} · Mort subite`,score:String(hardSession.score),at:new Date().toISOString(),aid:false});window.MathasMixedBridge?.finish(hardSession);rec?recordAnim(`Score ${hardSession.score}`):finishAnim(`Score ${hardSession.score}`)
+    enregistrerResultatMathas(hardSession.score,hardSession.score+1,`Hard ${hardSession.level}`,3+hardSession.level,false,hardSession.ops);
+    safeSet(STORE.last,{label:`Hard ${hardSession.level} · Mort subite`,score:String(hardSession.score),at:new Date().toISOString(),aid:false,operations:[...hardSession.ops]});window.MathasMixedBridge?.finish(hardSession);rec?recordAnim(`Score ${hardSession.score}`):finishAnim(`Score ${hardSession.score}`)
   }else{
     if(hardSession.mode==='challenge')hardSession.currentFirstTry=false;
     setFeedbackText(hardSession.mode==='challenge'?'Corrige les cases indiquées. Ce calcul ne rapportera plus de point.':'Corrige les cases indiquées.','bad',true);focusTarget(nextTarget(hardState,0),true)
@@ -7328,7 +7343,8 @@ function parse(item){
   let weighted=correct;if(sudden||lives){weighted=0;for(let n=0;n<correct;n++)weighted+=Math.min(4,Math.pow(1.035,n))}
   const allTables=cfg.family==='multiplication'&&!!item.allTables;const pts=5*multLevel*multFormat*weighted*(allTables?1.15:1);
   const aid=!!(item.rulerUsed||item.tablesUsed||item.aidUsed||item.aid||item.aideTables||item.aideVisuelle||item.aideGuide||item.hintUsed);
-  return {points:pts,aid,label,at:String(item.at),correct,total,level,hard,sudden,lives,allTables};
+  return {points:pts,aid,label,at:String(item.at),correct,total,level,hard,sudden,lives,allTables,
+   fullOperations:Array.isArray(item.operations)&&new Set(item.operations).size===3&&['add','sub','mul'].every(op=>item.operations.includes(op))};
 }
 
 // P2.7 : une seule file de célébrations. Aucun contrôle du jeu n'est bloqué.
@@ -7496,10 +7512,10 @@ setInterval(watchSuddenMilestones,135);
 function trophyFlags(t){const flags={mastery:{},sudden:{},scoreOne:{},hard:{},unlock:{gold:!!t.unlockedGold}};for(const color of TROPHY_ORDER){const spec=TROPHY_SPEC[color];flags.mastery[color]=masteryDone(t,spec.mastery.level);flags.sudden[color]=t.sudden[spec.sudden.level-1];flags.scoreOne[color]=t.scoreOne[color];for(let level=1;level<=3;level++)flags.hard[`${color}-${level}`]=t.hardAwards[color][level-1]}return flags}
 function updateTrophies(points,obj,trophiesBefore,allowScoreAwards=true){
   const before=trophiesBefore||readTrophies(),t=JSON.parse(JSON.stringify(before));
-  if(!points.sudden&&!points.hard&&[4,10,20].includes(points.total)&&points.correct===points.total)t.mastery[points.total][points.level-1]=true;
-  if(points.sudden&&!points.hard&&points.correct>=25)t.sudden[points.level-1]=true;
-  if(points.sudden&&points.hard)for(const color of TROPHY_ORDER)if(points.correct>=TROPHY_SPEC[color].hardThreshold)t.hardAwards[color][points.level-1]=true;
-  if(allowScoreAwards)for(const color of TROPHY_ORDER)if(points.points>=TROPHY_SPEC[color].scoreOne.value)t.scoreOne[color]=true;
+  if(points.fullOperations&&!points.sudden&&!points.hard&&[4,10,20].includes(points.total)&&points.correct===points.total)t.mastery[points.total][points.level-1]=true;
+  if(points.fullOperations&&points.sudden&&!points.hard&&points.correct>=25)t.sudden[points.level-1]=true;
+  if(points.fullOperations&&points.sudden&&points.hard)for(const color of TROPHY_ORDER)if(points.correct>=TROPHY_SPEC[color].hardThreshold)t.hardAwards[color][points.level-1]=true;
+  if(points.fullOperations&&allowScoreAwards)for(const color of TROPHY_ORDER)if(points.points>=TROPHY_SPEC[color].scoreOne.value)t.scoreOne[color]=true;
   if(allModesUnlocked())t.unlockedGold=true;
   put(TROPHY_KEY,t);
   const oldFlags=trophyFlags(before),newFlags=trophyFlags(t),labels={mastery:'maîtrise',sudden:'mort subite',scoreOne:'meilleur score'},gained=[];

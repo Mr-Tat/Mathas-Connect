@@ -1,6 +1,6 @@
 // Données exclusivement relues depuis les fonctions serveur d'autorisations.
 // Ne jamais utiliser les cases modifiées mais pas encore enregistrées.
-export function summarizeSavedAuthorizations({multipliers=[],aids=[],studentId=null}={}){
+export function summarizeSavedAuthorizations({multipliers=[],aids=[],operations=[],appKey=null,studentId=null}={}){
  const student=typeof studentId==='string'&&studentId.length>0;
  const find=(rows,scope)=>Array.isArray(rows)?rows.find(row=>row?.scope_key===scope):null;
  const ownMult=find(multipliers,student?studentId:'class');
@@ -19,5 +19,9 @@ export function summarizeSavedAuthorizations({multipliers=[],aids=[],studentId=n
   :multSource===aidSource
    ?(multSource==='élève'?'Propre à l’élève':multSource==='classe'?'Hérité de la classe':'Par défaut')
    :'Mult. '+multSource+' / Tables '+aidSource;
- return multText+' · '+tablesText+' · '+source;
+ const ownOps=find(operations,student?studentId:'class');
+ const inheritedOps=student?find(operations,'class'):null;
+ const effectiveOps=ownOps??inheritedOps;
+ const opsText=appKey==='melange-calculs-ecrits'?(effectiveOps?.operations?.map(op=>({add:'Addition',sub:'Soustraction',mul:'Multiplication'}[op])).filter(Boolean).join(', ')||'Aucune opération')+' obligatoire(s) · ':'';
+ return opsText+multText+' · '+tablesText+' · '+source;
 }

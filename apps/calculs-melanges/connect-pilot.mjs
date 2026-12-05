@@ -1,4 +1,4 @@
-import {normalizeCompletion} from './completion-contract.mjs?v=20261127-start-ticket-v1';
+import {normalizeCompletion} from './completion-contract.mjs?v=20261205-mixed-operations-v1';
 import {createQueue} from './offline-queue.mjs?v=20261201-ticket-cutover-v1';
 import {createSync} from './sync-protocol.mjs?v=20261201-ticket-cutover-v1';
 // Release candidate only: the hosted app and class access remain closed by default.
