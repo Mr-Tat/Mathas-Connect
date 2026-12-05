@@ -110,3 +110,27 @@ test('legacy compatibility has an explicit deadline and strict mode permits only
  assert.equal((await h.call({eventId,expectedResetEpoch:1})).body.error,'start_ticket_required');assert.equal(h.calls.length,1);
  assert.equal((await h.call()).body.error,'start_ticket_required');assert.equal(h.calls.length,1);
 });
+
+test('HARD tickets bind the selected operations and multiplier pool to the starting pupil',async()=>{
+ const h=harness({strict:true});
+ const begin={action:'game-start',mode:'hard',total:null,operationsSelectedAtStart:['add'],
+  multipliersSelectedAtStart:[2,4,8],expectedMultiplierLockVersion:null,expectedOperationLockVersion:null,expectedTableAidAllowed:true};
+ const begun=await h.call(begin);assert.equal(begun.status,200,JSON.stringify(begun));
+ const completion={action:'game-record-v2',eventId:begun.body.eventId,mode:'hard',score:7,total:null,
+  operationsSelectedAtStart:['add'],multipliersSelectedAtStart:[2,4,8],
+  operationsCompleted:Array(7).fill('add'),firstTry:Array(7).fill(true)};
+ assert.equal((await h.call({...completion,multipliersSelectedAtStart:[2,5,8]})).body.error,'start_ticket_invalid');
+ assert.equal((await h.call({...completion,operationsSelectedAtStart:['add','mul']})).body.error,'start_ticket_invalid');
+ assert.equal(h.calls.length,0);
+ assert.equal((await h.call(completion)).status,200);
+ assert.equal(h.calls.length,1);
+ assert.deepEqual(Array.from(h.calls[0].args.p_selected),['add']);
+});
+test('teacher operation permissions are restricted to class managers and reject invalid sets',async()=>{
+ assert.equal((await harness().call({action:'teacher-operations-get'})).status,403);
+ assert.equal((await harness().call({action:'teacher-operations-set',operations:['add']})).status,403);
+ assert.equal((await harness({anonymous:false}).call({action:'teacher-operations-get'})).status,200);
+ const h=harness({anonymous:false});
+ for(const operations of [[],['add','add'],['div'],['add','sub','mul','div']])
+  assert.equal((await h.call({action:'teacher-operations-set',operations})).body.error,'invalid_operations');
+});
