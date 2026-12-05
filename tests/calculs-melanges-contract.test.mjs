@@ -90,7 +90,7 @@ test('restricted normal modes then native all-three HARD remain upgradeable to t
   s=applyCompletion(s,event(10,{level,mode:'sudden',total:null}));
  }
  assert.equal(milestones(s).xp,690);assert.equal(milestones(s).keys.length,27);
- assert.equal(normalizeCompletion(event(7,{mode:'hard',total:null,operationsSelectedAtStart:['add'],operationsCompleted:Array(7).fill('add')})),null);
+ assert.ok(normalizeCompletion(event(7,{mode:'hard',total:null,operationsSelectedAtStart:['add'],operationsCompleted:Array(7).fill('add')})));
 });
 test('native hydration chooses one display record while retaining ALL series outside native cache',()=>{
  const storage=memory(),scope='connect.'+randomUUID()+'.'+randomUUID()+'.'+randomUUID();let state=empty();for(const n of [20,10,4])state=applyCompletion(state,event(n));
@@ -254,4 +254,26 @@ test('failed legacy archive write retains the unacknowledged queue',async()=>{
  const storage=memory(),write=storage.setItem;storage.setItem=(k,v)=>{if(k.endsWith('.pre-ticket.v1'))throw Error('quota');write(k,v)};
  const p=createPilot({storage,classId:randomUUID(),studentId:randomUUID(),post:async()=>({ok:false,status:403,error:'start_ticket_required'})});
  p.initialize(0,0);assert.ok(p.completed(event()));await p.retry();assert.equal(p.pending(),1);assert.equal(p.legacyCount(),0);
+});
+
+test('HARD respects 1/2/3 operations and independent multiplier snapshot, without lifting the 690 XP cap',()=>{
+ for(const [count,rights] of [[1,10],[2,20],[3,40]]){
+  const operationsSelectedAtStart=['add','sub','mul'].slice(0,count);
+  const proof=normalizeCompletion(event(7,{mode:'hard',total:null,operationsSelectedAtStart,
+   operationsCompleted:Array(7).fill('add'),multipliersSelectedAtStart:[2,4,8]}));
+  assert.ok(proof);
+  assert.deepEqual(proof.multipliersSelectedAtStart,[2,4,8]);
+  const m=milestones(applyCompletion(empty(),proof));
+  assert.equal(m.xp,rights);
+  const lives=normalizeCompletion(event(7,{mode:'hard-three-lives',total:null,operationsSelectedAtStart,
+   operationsCompleted:Array(10).fill('add'),firstTry:[...Array(7).fill(true),false,false,false],
+   multipliersSelectedAtStart:[2,4,8]}));
+  assert.ok(lives);
+  const livesXp=milestones(applyCompletion(empty(),lives)).xp;
+  assert.equal(livesXp,[0,6,10,20][count]);
+ }
+ for(const multipliersSelectedAtStart of [[],[1],[10],[2,2],[2,3,4,5,6,7,8,9,10]]){
+  assert.equal(normalizeCompletion(event(7,{mode:'hard',total:null,
+   operationsCompleted:Array(7).fill('add'),multipliersSelectedAtStart})),null);
+ }
 });
