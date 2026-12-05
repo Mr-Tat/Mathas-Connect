@@ -965,7 +965,7 @@ function authRender(){
 function authSwitchView(){
  const appKey=$('auth-app').value,isAbaque=appKey==='abaque-longueurs';
  $('auth-calculation-settings').hidden=!authTableApps.has(appKey);
- $('auth-operations-block').hidden=appKey!=='melange-calculs-ecrits';
+ if($('auth-operations-block'))$('auth-operations-block').hidden=appKey!=='melange-calculs-ecrits';
  $('auth-progression-settings').hidden=!authRestartApps.has(appKey);
  $('auth-restart').disabled=true;
  $('abaque-class-gates').hidden=!isAbaque;
