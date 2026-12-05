@@ -205,7 +205,7 @@ import {installMixedOfficialUi} from './official-ui.mjs?v=20261107-profile-avata
  });
  document.getElementById('audit').addEventListener('click',()=>alert(recorded.length?recorded.map((x,i)=>(i+1)+'. '+x.mode+' · niveau '+x.level+' = '+x.score+(x.total?'/'+x.total:'')).join('\n'):'Aucun événement final enregistré pour cette session.'));
  try{
-   const [r,storageFile]=await Promise.all([fetch('./game-original.html',{cache:'no-cache'}),fetch('./storage-scope.js')]);
+   const [r,storageFile]=await Promise.all([fetch('./game-original.html?v=20261205-mixed-operations-v1'),fetch('./storage-scope.js')]);
    if(!r.ok||!storageFile.ok)throw Error('Moteur ou isolation des scores indisponible');
    let game=await r.text(),storageCode=await storageFile.text();
    if(!game.includes('window.MathasMixedBridge?.finish(session)')||!game.includes('<head>')||!storageCode.includes('__mathasGameStorageScope'))throw Error('Pont de résultats ou isolation introuvable');
