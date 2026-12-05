@@ -224,8 +224,8 @@ BEGIN
           AND coalesce((v_next#>>'{progress,perfect1}')::boolean,false)
           AND coalesce((v_next#>>'{progress,perfect2}')::boolean,false)
           AND coalesce((v_next#>>'{progress,perfect3}')::boolean,false)
-          AND coalesce((v_next#>>'{eligible,thresholds,hard,0,3}')::boolean,false)
-          AND coalesce((v_next#>>'{eligible,thresholds,hard,1,3}')::boolean,false))),false);
+          AND coalesce((v_next#>>'{hard,0}')::int,0)>=3
+          AND coalesce((v_next#>>'{hard,1}')::int,0)>=3)),false);
   v_next:=jsonb_set(v_next,'{rewards}',v_rewards,true);
  END IF;
  v_ids:=jsonb_build_array(p_event::text)||v_ids;
