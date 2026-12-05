@@ -63,3 +63,13 @@ test('Mélange sépare opérations et multiplicateurs et conserve leurs versions
  assert.match(migration,/v_new_flag:=NOT p_master AND jsonb_array_length\(p_selected\)=3/);
  assert.match(game,/points\.fullOperations&&points\.sudden&&points\.hard/);
 });
+
+test('Lanceur officiel : chaque ancre des adaptations existe dans le vrai moteur après ajout des autorisations',()=>{
+ const host=read('apps/calculs-melanges/index.html');
+ const game=read('apps/calculs-melanges/game-original.html');
+ const needles=[...host.matchAll(/replaceStart\('([^']*)'/g)].map(x=>x[1]);
+ assert.ok(needles.length>=5);
+ for(const needle of needles)assert.ok(game.includes(needle),'Ancre native non trouvée : '+needle);
+ assert.match(game,/hardSession=\{level,mode,score:0,completed:0,mistakes:0,max:HARD\[level\],ops:/);
+ assert.match(host,/hardSession=\{level,mode,score:0,completed:0,mistakes:0,max:HARD\[level\],ops:/);
+});
