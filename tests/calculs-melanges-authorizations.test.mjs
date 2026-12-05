@@ -87,3 +87,16 @@ test('Or Tout débloqué : aucune promotion depuis un record ambigu ou des nivea
  assert.match(sql,/hardAwards,bronze,1/);
  assert.match(sql,/coalesce\(\(v_next#>>'\{rewards,unlockedGold\}'\)::boolean,false\)/);
 });
+
+test('Laboratoire JWT fictif : migration et modules réels chargés, ticket strict après échéance de compatibilité',()=>{
+ const setup=read('tests/local/calculs-melanges-prepare.mjs');
+ const runner=read('tests/local/run-calculs-melanges-auth.sh');
+ const edge=read('supabase/functions/connect-results/index.ts');
+ assert.match(runner,/20261205131500_mixed_operation_locks_hard_selection\.sql/);
+ assert.match(runner,/tests\/postgres\/calculs-melanges-teacher-player\.sql/);
+ assert.match(read('tests/postgres/calculs-melanges-teacher-player.sql'),/connect_teacher_player_free_v1/);
+ assert.match(setup,/missing_milieu_relative_import/);
+ assert.match(setup,/xp-rights\.mjs/);
+ assert.match(setup,/CONNECT_MIXED_LEGACY_UNTIL=2026-12-01T00:00:00Z/);
+ assert.match(edge,/MIXED_LEGACY_RELEASE_UNTIL='2026-12-08T12:00:00Z'/);
+});
