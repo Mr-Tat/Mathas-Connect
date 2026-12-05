@@ -50,6 +50,31 @@ const slug='class-'+classId.replace(/-/g,'');
  assert.equal((await post(student,{action:'teacher-app-matrix-save',changes:[entry]})).status,403);
  assert.equal((await post(prof,{action:'teacher-app-matrix-save',changes:[{...entry,slug:'observation'}]})).status,400);
  ok(await post(prof,{action:'teacher-app-matrix-save',changes:[entry]}));
+ // Directly verify isolated teacher operation permissions and pupil inheritance.
+ const initialOps=ok(await post(prof,{action:'teacher-operations-get'}));
+ assert.equal(initialOps.locks.length,0);
+ assert.equal((await post(student,{action:'teacher-operations-set',operations:['add']})).status,403);
+ ok(await post(prof,{action:'teacher-operations-set',operations:['add']}));
+ let locked=ok(await post(student,{action:'student-load'}));
+ assert.deepEqual(locked.operationLock,['add']);
+ assert.ok(locked.operationLockVersion);
+ assert.equal((await post(student,{...startRequest,operationsSelectedAtStart:['sub'],
+   expectedOperationLockVersion:locked.operationLockVersion})).body.error,'start_permissions_required');
+ // An individual exception replaces the inherited class minimum.
+ ok(await post(prof,{action:'teacher-operations-set',studentId,operations:['sub']}));
+ locked=ok(await post(student,{action:'student-load'}));
+ assert.deepEqual(locked.operationLock,['sub']);
+ assert.equal((await post(student,{...startRequest,operationsSelectedAtStart:['add'],
+   expectedOperationLockVersion:locked.operationLockVersion})).body.error,'start_permissions_required');
+ ok(await post(prof,{action:'teacher-operations-set',studentId,operations:null}));
+ locked=ok(await post(student,{action:'student-load'}));
+ assert.deepEqual(locked.operationLock,['add']);
+ ok(await post(prof,{action:'teacher-operations-set',operations:null}));
+ locked=ok(await post(student,{action:'student-load'}));
+ assert.equal(locked.operationLock,null);
+ assert.equal(locked.operationLockVersion,null);
+ const multiplicationLocks=check(await admin.from('connect_multiplier_locks').select('multipliers').eq('class_id',classId).eq('scope_key','class'),'multiplication locks unchanged');
+ assert.deepEqual(multiplicationLocks[0].multipliers,[4,9]);
  const issued=ok(await post(student,startRequest));assert.ok(issued.eventId);
  assert.equal((await post(student,{...event,action:'game-record-v2',eventId:randomUUID()})).body.error,'start_ticket_invalid');
  assert.equal((await post(student,{...event,action:'game-record-v2',eventId:issued.eventId,level:2,expectedRevision:1})).body.error,'start_ticket_invalid');
