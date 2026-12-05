@@ -13,7 +13,7 @@
 
 ## Applications en cours depuis cette nouvelle série
 
-- Favicons : **charte commune décidée le 05/12/2026** (fond dominant de l'app, accent des sélections pour pictogramme **sans chiffres**, mini M commun bleu fixe `#047CA9` (moyenne des couleurs du grand logo), aperçu 16/32 px) ; pilotes Addition multiple et Abaque [PR #394](https://github.com/Mr-Tat/Mathas-Connect/pull/394) publiés auparavant, **refonte graphique selon charte non encore réalisée**. [Fiche / règles](applications/favicons-20261204.md).
+- Favicons : charte du 05/12 (fond/accent réels, dessins épurés sans chiffres), M commun bleu clair `#42B0D4` sans contour, **traits de 1 px à 16 px**. Pilote Addition multiple simplifié (signe +, cases, barre), Abaque conservé ; PR #397 en vérification, recette visuelle avant généralisation. [Fiche](applications/favicons-20261204.md).
 
 - 01/12/2026 — Portail professeur / Applications : tableau compact, en-tête fixe au défilement et commande d’ordre commune classes + Toutes ; aucune modification automatique des réglages existants. Voir `docs/integrations/applications/teacher-apps-compact.md`.
 
