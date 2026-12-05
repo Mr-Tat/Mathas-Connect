@@ -34,3 +34,32 @@ test('Mélange respecte le refus d’afficher les tables, sans interdire la rég
  assert.match(sql,/ENABLE ROW LEVEL SECURITY/);
  assert.match(sql,/REVOKE ALL/);
 });
+
+test('Mélange sépare opérations et multiplicateurs et conserve leurs versions indépendantes',()=>{
+ const page=read('index.html'),admin=read('app.js'),host=read('apps/calculs-melanges/index.html');
+ const bridge=read('apps/calculs-melanges/native-bridge.js'),game=read('apps/calculs-melanges/game-original.html');
+ const edge=read('supabase/functions/connect-results/index.ts');
+ const migration=read('supabase/migrations/20261205131500_mixed_operation_locks_hard_selection.sql');
+ assert.match(page,/id="auth-operations-block"/);
+ assert.match(page,/id="auth-operations-save"/);
+ assert.match(admin,/teacher-operations-get/);
+ assert.match(admin,/teacher-operations-set/);
+ assert.match(admin,/appKey==='melange-calculs-ecrits'/);
+ assert.match(host,/expectedOperationLockVersion/);
+ assert.match(host,/multipliersSelectedAtStart/);
+ assert.match(bridge,/__mathasMixedOperationLock/);
+ assert.match(bridge,/selected:\[\.\.\.s\.ops\]/);
+ assert.match(game,/teacherOperationVersion/);
+ assert.match(game,/minimumOperations\.includes\(op\)\)return/);
+ assert.match(game,/chosenOp\(hardSession\.ops\)/);
+ assert.match(game,/hardSession\?\.multipliers/);
+ assert.match(game,/settings\.ops=minimumOperations\.length/);
+ assert.match(edge,/connect_mixed_operation_locks/);
+ assert.match(edge,/expectedOperationLockVersion/);
+ assert.match(edge,/multipliersSelectedAtStart/);
+ assert.match(migration,/ENABLE ROW LEVEL SECURITY/);
+ assert.match(migration,/REVOKE ALL ON TABLE public\.connect_mixed_operation_locks FROM PUBLIC, anon, authenticated/);
+ assert.doesNotMatch(migration,/jsonb_array_length\(p_selected\)<>3/);
+ assert.match(migration,/v_new_flag:=NOT p_master AND jsonb_array_length\(p_selected\)=3/);
+ assert.match(game,/points\.fullOperations&&points\.sudden&&points\.hard/);
+});
