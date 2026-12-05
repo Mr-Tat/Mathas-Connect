@@ -30,7 +30,8 @@ const mixed='melange-calculs-ecrits';
 const MIXED_LEGACY_RELEASE_UNTIL='2026-12-08T12:00:00Z';
 const mixedLegacyUntil=(Deno.env.get('CONNECT_MIXED_LEGACY_UNTIL')??MIXED_LEGACY_RELEASE_UNTIL).trim();
 const mixedLegacyOpen=()=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(mixedLegacyUntil)
- && Number.isFinite(Date.parse(mixedLegacyUntil))&&Date.now()<Date.parse(mixedLegacyUntil);
+ && Number.isFinite(Date.parse(mixedLegacyUntil))&&Date.now()<Date.parse(mixedLegacyUntil)
+ &&Date.now()<Date.parse(MIXED_LEGACY_RELEASE_UNTIL);
 const SCHOOL_TEST_CLASS='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9';
 const legacy:Record<string,string>={'8fe170fa-9e8f-4e80-885a-b0ba68026f64':'observation','71f5f4a5-3f25-4ec7-ac29-c33d2e6b395e':'phase1','1b021ed9-4846-4203-9c7b-4b5fa8d7adab':'phase2','0d8ba828-59cc-468b-a4b8-7b2a1af10b88':'phase2b','a9195199-0a28-4e86-99ce-47b36dd6e646':'2eco'};
 const schoolPreset=(classId:string)=>legacy[classId.toLowerCase()]||'class-'+classId.toLowerCase().replace(/-/g,'');
