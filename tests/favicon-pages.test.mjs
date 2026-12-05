@@ -62,26 +62,29 @@ test('Le favicon HUB angulaire possède la transparence PNG et une source vector
  for(const path of ['hub.html','index.html','connexion.html','prof.html','projection.html','projection-v2.html'])assert.ok(readFileSync(join(root,path),'utf8').includes('favicon-hub.png?v=20261204-transparent'),path);
 });
 
-test('Mini M commun : pilotes SVG fidèles et liens de lancement versionnés',()=>{
- const iconPaths=['assets/brand/favicon-addition-multiple.svg','assets/brand/favicon-abaque.svg'];
- const icons=iconPaths.map(p=>readFileSync(join(root,p),'utf8'));
- const extract=s=>s.match(/<g id="mathas-mini-m"[^>]*>.*?<\/g>/s)?.[0];
- assert.ok(extract(icons[0]),'Mini M absent');
- assert.equal(extract(icons[0]),extract(icons[1]),'Les deux mini M doivent être strictement identiques');
+test('Mini M sans pastille : contraste commun et lanceurs versionnés',()=>{
+ const paths=['assets/brand/favicon-addition-multiple.svg','assets/brand/favicon-abaque.svg'];
+ const icons=paths.map(p=>readFileSync(join(root,p),'utf8'));
+ const mark=s=>s.match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0];
+ assert.ok(mark(icons[0]),'M vectoriel manquant');
+ assert.equal(mark(icons[0]),mark(icons[1]),'Le M doit être strictement identique sur les deux applications');
  for(const icon of icons){
-  assert.match(icon,/viewBox="0 0 64 64"/);
-  assert.match(icon,/#287db7/);
-  assert.match(icon,/rect x="2" y="2" width="23" height="20"/,'Fond clair pour contraste à 16px');
+   assert.match(icon,/viewBox="0 0 64 64"/);
+   assert.match(icon,/#20b4d2/,'M bleu turquoise visible');
+   assert.match(icon,/stroke="#0b5b69"/,'Filet sombre discret autour du M');
+   assert.doesNotMatch(icon,/#f8fbff/,'Aucune pastille blanche');
+   assert.match(icon,/rect x="3" y="3" width="33" height="29"/,'Fond local fondu dans le pictogramme');
  }
+ assert.ok(icons[0].includes('fill="#23784d"/>')&&icons[1].includes('fill="#167b82"/>'),'Fond du M identique au fond original de chaque jeu');
  assert.match(icons[0],/font-family="monospace"/,'Calcul posé original conservé');
  assert.match(icons[0],/>49<\/text>/,'Résultat du calcul conservé');
  assert.match(icons[1],/M12 50Q29 62 52 47/,'Flèche de conversion originale conservée');
  assert.match(icons[1],/M24 8v35M40 8v35M7 20h50/,'Tableau original conservé');
  for(const p of ['apps/addition-plusieurs/index.html','apps/GRAN-abaque-m-1/index.html','apps/GRAN-abaque-m-1/professeur.html','apps/abaque-longueurs/index.html','apps/abaque-longueurs/professeur.html']){
-  const html=readFileSync(join(root,p),'utf8');
-  assert.ok(html.includes('svg?v=20261205-mini-m-pilot1'),p+' : version de favicon manquante');
+   assert.ok(readFileSync(join(root,p),'utf8').includes('svg?v=20261205-mini-m-pilot2'),p+' : favicon non versionné');
  }
  const shared=readFileSync(join(root,'apps/objective-record/eleve.html'),'utf8');
- assert.ok(shared.includes("iconName==='addition-multiple'?'?v=20261205-mini-m-pilot1'"),'Favicon Objectif record multiple versionné');
- assert.ok(!readFileSync(join(root,'hub.html'),'utf8').includes('mini-m-pilot'),'Favicon HUB inchangé');
+ assert.ok(shared.includes("iconName==='addition-multiple'?'?v=20261205-mini-m-pilot2'"),'Lanceur partagé non versionné');
+ const hub=readFileSync(join(root,'hub.html'),'utf8');
+ assert.ok(hub.includes('favicon-hub.png?v=20261204-transparent'),'HUB inchangé');
 });
