@@ -73,3 +73,17 @@ test('Lanceur officiel : chaque ancre des adaptations existe dans le vrai moteur
  assert.match(game,/hardSession=\{level,mode,score:0,completed:0,mistakes:0,max:HARD\[level\],ops:/);
  assert.match(host,/hardSession=\{level,mode,score:0,completed:0,mistakes:0,max:HARD\[level\],ops:/);
 });
+
+test('Or Tout débloqué : aucune promotion depuis un record ambigu ou des niveaux avec opérations réduites',()=>{
+ const game=read('apps/calculs-melanges/game-original.html');
+ const sql=read('supabase/migrations/20261205140500_mixed_gold_full_operations_proof.sql');
+ assert.match(game,/certifiedBest\?\.fullOperations===true/);
+ assert.match(game,/const fullClassic=\[0,1,2\]\.every\(level=>\[4,10,20\]\.some/);
+ assert.match(game,/const fullHard=trophies\.hardAwards\?\.bronze\?\.\[0\]===true/);
+ assert.match(game,/if\(allModesUnlocked\(t\)\)t\.unlockedGold=true/);
+ assert.match(game,/if\(before\.unlockedGold\|\|!allModesUnlocked\(before\)\)return/);
+ for(const level of [0,1,2])assert.match(sql,new RegExp('mastery,4,'+level));
+ assert.match(sql,/hardAwards,bronze,0/);
+ assert.match(sql,/hardAwards,bronze,1/);
+ assert.match(sql,/coalesce\(\(v_next#>>'\{rewards,unlockedGold\}'\)::boolean,false\)/);
+});
