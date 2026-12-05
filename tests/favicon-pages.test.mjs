@@ -73,11 +73,13 @@ test('Mini M sans pastille : contraste commun et lanceurs versionnés',()=>{
    assert.match(icon,/#42B0D4/,'M bleu clair commun éclairci');
    assert.doesNotMatch(icon,/<path id="mathas-mini-m-mark"[^>]*\bstroke=/,'Le mini M ne doit pas avoir de contour');
    assert.doesNotMatch(icon,/#f8fbff/,'Aucune pastille blanche');
-   assert.match(icon,/rect x="3" y="3" width="33" height="29"/,'Fond local fondu dans le pictogramme');
+   assert.match(icon,/M8 8h4v20H8z/,'Mini M dessiné sur une grille de pixels');
  }
  assert.ok(icons[0].includes('fill="#23784d"/>')&&icons[1].includes('fill="#167b82"/>'),'Fond du M identique au fond original de chaque jeu');
- assert.match(icons[0],/font-family="monospace"/,'Calcul posé original conservé');
- assert.match(icons[0],/>49<\/text>/,'Résultat du calcul conservé');
+ assert.doesNotMatch(icons[0],/<text\\b/,'Calcul posé stylisé sans chiffres ni police dépendante');
+ assert.match(icons[0],/M16 28h4v4h8v4/,'Le signe plus reste reconnaissable');
+ assert.match(icons[0],/<rect x="8" y="48" width="48" height="4"\/>/,'Barre de calcul posé conservée');
+ assert.ok((icons[0].match(/<rect x="(?:36|48)" y="(?:16|32|56)"/g)||[]).length===6,'Six cases schématiques alignées sans chiffres');
  assert.match(icons[1],/M12 50Q29 62 52 47/,'Flèche de conversion originale conservée');
  assert.match(icons[1],/M24 8v35M40 8v35M7 20h50/,'Tableau original conservé');
  for(const p of ['apps/addition-plusieurs/index.html','apps/GRAN-abaque-m-1/index.html','apps/GRAN-abaque-m-1/professeur.html','apps/abaque-longueurs/index.html','apps/abaque-longueurs/professeur.html']){
@@ -111,4 +113,17 @@ test('Mini M des deux pilotes : même chemin, même bleu éclairci et aucun trai
   assert.match(mark,/fill="#42B0D4"/);
   assert.doesNotMatch(mark,/\bstroke=/,'Aucun trait autour du M');
  }
+});
+
+test('Mini M : trait d’un pixel à 16 px, même dessin dans les deux jeux',()=>{
+ const list=['assets/brand/favicon-addition-multiple.svg','assets/brand/favicon-abaque.svg']
+   .map(p=>readFileSync(join(root,p),'utf8'));
+ const marks=list.map(s=>s.match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0]);
+ assert.ok(marks[0]&&marks[1]);
+ assert.equal(marks[0],marks[1]);
+ assert.match(marks[0],/M8 8h4v20H8z M24 8h4v20h-4z/);
+ assert.match(marks[0],/M12 12h4v4h-4z M20 12h4v4h-4z M16 16h4v4h-4z/);
+ assert.doesNotMatch(marks[0],/\bstroke=/);
+ // viewBox 64 unités : une maille de 4 unités = 1 px à 16x16, 2 px à 32x32.
+ for(const s of list)assert.match(s,/viewBox="0 0 64 64"/);
 });
