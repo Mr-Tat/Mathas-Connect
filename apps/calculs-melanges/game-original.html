@@ -7239,15 +7239,24 @@ function readTrophies(){
     }
     base.unlockedGold=raw.version>=3&&raw.unlockedGold===true;
   }
-  const bestOne=Number(read().bestOne?.points)||0;
+  const certifiedBest=read().bestOne;
+  // Do not repair new trophies from old point-only records: an operation-reduced
+  // record can be numerically high without proving three operations were played.
+  const bestOne=certifiedBest?.fullOperations===true?Number(certifiedBest.points)||0:0;
   for(const color of TROPHY_ORDER)if(bestOne>=TROPHY_SPEC[color].scoreOne.value)base.scoreOne[color]=true;
   return base;
 }
 // Les déblocages Master temporaires ne valent jamais validation d'un trophée.
-function allModesUnlocked(){
+function allModesUnlocked(trophies=readTrophies()){
   const progress=get(cfg.storage?.progression)||{};
   const hard=get(cfg.storage?.hardRecords)||{};
-  return !!(progress.level2&&progress.level3&&(progress.sudden1||progress.level2)&&(progress.sudden2||progress.level3)&&(progress.sudden3||progress.perfect3)
+  // Gold requires the original progression AND independently certified
+  // three-operation mastery in each classic level and first two HARD levels.
+  // Already acquired trophies remain permanent across replay/reset.
+  const fullClassic=[0,1,2].every(level=>[4,10,20].some(total=>trophies.mastery?.[total]?.[level]===true));
+  const fullHard=trophies.hardAwards?.bronze?.[0]===true&&trophies.hardAwards?.bronze?.[1]===true;
+  return !!(fullClassic&&fullHard&&progress.level2&&progress.level3
+    &&(progress.sudden1||progress.level2)&&(progress.sudden2||progress.level3)&&(progress.sudden3||progress.perfect3)
     &&progress.perfect1&&progress.perfect2&&progress.perfect3
     &&Number(hard['1'])>=3&&Number(hard['2'])>=3);
 }
@@ -7516,7 +7525,7 @@ function updateTrophies(points,obj,trophiesBefore,allowScoreAwards=true){
   if(points.fullOperations&&points.sudden&&!points.hard&&points.correct>=25)t.sudden[points.level-1]=true;
   if(points.fullOperations&&points.sudden&&points.hard)for(const color of TROPHY_ORDER)if(points.correct>=TROPHY_SPEC[color].hardThreshold)t.hardAwards[color][points.level-1]=true;
   if(points.fullOperations&&allowScoreAwards)for(const color of TROPHY_ORDER)if(points.points>=TROPHY_SPEC[color].scoreOne.value)t.scoreOne[color]=true;
-  if(allModesUnlocked())t.unlockedGold=true;
+  if(allModesUnlocked(t))t.unlockedGold=true;
   put(TROPHY_KEY,t);
   const oldFlags=trophyFlags(before),newFlags=trophyFlags(t),labels={mastery:'maîtrise',sudden:'mort subite',scoreOne:'meilleur score'},gained=[];
   for(const family of ['mastery','sudden','scoreOne'])for(const color of TROPHY_ORDER)if(newFlags[family][color]&&!oldFlags[family][color])gained.push({color,detail:labels[family]});
@@ -7564,8 +7573,8 @@ function record(item){
 // Un déblocage peut se produire après le résultat ou lors d'une migration de version.
 // On le détecte sans passer par les records de parties et sans dépendre du mode Master.
 function syncUnlockGold(){
-  if(!trophiesOn()||!allModesUnlocked())return;
-  const before=readTrophies();if(before.unlockedGold)return;
+  if(!trophiesOn())return;
+  const before=readTrophies();if(before.unlockedGold||!allModesUnlocked(before))return;
   const counts=trophyDisplayCounts(before),oldTotal=trophyTotal(before);
   before.unlockedGold=true;put(TROPHY_KEY,before);
   if(!visualTrophyCounts)visualTrophyCounts={...counts};
