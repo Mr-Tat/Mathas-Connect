@@ -220,3 +220,29 @@ test('Charte des trois derniers favicons internes : palette réelle et mini M st
  for(const p of ['hub.html','index.html','projection.html'])
   assert.match(readFileSync(join(root,p),'utf8'),/favicon-hub.png\?v=20261204-transparent/,'HUB conservé');
 });
+
+test('Règle future : chaque favicon SVG interne porte le même mini M, sans chiffres',()=>{
+ const brand=join(root,'assets/brand');
+ const brandIcons=readdirSync(brand).filter(name=>/^favicon-[\w-]+\.svg$/.test(name))
+  .map(name=>join(brand,name));
+ const games=join(root,'apps');
+ const nativeIcons=readdirSync(games,{withFileTypes:true})
+  .filter(e=>e.isDirectory())
+  .map(e=>join(games,e.name,'favicon.svg'))
+  .filter(path=>existsSync(path));
+ const list=[...brandIcons,...nativeIcons];
+ assert.ok(list.length>=7,'Contrôle généralisé à toutes les applications internes');
+ const ref=readFileSync(join(brand,'favicon-addition-simple.svg'),'utf8')
+  .match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0];
+ assert.ok(ref,'Mini M Math’as de référence absent');
+ assert.match(ref,/fill="#42B0D4"/);
+ for(const path of list){
+  const s=readFileSync(path,'utf8');
+  assert.match(s,/viewBox="0 0 64 64"/,path);
+  assert.match(s,/<rect width="64" height="64" rx="13" fill="#[0-9a-fA-F]{6}"/,path+' : fond structuré');
+  assert.doesNotMatch(s,/<text\b/i,path+' : aucun chiffre ou microtexte');
+  const m=s.match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0];
+  assert.equal(m,ref,path+' : M strictement commun à toutes les applications');
+  assert.doesNotMatch(m,/\bstroke=/,path+' : pas de contour autour du M');
+ }
+});
