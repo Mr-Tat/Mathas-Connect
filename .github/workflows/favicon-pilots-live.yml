@@ -1,12 +1,18 @@
-name: Favicons pilotes — vérification des octets servis par Pages
+name: Favicons Math’as — vérification des octets servis par Pages
 on:
   push:
     branches: [main]
     paths:
       - 'assets/brand/favicon-addition-multiple.svg'
+      - 'assets/brand/favicon-addition-simple.svg'
+      - 'assets/brand/favicon-multiplication.svg'
+      - 'assets/brand/favicon-soustraction.svg'
       - 'assets/brand/favicon-abaque.svg'
       - 'apps/addition-plusieurs/index.html'
+      - 'apps/multiplication-simple/index.html'
+      - 'apps/soustraction-simple/index.html'
       - 'apps/objective-record/eleve.html'
+      - 'apps/objective-record/engines/addition-simple/index.html'
       - 'apps/GRAN-abaque-m-1/index.html'
       - 'apps/GRAN-abaque-m-1/professeur.html'
       - 'apps/abaque-longueurs/**'
@@ -30,9 +36,15 @@ jobs:
           const origin='https://mr-tat.github.io/Mathas-Connect/';
           const paths=[
             'assets/brand/favicon-addition-multiple.svg',
+            'assets/brand/favicon-addition-simple.svg',
+            'assets/brand/favicon-multiplication.svg',
+            'assets/brand/favicon-soustraction.svg',
             'assets/brand/favicon-abaque.svg',
             'apps/addition-plusieurs/index.html',
+            'apps/multiplication-simple/index.html',
+            'apps/soustraction-simple/index.html',
             'apps/objective-record/eleve.html',
+            'apps/objective-record/engines/addition-simple/index.html',
             'apps/GRAN-abaque-m-1/index.html',
             'apps/GRAN-abaque-m-1/professeur.html',
             'apps/abaque-longueurs/index.html',
@@ -51,7 +63,7 @@ jobs:
                 return ok;
               }catch(e){console.error(path,e.message);return false;}
             }));
-            if(checks.every(Boolean)){console.log('Pages : 8/8 fichiers identiques au commit');process.exit(0);}
+            if(checks.every(Boolean)){console.log('Pages : '+expected.length+'/'+expected.length+' fichiers identiques au commit');process.exit(0);}
             if(attempt<29)await delay(10000);
           }
           process.exitCode=1;

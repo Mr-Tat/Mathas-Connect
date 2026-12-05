@@ -62,35 +62,60 @@ test('Le favicon HUB angulaire possède la transparence PNG et une source vector
  for(const path of ['hub.html','index.html','connexion.html','prof.html','projection.html','projection-v2.html'])assert.ok(readFileSync(join(root,path),'utf8').includes('favicon-hub.png?v=20261204-transparent'),path);
 });
 
-test('Mini M sans pastille : contraste commun et lanceurs versionnés',()=>{
- const paths=['assets/brand/favicon-addition-multiple.svg','assets/brand/favicon-abaque.svg'];
- const icons=paths.map(p=>readFileSync(join(root,p),'utf8'));
- const mark=s=>s.match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0];
- assert.ok(mark(icons[0]),'M vectoriel manquant');
- assert.equal(mark(icons[0]),mark(icons[1]),'Le M doit être strictement identique sur les deux applications');
- for(const icon of icons){
-   assert.match(icon,/viewBox="0 0 64 64"/);
-   assert.match(icon,/#42B0D4/,'M bleu clair commun éclairci');
-   assert.doesNotMatch(icon,/<path id="mathas-mini-m-mark"[^>]*\bstroke=/,'Le mini M ne doit pas avoir de contour');
-   assert.doesNotMatch(icon,/#f8fbff/,'Aucune pastille blanche');
-   assert.match(icon,/M8 8h4v20H8z/,'Mini M dessiné sur une grille de pixels');
+
+test('Quatre calculs écrits : palettes cohérentes, chiffres supprimés, mini M commun',()=>{
+ const expected={
+   'addition-simple':['#0B1935','#76C4FF'],
+   'addition-multiple':['#0B1935','#76C4FF'],
+   'multiplication':['#0B3335','#2DD4BF'],
+   'soustraction':['#10271D','#F2BD62']
+ };
+ const marks=[];
+ for(const [key,[fond,accent]] of Object.entries(expected)){
+  const svg=readFileSync(join(root,'assets/brand','favicon-'+key+'.svg'),'utf8');
+  assert.ok(svg.includes('viewBox="0 0 64 64"'),key);
+  assert.ok(svg.includes('rx="13" fill="'+fond+'"'),key+' : fond incorrect');
+  assert.ok(svg.includes('<g fill="'+accent+'">'),key+' : accent incorrect');
+  assert.ok(!/<text\b/i.test(svg),key+' : aucun chiffre ni texte à taille miniature');
+  assert.ok(svg.includes('<rect x="8" y="48" width="48" height="4"/>'),key+' : barre du calcul posé');
+  const mark=svg.match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0];
+  assert.ok(mark&&mark.includes('fill="#42B0D4"'),key+' : signature Math’as');
+  assert.ok(!mark.includes('stroke='),key+' : aucun contour du M');
+  marks.push(mark);
  }
- assert.ok(icons[0].includes('fill="#23784d"/>')&&icons[1].includes('fill="#167b82"/>'),'Fond du M identique au fond original de chaque jeu');
- assert.doesNotMatch(icons[0],/<text\b/,'Calcul posé stylisé sans chiffres ni police dépendante');
- assert.match(icons[0],/M16 28h4v4h8v4/,'Le signe plus reste reconnaissable');
- assert.match(icons[0],/<rect x="8" y="48" width="48" height="4"\/>/,'Barre de calcul posé conservée');
- assert.ok((icons[0].match(/<rect x="(?:36|48)" y="(?:16|32|56)"/g)||[]).length===6,'Six cases schématiques alignées sans chiffres');
- assert.match(icons[1],/M12 50Q29 62 52 47/,'Flèche de conversion originale conservée');
- assert.match(icons[1],/M24 8v35M40 8v35M7 20h50/,'Tableau original conservé');
- for(const p of ['apps/addition-plusieurs/index.html','apps/GRAN-abaque-m-1/index.html','apps/GRAN-abaque-m-1/professeur.html','apps/abaque-longueurs/index.html','apps/abaque-longueurs/professeur.html']){
-   assert.ok(readFileSync(join(root,p),'utf8').includes('svg?v=20261205-mini-m-light-no-stroke-v4'),p+' : favicon non versionné');
+ assert.equal(new Set(marks).size,1,'Même mini M à l’identique sur les quatre calculs écrits');
+ const abaque=readFileSync(join(root,'assets/brand/favicon-abaque.svg'),'utf8');
+ assert.ok(abaque.includes(marks[0]),'Même mini M que sur l’Abaque');
+ for(const key of ['addition-simple','addition-multiple']){
+  const svg=readFileSync(join(root,'assets/brand','favicon-'+key+'.svg'),'utf8');
+  assert.ok(svg.includes('M16 24h4v8h8v4'),key+' : + visible');
+ }
+ const multi=readFileSync(join(root,'assets/brand/favicon-addition-multiple.svg'),'utf8');
+ const simple=readFileSync(join(root,'assets/brand/favicon-addition-simple.svg'),'utf8');
+ assert.ok(multi.includes('<rect x="36" y="12"')&&multi.includes('<rect x="36" y="24"')&&multi.includes('<rect x="36" y="36"'),'Addition multiple : trois rangées');
+ assert.ok(simple.includes('<rect x="36" y="20"')&&simple.includes('<rect x="36" y="32"'),'Addition simple : deux rangées');
+ assert.ok(!simple.includes('<rect x="36" y="12"'),'Distinction des deux additions');
+ for(const key of Object.keys(expected)){
+  const svg=readFileSync(join(root,'assets/brand','favicon-'+key+'.svg'),'utf8');
+  assert.ok(svg.includes('<rect x="36" y="56" width="8" height="4"/>'),'Résultat schématique entièrement dans le cadre');
+ }
+ assert.ok(readFileSync(join(root,'assets/brand/favicon-multiplication.svg'),'utf8').includes('M12 28l4-4 8 8 8-8'),'Multiplication : signe ×');
+ assert.ok(readFileSync(join(root,'assets/brand/favicon-soustraction.svg'),'utf8').includes('<rect x="8" y="32" width="20" height="4"/>'),'Soustraction : signe −');
+ const version='?v=20261205-calculs-colors-v1';
+ for(const [page,key] of [
+   ['apps/addition-plusieurs/index.html','addition-multiple'],
+   ['apps/multiplication-simple/index.html','multiplication'],
+   ['apps/soustraction-simple/index.html','soustraction'],
+   ['apps/objective-record/engines/addition-simple/index.html','addition-simple']
+ ]){
+  assert.ok(readFileSync(join(root,page),'utf8').includes('favicon-'+key+'.svg'+version),page+' : cache favicon non renouvelé');
  }
  const shared=readFileSync(join(root,'apps/objective-record/eleve.html'),'utf8');
- assert.ok(shared.includes("iconName==='addition-multiple'?'?v=20261205-mini-m-light-no-stroke-v4'"),'Lanceur partagé non versionné');
- const hub=readFileSync(join(root,'hub.html'),'utf8');
- assert.ok(hub.includes('favicon-hub.png?v=20261204-transparent'),'HUB inchangé');
+ assert.ok(shared.includes('favicon-addition-simple.svg'+version),'Favicon initial de la page partagée');
+ assert.ok(shared.includes("['addition-simple','addition-multiple','multiplication','soustraction'].includes(iconName)"),'Sélection dynamique des quatre calculs');
+ assert.ok(shared.includes(version),'Lanceur partagé avec cache renouvelé');
+ assert.ok(readFileSync(join(root,'hub.html'),'utf8').includes('favicon-hub.png?v=20261204-transparent'),'HUB inchangé');
 });
-
 test('Le bleu du mini M dérive des couleurs du grand logo Math’as',()=>{
  const full=readFileSync(join(root,'assets/brand/mathas-m-hub-hd.svg'),'utf8');
  const colors=[...full.matchAll(/<path fill="(#[0-9a-f]{6})"/gi)].slice(0,2).map(x=>x[1]);
