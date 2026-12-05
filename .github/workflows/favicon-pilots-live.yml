@@ -1,0 +1,58 @@
+name: Favicons pilotes — vérification des octets servis par Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'assets/brand/favicon-addition-multiple.svg'
+      - 'assets/brand/favicon-abaque.svg'
+      - 'apps/addition-plusieurs/index.html'
+      - 'apps/objective-record/eleve.html'
+      - 'apps/GRAN-abaque-m-1/index.html'
+      - 'apps/GRAN-abaque-m-1/professeur.html'
+      - 'apps/abaque-longueurs/**'
+      - '.github/workflows/favicon-pilots-live.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comparer les fichiers Git au contenu HTTPS servi (sans authentification)
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {setTimeout as delay} from 'node:timers/promises';
+          const sha256=b=>createHash('sha256').update(b).digest('hex');
+          const origin='https://mr-tat.github.io/Mathas-Connect/';
+          const paths=[
+            'assets/brand/favicon-addition-multiple.svg',
+            'assets/brand/favicon-abaque.svg',
+            'apps/addition-plusieurs/index.html',
+            'apps/objective-record/eleve.html',
+            'apps/GRAN-abaque-m-1/index.html',
+            'apps/GRAN-abaque-m-1/professeur.html',
+            'apps/abaque-longueurs/index.html',
+            'apps/abaque-longueurs/professeur.html'
+          ];
+          const expected=paths.map(path=>({path,hash:sha256(readFileSync(path))}));
+          for(let attempt=0;attempt<30;attempt++){
+            const checks=await Promise.all(expected.map(async({path,hash})=>{
+              try{
+                const res=await fetch(origin+path+'?verify='+process.env.GITHUB_SHA+'-'+attempt,{
+                  headers:{'cache-control':'no-cache'},signal:AbortSignal.timeout(10000)
+                });
+                const actual=sha256(Buffer.from(await res.arrayBuffer()));
+                const ok=res.ok&&actual===hash;
+                console.log((ok?'OK ':'DIFFERENT ')+path+' HTTP '+res.status+' SHA256 '+actual);
+                return ok;
+              }catch(e){console.error(path,e.message);return false;}
+            }));
+            if(checks.every(Boolean)){console.log('Pages : 8/8 fichiers identiques au commit');process.exit(0);}
+            if(attempt<29)await delay(10000);
+          }
+          process.exitCode=1;
+          JS
