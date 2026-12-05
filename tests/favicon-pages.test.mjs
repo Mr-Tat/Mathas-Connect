@@ -70,8 +70,8 @@ test('Mini M sans pastille : contraste commun et lanceurs versionnés',()=>{
  assert.equal(mark(icons[0]),mark(icons[1]),'Le M doit être strictement identique sur les deux applications');
  for(const icon of icons){
    assert.match(icon,/viewBox="0 0 64 64"/);
-   assert.match(icon,/#20b4d2/,'M bleu turquoise visible');
-   assert.match(icon,/stroke="#0b5b69"/,'Filet sombre discret autour du M');
+   assert.match(icon,/#047CA9/,'Bleu fixe du M, intermédiaire entre bord et intérieur du logo Math’as');
+   assert.match(icon,/stroke="#080458"/,'Filet sombre commun dérivé de l’intérieur du grand M');
    assert.doesNotMatch(icon,/#f8fbff/,'Aucune pastille blanche');
    assert.match(icon,/rect x="3" y="3" width="33" height="29"/,'Fond local fondu dans le pictogramme');
  }
@@ -81,10 +81,22 @@ test('Mini M sans pastille : contraste commun et lanceurs versionnés',()=>{
  assert.match(icons[1],/M12 50Q29 62 52 47/,'Flèche de conversion originale conservée');
  assert.match(icons[1],/M24 8v35M40 8v35M7 20h50/,'Tableau original conservé');
  for(const p of ['apps/addition-plusieurs/index.html','apps/GRAN-abaque-m-1/index.html','apps/GRAN-abaque-m-1/professeur.html','apps/abaque-longueurs/index.html','apps/abaque-longueurs/professeur.html']){
-   assert.ok(readFileSync(join(root,p),'utf8').includes('svg?v=20261205-mini-m-pilot2'),p+' : favicon non versionné');
+   assert.ok(readFileSync(join(root,p),'utf8').includes('svg?v=20261205-mini-m-blue-midpoint-v3'),p+' : favicon non versionné');
  }
  const shared=readFileSync(join(root,'apps/objective-record/eleve.html'),'utf8');
- assert.ok(shared.includes("iconName==='addition-multiple'?'?v=20261205-mini-m-pilot2'"),'Lanceur partagé non versionné');
+ assert.ok(shared.includes("iconName==='addition-multiple'?'?v=20261205-mini-m-blue-midpoint-v3'"),'Lanceur partagé non versionné');
  const hub=readFileSync(join(root,'hub.html'),'utf8');
  assert.ok(hub.includes('favicon-hub.png?v=20261204-transparent'),'HUB inchangé');
+});
+
+test('Le bleu du mini M est fixé au milieu des couleurs du logo Math’as',()=>{
+ const full=readFileSync(join(root,'assets/brand/mathas-m-hub-hd.svg'),'utf8');
+ const colors=[...full.matchAll(/<path fill="(#[0-9a-f]{6})"/gi)].slice(0,2).map(x=>x[1]);
+ assert.deepEqual(colors.map(x=>x.toLowerCase()),['#00f4f9','#080458']);
+ const mid='#'+[1,3,5].map(i=>Math.round((parseInt(colors[0].slice(i,i+2),16)+parseInt(colors[1].slice(i,i+2),16))/2).toString(16).padStart(2,'0')).join('');
+ assert.equal(mid,'#047ca9','Couleur M = milieu RVB du contour turquoise et du bleu marine du grand logo');
+ for(const p of ['assets/brand/favicon-addition-multiple.svg','assets/brand/favicon-abaque.svg']){
+  const icon=readFileSync(join(root,p),'utf8');
+  assert.match(icon,/id="mathas-mini-m-mark"[^>]*fill="#047CA9" stroke="#080458" stroke-width="2"/);
+ }
 });
