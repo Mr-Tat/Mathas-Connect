@@ -200,11 +200,11 @@ test('Charte des trois derniers favicons internes : palette réelle et mini M st
   assert.doesNotMatch(stamp,/\bstroke=/,path+' : contour interdit');
  }
  const melange=readFileSync(join(root,'assets/brand/favicon-melange.svg'),'utf8');
- assert.ok(melange.includes('M43 9h4v6h6v4'),'Mélange : signe plus');
+ assert.ok(melange.includes('<path d="M43 7h4v8h8v4h-8v8h-4v-8h-8v-4h8z" fill="#78D4D9"/>'),'Mélange : + de 5 × 5 px à 16, centre et épaisseur conservés');
  assert.ok(melange.includes('x="37" y="44" width="16" height="4"'),'Mélange : signe moins');
  assert.match(melange,/<path d="M13 39l4-4 7 7 7-7 4 4-7 7 7 7-4 4-7-7-7 7-4-4 7-7z" transform="translate\(-4 0\)" fill="#BCA7DC"\/>/,'Mélange : × reculé exactement de 1 px à 16');
  assert.ok(melange.includes('<rect x="8" y="59" width="48" height="3" fill="#D9E7EC"/>'),'Mélange : barre unique du calcul posé');
- assert.ok(melange.includes('M43 9h4v6h6v4'),'Mélange : + en haut à droite');
+ assert.ok(!melange.includes('M43 9h4v6h6v4h-6v6h-4v-6h-6v-4h6z'),'Mélange : ancien + de 4 × 4 absent');
  assert.equal([...melange.matchAll(/<(?:path|rect)\b/g)].length,6,'Mélange : exactement M, +, ×, − et fond/barre');
  assert.doesNotMatch(melange,/\bstroke=/,'Mélange : aucun trait violet sous le −');
  assert.doesNotMatch(melange,/M39 46h14M39 53h14/,'Mélange : anciens traits effacés');
@@ -217,7 +217,7 @@ test('Charte des trois derniers favicons internes : palette réelle et mini M st
  assert.match(milieu,/<circle cx="32" cy="34" r="5" fill="#9BCBA4"/,'Marqueur du milieu');
  assert.match(milieu,/M19 48v4M32 48v6M45 48v4/,'Règle de moitié');
  for(const [path,needle] of [
-  ['apps/calculs-melanges/index.html','favicon-melange.svg?v=20261205-melange-2x2-v3'],
+  ['apps/calculs-melanges/index.html','favicon-melange.svg?v=20261205-melange-2x2-v4'],
   ['apps/DIV-Milieu-de-segment-1/index.html','favicon.svg?v=20261205-charte-favicons-restants-v1'],
   ['apps/GRAN-abaque-m-1/index.html','favicon-abaque.svg?v=20261205-charte-favicons-restants-v1'],
   ['apps/GRAN-abaque-m-1/professeur.html','favicon-abaque.svg?v=20261205-charte-favicons-restants-v1'],
@@ -227,7 +227,7 @@ test('Charte des trois derniers favicons internes : palette réelle et mini M st
   assert.ok(readFileSync(join(root,path),'utf8').includes(needle),path+' : cache non renouvelé');
  }
  const shared=readFileSync(join(root,'apps/objective-record/eleve.html'),'utf8');
- assert.ok(shared.includes("iconName==='melange'?'?v=20261205-melange-2x2-v3'"),'Mélange depuis lanceur partagé, cache renouvelé');
+ assert.ok(shared.includes("iconName==='melange'?'?v=20261205-melange-2x2-v4'"),'Mélange depuis lanceur partagé, cache renouvelé');
  for(const p of ['hub.html','index.html','projection.html'])
   assert.match(readFileSync(join(root,p),'utf8'),/favicon-hub.png\?v=20261204-transparent/,'HUB conservé');
 });
