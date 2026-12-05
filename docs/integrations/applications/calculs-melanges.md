@@ -19,15 +19,18 @@
 
 **Compatibilité du serveur LIVE :** la fenêtre déjà déployée jusqu’au **08/12/2026 12 h UTC** pour anciennes parties sans ticket doit rester bornée ; déployer **SQL puis Edge puis Pages** afin que les pages ouvertes/parties en attente restent compatibles.
 
-## Contrôles de livraison
+## Contrôles de livraison — constat réel du 05/12/2026
 
-- **GitHub :** [PR #408](https://github.com/Mr-Tat/Mathas-Connect/pull/408) ; l’état `main`, CI et SHA de fusion doivent être vérifiés après les dernières modifications.
-- **Tests :** contrats XP 1/2/3, moteur HTML/JS, autorisations, tickets HARD, droits classe/élève et régression navigateur via CI. Ne pas déclarer la recette authentifiée réelle si seuls des profils simulés ont été employés.
-- **Supabase :** vérifier la migration dans `supabase_migrations`, version Edge active, identité et permissions, absence de reset des données et de modifications de catalogue.
-- **Pages :** vérifier le workflow réussi, la version de `app.js`, le pont et les fichiers réellement servis (SHA-256 lorsque possible).
-- **États des classes :** ne pas activer massivement l’application ; seules les décisions du professeur gouvernent chaque visibilité.
-- **Recette réelle restante si absence de compte fictif authentifié accessible :** parcours professeur, exceptions élèves, réseau coupé après ticket, synchronisation des files et consentement Oui/Non de projection.
+- **GitHub :** [PR #408](https://github.com/Mr-Tat/Mathas-Connect/pull/408) fusionnée sur `main`, commit de fusion squash `041e17515ffec7c81b88a70db10908d62b325c9f`. Corrections de laboratoire ultérieures sans modification du moteur et de ses règles.
+- **Intégrité Pages :** [pages build/deploy #47516511225](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/47516511225) réussi sur `041e1751`. [SHA-256 HTTP #47516512223](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/47516512223) : **18/18 fichiers identiques**, dont `apps/calculs-melanges/index.html` avec SHA-256 `3b357a3bf41f000a0eaaf7c21631d47b9a37b777b25be80f25fe48b8cee58ee6`. Le moteur et les scripts voisins n'ont pas fait l'objet chacun d'une comparaison SHA live.
+- **SQL LIVE :** migration Supabase `20261205114639_mixed_operation_locks_hard_selection` appliquée et vérifiée : table présente, RLS activée, ancien verrou « HARD = 3 opérations » absent, validation des coupes présente.
+- **Edge LIVE :** `connect-results` **v54 ACTIVE**, JWT vérifié, source déployée égale octet pour octet au fichier GitHub. Compatibilité ancien format bornée au 08/12/2026 12 h UTC.
+- **Tests unitaires et moteur :** suite générale [#47516091690](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/47516091690) réussie ; laboratoire PostgreSQL jetable, exercices Chromium sur vrai moteur, niveaux et tailles d'écran réussis dans [#47516091659](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/47516091659). Les tests Auth/Edge réels du même laboratoire ont échoué sur un scénario transitoire `game-record` sans ticket ; le paramètre d'expiration a été corrigé dans le laboratoire sur `main`, mais sa nouvelle exécution complète reste à certifier.
+- **Catégorie et classes :** catalogue `melange-calculs-ecrits` activable ; aucun preset de visibilité des classes réelles modifié. Multiplication simple conserve ses autorisations propres.
+- **NON EXÉCUTÉ en conditions scolaires hébergées :** recette authentifiée de bout en bout avec comptes fictifs professeur/élève (autorisations classe/individu, coupure Internet puis ACK, consentement et projection). Les simulations et JWT/Edge locaux ne prouvent pas cette étape.
+- **Point pédagogique conservé :** mêmes scores et classement officiels malgré HARD personnalisable ; ne modifier aucun barème/critère de classement sans nouvelle décision explicite.
+- **États des classes :** aucun changement automatique de visibilité et aucune donnée pédagogique d'élève réel utilisée pour les tests.
 
 **Retour arrière :** ciblé aux fichiers de Mélange, en gardant la table et les données de droits et en préservant les résultats/XP et les tickets déjà ouverts. Ne jamais restaurer globalement Supabase.
 
-**Prochaine action :** terminer CI puis suivre la publication SQL → Edge → PR fusionnée/Pages avec preuves datées et mise à jour de la présente fiche.
+**Prochaine action :** terminer le laboratoire JWT/Edge fictif avec fenêtre legacy explicitement expirée, puis effectuer une recette hébergée avec comptes fictifs approuvés ; inspecter ensuite les éventuels problèmes de projection/comparabilité. Références de code et production déjà livrées ci-dessus.
