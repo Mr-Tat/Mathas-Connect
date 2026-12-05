@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./style.css?v=20261126-progression-milieu-v3-deux-etapes-20261201-apps-compact-v2-20261204-abaque-modes">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://awmhpfofacaglewammxt.supabase.co" crossorigin>
-  <script type="module" src="./app.js?v=20261201-school-rejeu-xp-v1"></script>
+  <script type="module" src="./app.js?v=20261205-mixed-operations-v1"></script>
 <link rel="stylesheet" href="./join-avatar.css?v=20261103-cadres-v4">
 <link rel="stylesheet" href="./student-entry-dark.css?v=20261026go2">
 <script type="module" src="./join-avatar.js?v=20261103-profile-rewards-v1"></script>
@@ -127,9 +127,16 @@
             <label for="auth-student" id="auth-student-wrap" hidden>Élève<select id="auth-student"></select></label>
           </div>
           <div id="auth-calculation-settings" class="authorization-settings">
+          <div class="authorization-options" id="auth-operations-block" hidden>
+            <h3>Opérations obligatoires · Calculs mélangés</h3>
+            <p class="hint">Les opérations imposées sont sélectionnées et verrouillées pour l’élève. Les autres restent disponibles à son choix, y compris en HARD. Au moins une opération reste active.</p>
+            <div id="auth-operations" class="authorization-multipliers" role="group" aria-label="Opérations obligatoires"></div>
+            <p id="auth-operations-inheritance" class="hint"></p>
+            <div class="authorization-actions"><button id="auth-operations-save" type="button">Enregistrer les opérations</button><button id="auth-operations-clear" type="button" class="soft">Supprimer ce réglage</button></div>
+          </div>
           <div class="authorization-options">
             <h3>Multiplicateurs obligatoires</h3>
-            <p class="hint">Les tables cochées seront les seules actives au prochain lancement après ton enregistrement. Les autres seront désactivées. L’élève peut ensuite en ajouter et les conserver jusqu’à ta prochaine modification. En HARD, toutes les tables restent disponibles.</p>
+            <p class="hint">Les tables cochées seront les seules actives au prochain lancement après ton enregistrement. Les autres seront désactivées. L’élève peut ensuite en ajouter et les conserver jusqu’à ta prochaine modification. En HARD, les tables choisies restent respectées.</p>
             <div id="auth-multipliers" class="authorization-multipliers" role="group" aria-label="Multiplicateurs obligatoires"></div>
             <p id="auth-inheritance" class="hint"></p>
             <div class="authorization-actions"><button id="auth-multipliers-save" type="button">Enregistrer les multiplicateurs</button><button id="auth-multipliers-clear" type="button" class="soft">Supprimer ce réglage</button></div>
