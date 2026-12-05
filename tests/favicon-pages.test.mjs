@@ -89,7 +89,7 @@ test('Mini M sans pastille : contraste commun et lanceurs versionnés',()=>{
  assert.ok(hub.includes('favicon-hub.png?v=20261204-transparent'),'HUB inchangé');
 });
 
-test('Le bleu du mini M est fixé au milieu des couleurs du logo Math’as',()=>{
+test('Le bleu du mini M dérive des couleurs du grand logo Math’as',()=>{
  const full=readFileSync(join(root,'assets/brand/mathas-m-hub-hd.svg'),'utf8');
  const colors=[...full.matchAll(/<path fill="(#[0-9a-f]{6})"/gi)].slice(0,2).map(x=>x[1]);
  assert.deepEqual(colors.map(x=>x.toLowerCase()),['#00f4f9','#080458']);
@@ -98,7 +98,7 @@ test('Le bleu du mini M est fixé au milieu des couleurs du logo Math’as',()=>
  for(const p of ['assets/brand/favicon-addition-multiple.svg','assets/brand/favicon-abaque.svg']){
   const icon=readFileSync(join(root,p),'utf8');
   assert.match(icon,/id="mathas-mini-m-mark"[^>]*fill="#42B0D4"/);
-  assert.doesNotMatch(icon,/<path id="mathas-mini-m-mark"[^>]*\\bstroke=/,'Sans contour sombre');
+  assert.doesNotMatch(icon,/<path id="mathas-mini-m-mark"[^>]*\bstroke=/,'Sans contour sombre');
  }
 });
 
