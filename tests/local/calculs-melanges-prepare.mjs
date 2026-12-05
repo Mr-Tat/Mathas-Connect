@@ -23,6 +23,15 @@ for(const name of ['results','api']){
    "if(error){console.error('LOCAL_READ_QUERY_FAILURE',error.code,error.message);throw Error('db_error')}return data");
  writeFileSync(path.join(dir,'index.ts'),compiled);
  // Preserve relative modules of the real Edge entrypoint in the isolated lab.
- if(name==='api')writeFileSync(path.join(dir,'milieu-profile-progress.mjs'),readFileSync(path.join(root,'supabase/functions/connect-api/milieu-profile-progress.mjs')));
+ if(name==='api'){
+  // The actual connect-api module imports the trusted milieu XP helper through
+  // a repo-relative path; inside the disposable lab preserve its contents but
+  // remap only the import location to this isolated sandbox.
+  const source=readFileSync(path.join(root,'supabase/functions/connect-api/milieu-profile-progress.mjs'),'utf8');
+  const required='../../../apps/DIV-Milieu-de-segment-1/connect/xp-rights.mjs';
+  if(!source.includes(required))throw Error('missing_milieu_relative_import');
+  writeFileSync(path.join(dir,'milieu-profile-progress.mjs'),source.replace(required,'./xp-rights.mjs'));
+  writeFileSync(path.join(dir,'xp-rights.mjs'),readFileSync(path.join(root,'apps/DIV-Milieu-de-segment-1/connect/xp-rights.mjs')));
+ }
  env(name+'/edge.env',`SUPABASE_URL=http://mathas-mixed-kong:8000\nSUPABASE_ANON_KEY=${anon}\nSUPABASE_SERVICE_ROLE_KEY=${service}\nNO_PROXY=mathas-mixed-kong,localhost,127.0.0.1\n`);
 }
