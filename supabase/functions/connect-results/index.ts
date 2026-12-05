@@ -28,7 +28,7 @@ const mixed='melange-calculs-ecrits';
 // invalid or expired means strict mode. Set the release deadline only when
 // coordinating Edge + Pages; no indefinite fallback and no fabricated tickets.
 const MIXED_LEGACY_RELEASE_UNTIL='2026-12-08T12:00:00Z';
-const mixedLegacyUntil=MIXED_LEGACY_RELEASE_UNTIL;
+const mixedLegacyUntil=(Deno.env.get('CONNECT_MIXED_LEGACY_UNTIL')??MIXED_LEGACY_RELEASE_UNTIL).trim();
 const mixedLegacyOpen=()=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(mixedLegacyUntil)
  && Number.isFinite(Date.parse(mixedLegacyUntil))&&Date.now()<Date.parse(mixedLegacyUntil);
 const SCHOOL_TEST_CLASS='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9';
