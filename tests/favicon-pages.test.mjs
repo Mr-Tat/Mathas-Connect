@@ -19,6 +19,10 @@ function attribute(tag,name){
  const attrs=Array.from(tag.matchAll(/\b([a-z][\w-]*)\s*=\s*(["'])(.*?)\2/gi));
  return attrs.find(match=>match[1].toLowerCase()===name)?.[3]||null;
 }
+
+// Exception visuelle approuvée : seules les deux jambes peuvent perdre 4 unités en bas.
+function miniMShort(full){return full.replace('M8 8h4v20H8z M24 8h4v20h-4z','M8 8h4v16H8z M24 8h4v16h-4z');}
+function miniMValid(mark,full){return typeof full==='string'&&(mark===full||mark===miniMShort(full));}
 test('Chaque page HTML Connect et chaque sous-jeu ont un favicon local valide',()=>{
  const html=pages(root);
  assert.ok(html.length>=42,'Le contrôle doit inclure les jeux et maquettes, pas seulement les pages racines');
@@ -135,7 +139,7 @@ test('Mini M des deux pilotes : même chemin, même bleu éclairci et aucun trai
  const svgs=['favicon-addition-multiple.svg','favicon-abaque.svg'].map(name=>readFileSync(join(root,'assets/brand',name),'utf8'));
  const marks=svgs.map(svg=>svg.match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0]);
  assert.ok(marks[0]&&marks[1],'M vectoriel présent');
- assert.equal(marks[0],marks[1],'M identique sur tous les pilotes');
+ assert.ok(miniMValid(marks[1],marks[0]),'M de référence ou exception inférieure limitée sur Abaque');
  for(const mark of marks){
   assert.match(mark,/fill="#42B0D4"/);
   assert.doesNotMatch(mark,/\bstroke=/,'Aucun trait autour du M');
@@ -147,7 +151,7 @@ test('Mini M : trait d’un pixel à 16 px, même dessin dans les deux jeux',()=
    .map(p=>readFileSync(join(root,p),'utf8'));
  const marks=list.map(s=>s.match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0]);
  assert.ok(marks[0]&&marks[1]);
- assert.equal(marks[0],marks[1]);
+ assert.ok(miniMValid(marks[1],marks[0]));
  assert.match(marks[0],/M8 8h4v20H8z M24 8h4v20h-4z/);
  assert.match(marks[0],/M12 12h4v4h-4z M20 12h4v4h-4z M16 16h4v4h-4z/);
  assert.doesNotMatch(marks[0],/\bstroke=/);
@@ -168,7 +172,7 @@ test('Micro-ajustements du calcul écrit : un seul chiffre multiplicateur, × à
  const tag=svg=>svg.match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0];
  const abaque=readFileSync(join(root,'assets/brand/favicon-abaque.svg'),'utf8');
  assert.equal(tag(multi),tag(sous),'M identique sur les deux calculs');
- assert.equal(tag(multi),tag(abaque),'M identique à l’Abaque');
+ assert.ok(miniMValid(tag(abaque),tag(multi)),'M de référence ou exception inférieure limitée sur Abaque');
  for(const svg of [multi,sous]){
    assert.match(svg,/viewBox="0 0 64 64"/);
    assert.doesNotMatch(svg,/<text\b/,'Aucun chiffre littéral');
@@ -192,13 +196,13 @@ test('Charte des trois derniers favicons internes : palette réelle et mini M st
   assert.ok(svg.includes(signature),path+' : pictogramme principal modifié ou effacé');
   assert.doesNotMatch(svg,/<text\b/i,path+' : texte ou microchiffres non autorisés');
   const stamp=svg.match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0];
-  assert.equal(stamp,mini,path+' : mini M commun inchangé');
+  assert.ok(path.endsWith('favicon-melange.svg')?stamp===mini:miniMValid(stamp,mini),path+' : mini M commun (Mélange complet obligatoire)');
   assert.doesNotMatch(stamp,/\bstroke=/,path+' : contour interdit');
  }
  const melange=readFileSync(join(root,'assets/brand/favicon-melange.svg'),'utf8');
  assert.ok(melange.includes('M43 9h4v6h6v4'),'Mélange : signe plus');
  assert.ok(melange.includes('x="37" y="44" width="16" height="4"'),'Mélange : signe moins');
- assert.ok(melange.includes('M13 39l4-4'),'Mélange : signe fois');
+ assert.match(melange,/<path d="M13 39l4-4 7 7 7-7 4 4-7 7 7 7-4 4-7-7-7 7-4-4 7-7z" transform="translate\(-4 0\)" fill="#BCA7DC"\/>/,'Mélange : × reculé exactement de 1 px à 16');
  assert.ok(melange.includes('<rect x="8" y="59" width="48" height="3" fill="#D9E7EC"/>'),'Mélange : barre unique du calcul posé');
  assert.ok(melange.includes('M43 9h4v6h6v4'),'Mélange : + en haut à droite');
  assert.equal([...melange.matchAll(/<(?:path|rect)\b/g)].length,6,'Mélange : exactement M, +, ×, − et fond/barre');
@@ -213,7 +217,7 @@ test('Charte des trois derniers favicons internes : palette réelle et mini M st
  assert.match(milieu,/<circle cx="32" cy="34" r="5" fill="#9BCBA4"/,'Marqueur du milieu');
  assert.match(milieu,/M19 48v4M32 48v6M45 48v4/,'Règle de moitié');
  for(const [path,needle] of [
-  ['apps/calculs-melanges/index.html','favicon-melange.svg?v=20261205-melange-2x2-v2'],
+  ['apps/calculs-melanges/index.html','favicon-melange.svg?v=20261205-melange-2x2-v3'],
   ['apps/DIV-Milieu-de-segment-1/index.html','favicon.svg?v=20261205-charte-favicons-restants-v1'],
   ['apps/GRAN-abaque-m-1/index.html','favicon-abaque.svg?v=20261205-charte-favicons-restants-v1'],
   ['apps/GRAN-abaque-m-1/professeur.html','favicon-abaque.svg?v=20261205-charte-favicons-restants-v1'],
@@ -223,7 +227,7 @@ test('Charte des trois derniers favicons internes : palette réelle et mini M st
   assert.ok(readFileSync(join(root,path),'utf8').includes(needle),path+' : cache non renouvelé');
  }
  const shared=readFileSync(join(root,'apps/objective-record/eleve.html'),'utf8');
- assert.ok(shared.includes("iconName==='melange'?'?v=20261205-melange-2x2-v2'"),'Mélange depuis lanceur partagé, cache renouvelé');
+ assert.ok(shared.includes("iconName==='melange'?'?v=20261205-melange-2x2-v3'"),'Mélange depuis lanceur partagé, cache renouvelé');
  for(const p of ['hub.html','index.html','projection.html'])
   assert.match(readFileSync(join(root,p),'utf8'),/favicon-hub.png\?v=20261204-transparent/,'HUB conservé');
 });
@@ -249,7 +253,18 @@ test('Règle future : chaque favicon SVG interne porte le même mini M, sans chi
   assert.match(s,/<rect width="64" height="64" rx="13" fill="#[0-9a-fA-F]{6}"/,path+' : fond structuré');
   assert.doesNotMatch(s,/<text\b/i,path+' : aucun chiffre ou microtexte');
   const m=s.match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0];
-  assert.equal(m,ref,path+' : M strictement commun à toutes les applications');
+  assert.ok(miniMValid(m,ref),path+' : modèle complet ou seule variante inférieure tolérée');
   assert.doesNotMatch(m,/\bstroke=/,path+' : pas de contour autour du M');
  }
+});
+
+
+test('Exception mini M : seul le raccourcissement inférieur de 4 unités est permis',()=>{
+ const full='<path id="mathas-mini-m-mark" d="M8 8h4v20H8z M24 8h4v20h-4z M12 12h4v4h-4z M20 12h4v4h-4z M16 16h4v4h-4z" fill="#42B0D4"/>';
+ const short=miniMShort(full);
+ assert.notEqual(short,full);
+ assert.ok(miniMValid(full,full));assert.ok(miniMValid(short,full));
+ assert.ok(!miniMValid(short.replace('v16','v12'),full));
+ assert.ok(!miniMValid(short.replace('#42B0D4','#FFFFFF'),full));
+ assert.ok(!miniMValid(short.replace('M8 8','M8 4'),full));
 });

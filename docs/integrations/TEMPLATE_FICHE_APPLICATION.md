@@ -42,3 +42,6 @@
 - **Passation** : 3–8 lignes de conclusion, avec liens, tests et statut ; mettre **une seule ligne** dans [l'index actif](https://github.com/Mr-Tat/Mathas-Connect/blob/main/docs/integrations/SUIVI_COURANT.md). Ne pas recopier ce fichier en entier dans la conversation suivante.
 
 **Sécurité :** aucun secret, nom d'élève réel, export privé, reset global ou activation non autorisée.
+
+
+**Exception de dernier recours (05/12/2026) :** si la lisibilité ou l'espace du pictogramme pédagogique l'exige, les deux jambes extérieures du mini M peuvent être raccourcies uniquement par le bas d'un pixel à 16 × 16 px (4 unités SVG sur viewBox 64, soit 2 px à 32 × 32). Le modèle complet reste préférable ; préserver le haut, la largeur, la position, la couleur, l'épaisseur des traits et le V central. Documenter et faire valider cette exception au cas par cas ; ne pas modifier les favicons existants sans demande.
