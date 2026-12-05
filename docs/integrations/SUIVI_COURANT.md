@@ -13,7 +13,7 @@
 
 ## Applications en cours depuis cette nouvelle série
 
-- Favicons : HUB M inchangé ; **pilote mini M (05/12)** sur Addition multiple et Abaque uniquement, [PR #392](https://github.com/Mr-Tat/Mathas-Connect/pull/392) fusionnée, **Pages et 8/8 SHA-256 vérifiés le 05/12**, rendu 16/32 px à valider visuellement avant généralisation. [Fiche transversale](applications/favicons-20261204.md).
+- Favicons : HUB M inchangé ; pilotes Addition multiple et Abaque, **retouche du 05/12 : M turquoise sans pastille** selon capture professeur, cache v2, validation en onglets avant généralisation. [Fiche transversale](applications/favicons-20261204.md).
 
 - 01/12/2026 — Portail professeur / Applications : tableau compact, en-tête fixe au défilement et commande d’ordre commune classes + Toutes ; aucune modification automatique des réglages existants. Voir `docs/integrations/applications/teacher-apps-compact.md`.
 
