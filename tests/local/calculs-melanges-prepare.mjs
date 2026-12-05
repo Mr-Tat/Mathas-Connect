@@ -33,5 +33,5 @@ for(const name of ['results','api']){
   writeFileSync(path.join(dir,'milieu-profile-progress.mjs'),source.replace(required,'./xp-rights.mjs'));
   writeFileSync(path.join(dir,'xp-rights.mjs'),readFileSync(path.join(root,'apps/DIV-Milieu-de-segment-1/connect/xp-rights.mjs')));
  }
- env(name+'/edge.env',`SUPABASE_URL=http://mathas-mixed-kong:8000\nSUPABASE_ANON_KEY=${anon}\nSUPABASE_SERVICE_ROLE_KEY=${service}\nNO_PROXY=mathas-mixed-kong,localhost,127.0.0.1\n`);
+ env(name+'/edge.env',`SUPABASE_URL=http://mathas-mixed-kong:8000\nSUPABASE_ANON_KEY=${anon}\nSUPABASE_SERVICE_ROLE_KEY=${service}\nNO_PROXY=mathas-mixed-kong,localhost,127.0.0.1\n${name==='results'?'CONNECT_MIXED_LEGACY_UNTIL=2026-12-01T00:00:00Z\\n':''}`);
 }
