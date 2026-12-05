@@ -174,3 +174,49 @@ test('Micro-ajustements du calcul écrit : un seul chiffre multiplicateur, × à
    assert.doesNotMatch(svg,/<text\b/,'Aucun chiffre littéral');
  }
 });
+
+test('Charte des trois derniers favicons internes : palette réelle et mini M strictement commun',()=>{
+ const mini=readFileSync(join(root,'assets/brand/favicon-addition-simple.svg'),'utf8')
+  .match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0];
+ assert.ok(mini,'Référence du mini M absente');
+ const specs=[
+  ['assets/brand/favicon-melange.svg','#111820',['#78D4D9','#E6BD7F','#BCA7DC'],'M13 39l4-4'],
+  ['assets/brand/favicon-abaque.svg','#152334',['#86D8D2','#F3A441'],'M12 52Q30 62 52 50'],
+  ['apps/DIV-Milieu-de-segment-1/favicon.svg','#38304E',['#F2EAE0','#9BCBA4','#F2CB75'],'M8 34H56']
+ ];
+ for(const [path,bg,accents,signature] of specs){
+  const svg=readFileSync(join(root,path),'utf8');
+  assert.match(svg,/viewBox="0 0 64 64"/,path);
+  assert.ok(svg.includes('rx="13" fill="'+bg+'"'),path+' : fond');
+  for(const color of accents)assert.ok(svg.includes(color),path+' : accent '+color);
+  assert.ok(svg.includes(signature),path+' : pictogramme principal modifié ou effacé');
+  assert.doesNotMatch(svg,/<text\b/i,path+' : texte ou microchiffres non autorisés');
+  const stamp=svg.match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0];
+  assert.equal(stamp,mini,path+' : mini M commun inchangé');
+  assert.doesNotMatch(stamp,/\bstroke=/,path+' : contour interdit');
+ }
+ const melange=readFileSync(join(root,'assets/brand/favicon-melange.svg'),'utf8');
+ assert.ok(melange.includes('M43 9h4v6h6v4'),'Mélange : signe plus');
+ assert.ok(melange.includes('x="37" y="31" width="16" height="4"'),'Mélange : signe moins');
+ assert.ok(melange.includes('M13 39l4-4'),'Mélange : signe fois');
+ const abaque=readFileSync(join(root,'assets/brand/favicon-abaque.svg'),'utf8');
+ assert.match(abaque,/M24 25v21M40 25v21M8 35h48/,'Tableau et colonnes conservés');
+ assert.match(abaque,/M12 52Q30 62 52 50M42 50h10v9/,'Flèche de conversion conservée');
+ const milieu=readFileSync(join(root,'apps/DIV-Milieu-de-segment-1/favicon.svg'),'utf8');
+ assert.match(milieu,/<circle cx="32" cy="34" r="5" fill="#9BCBA4"/,'Marqueur du milieu');
+ assert.match(milieu,/M19 48v4M32 48v6M45 48v4/,'Règle de moitié');
+ for(const [path,needle] of [
+  ['apps/calculs-melanges/index.html','favicon-melange.svg?v=20261205-charte-favicons-restants-v1'],
+  ['apps/DIV-Milieu-de-segment-1/index.html','favicon.svg?v=20261205-charte-favicons-restants-v1'],
+  ['apps/GRAN-abaque-m-1/index.html','favicon-abaque.svg?v=20261205-charte-favicons-restants-v1'],
+  ['apps/GRAN-abaque-m-1/professeur.html','favicon-abaque.svg?v=20261205-charte-favicons-restants-v1'],
+  ['apps/abaque-longueurs/index.html','favicon-abaque.svg?v=20261205-charte-favicons-restants-v1'],
+  ['apps/abaque-longueurs/professeur.html','favicon-abaque.svg?v=20261205-charte-favicons-restants-v1']
+ ]){
+  assert.ok(readFileSync(join(root,path),'utf8').includes(needle),path+' : cache non renouvelé');
+ }
+ const shared=readFileSync(join(root,'apps/objective-record/eleve.html'),'utf8');
+ assert.ok(shared.includes("iconName==='melange'?'?v=20261205-charte-favicons-restants-v1'"),'Mélange depuis lanceur partagé, cache renouvelé');
+ for(const p of ['hub.html','index.html','projection.html'])
+  assert.match(readFileSync(join(root,p),'utf8'),/favicon-hub.png\?v=20261204-transparent/,'HUB conservé');
+});

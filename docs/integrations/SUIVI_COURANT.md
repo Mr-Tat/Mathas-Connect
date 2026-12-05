@@ -13,7 +13,7 @@
 
 ## Applications en cours depuis cette nouvelle série
 
-- Favicons : quatre calculs écrits aux palettes validées ([PR #399](https://github.com/Mr-Tat/Mathas-Connect/pull/399)). **Micro-corrections publiées [PR #401](https://github.com/Mr-Tat/Mathas-Connect/pull/401)** : × 1 px à gauche, multiplicateur une seule case, − 1 px plus bas ; [Pages + **14/14 SHA-256**](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/47508795989), CI OK. M commun et autres favicons inchangés. Validation visuelle professeur dans les onglets restante. [Fiche](applications/favicons-20261204.md).
+- Favicons : **charte approuvée le 05/12/2026 pour tous les jeux internes** (fonds/accent de chaque UI, dessin pédagogique épuré, mini M bleu clair 1 px identique). Quatre calculs écrits validés PR #399/#401 ; candidat de généralisation en cours sur Mélange, Abaque et La moitié/milieu de segment, avec tests et preuves Pages étendus à 18 ressources. HUB et sites externes inchangés. [Fiche](applications/favicons-20261204.md).
 
 - 01/12/2026 — Portail professeur / Applications : tableau compact, en-tête fixe au défilement et commande d’ordre commune classes + Toutes ; aucune modification automatique des réglages existants. Voir `docs/integrations/applications/teacher-apps-compact.md`.
 

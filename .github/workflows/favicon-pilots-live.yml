@@ -8,6 +8,10 @@ on:
       - 'assets/brand/favicon-multiplication.svg'
       - 'assets/brand/favicon-soustraction.svg'
       - 'assets/brand/favicon-abaque.svg'
+      - 'assets/brand/favicon-melange.svg'
+      - 'apps/DIV-Milieu-de-segment-1/favicon.svg'
+      - 'apps/DIV-Milieu-de-segment-1/index.html'
+      - 'apps/calculs-melanges/index.html'
       - 'apps/addition-plusieurs/index.html'
       - 'apps/multiplication-simple/index.html'
       - 'apps/soustraction-simple/index.html'
@@ -40,6 +44,10 @@ jobs:
             'assets/brand/favicon-multiplication.svg',
             'assets/brand/favicon-soustraction.svg',
             'assets/brand/favicon-abaque.svg',
+            'assets/brand/favicon-melange.svg',
+            'apps/DIV-Milieu-de-segment-1/favicon.svg',
+            'apps/DIV-Milieu-de-segment-1/index.html',
+            'apps/calculs-melanges/index.html',
             'apps/addition-plusieurs/index.html',
             'apps/multiplication-simple/index.html',
             'apps/soustraction-simple/index.html',
