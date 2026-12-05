@@ -31,6 +31,12 @@
 - **Point pédagogique conservé :** mêmes scores et classement officiels malgré HARD personnalisable ; ne modifier aucun barème/critère de classement sans nouvelle décision explicite.
 - **États des classes :** aucun changement automatique de visibilité et aucune donnée pédagogique d'élève réel utilisée pour les tests.
 
+## Correctif du 05/12 — trophée « Tout débloqué » et anciennes réparations de score
+
+- [PR #410](https://github.com/Mr-Tat/Mathas-Connect/pull/410) fusionnée (`c7cb559fc99e429a997dce218cc85b7233560a29`) : le moteur n'attribue plus de nouveaux trophées de score à partir d'un record historique sans preuve des trois opérations, et le trophée d'or « Tout débloqué » exige maintenant les conditions de progression précédentes **et** une maîtrise classique certifiée à trois opérations à chacun des trois niveaux, ainsi que les HARD bronze certifiés à trois opérations des niveaux 1 et 2.
+- Migration Supabase **`20261205120742_mixed_gold_full_operations_proof`** appliquée après validation réelle `BEGIN/ROLLBACK` : la fonction PostgreSQL autoritaire vérifie les mêmes preuves et conserve monotoniquement les trophées déjà acquis. Pas de changement d'XP, de scores ni de permissions ; Edge `connect-results` v54 inchangé.
+- Suite générale sur le commit candidat #410 réussie ; contrôle du déploiement Pages final à distinguer du précédent #408.
+
 **Retour arrière :** ciblé aux fichiers de Mélange, en gardant la table et les données de droits et en préservant les résultats/XP et les tickets déjà ouverts. Ne jamais restaurer globalement Supabase.
 
 **Prochaine action :** terminer le laboratoire JWT/Edge fictif avec fenêtre legacy explicitement expirée, puis effectuer une recette hébergée avec comptes fictifs approuvés ; inspecter ensuite les éventuels problèmes de projection/comparabilité. Références de code et production déjà livrées ci-dessus.
