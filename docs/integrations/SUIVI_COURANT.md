@@ -13,7 +13,7 @@
 
 ## Applications en cours depuis cette nouvelle série
 
-- Favicons : **charte commune des 7 jeux** publiée via [#403](https://github.com/Mr-Tat/Mathas-Connect/pull/403), preuve historique [18/18 SHA-256](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/47509652715) ; correction minimale du pictogramme « Calculs mélangés » (grille M/+ et ×/−, sans traits supplémentaires) en livraison, avec cache dédié et tests. HUB, autres icônes et moteurs inchangés. [Fiche](applications/favicons-20261204.md).
+- Favicons : **charte des 7 jeux** publiée via [#403](https://github.com/Mr-Tat/Mathas-Connect/pull/403) ; **dernière correction Mélange** [#405](https://github.com/Mr-Tat/Mathas-Connect/pull/405) fusionnée le 05/12 (grille M/+ et ×/−, une seule barre, cache `20261205-melange-2x2-v2`). [CI `main` réussie](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/47511250510), [Pages réussi](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/47511249568), [**18/18 SHA-256 live**](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/47511250570). HUB, autres icônes, moteurs et Supabase inchangés ; recette véritable onglet à confirmer. [Fiche](applications/favicons-20261204.md).
 
 - 01/12/2026 — Portail professeur / Applications : tableau compact, en-tête fixe au défilement et commande d’ordre commune classes + Toutes ; aucune modification automatique des réglages existants. Voir `docs/integrations/applications/teacher-apps-compact.md`.
 
