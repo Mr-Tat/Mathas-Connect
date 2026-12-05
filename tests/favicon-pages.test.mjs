@@ -100,7 +100,7 @@ test('Quatre calculs écrits : palettes cohérentes, chiffres supprimés, mini M
   assert.ok(svg.includes('<rect x="36" y="56" width="8" height="4"/>'),'Résultat schématique entièrement dans le cadre');
  }
  assert.ok(readFileSync(join(root,'assets/brand/favicon-multiplication.svg'),'utf8').includes('M12 28l4-4 8 8 8-8'),'Multiplication : signe ×');
- assert.ok(readFileSync(join(root,'assets/brand/favicon-soustraction.svg'),'utf8').includes('<rect x="8" y="32" width="20" height="4"/>'),'Soustraction : signe −');
+ assert.ok(readFileSync(join(root,'assets/brand/favicon-soustraction.svg'),'utf8').includes('<rect x="8" y="36" width="20" height="4"/>'),'Soustraction : signe − descendu de 1 px à 16');
  const version='?v=20261205-calculs-colors-v1';
  for(const [page,key] of [
    ['apps/addition-plusieurs/index.html','addition-multiple'],
@@ -108,11 +108,13 @@ test('Quatre calculs écrits : palettes cohérentes, chiffres supprimés, mini M
    ['apps/soustraction-simple/index.html','soustraction'],
    ['apps/objective-record/engines/addition-simple/index.html','addition-simple']
  ]){
-  assert.ok(readFileSync(join(root,page),'utf8').includes('favicon-'+key+'.svg'+version),page+' : cache favicon non renouvelé');
+  const expectedVersion=['multiplication','soustraction'].includes(key)?'?v=20261205-calculs-fine-align-v2':version;
+  assert.ok(readFileSync(join(root,page),'utf8').includes('favicon-'+key+'.svg'+expectedVersion),page+' : cache favicon non renouvelé');
  }
  const shared=readFileSync(join(root,'apps/objective-record/eleve.html'),'utf8');
  assert.ok(shared.includes('favicon-addition-simple.svg'+version),'Favicon initial de la page partagée');
  assert.ok(shared.includes("['addition-simple','addition-multiple','multiplication','soustraction'].includes(iconName)"),'Sélection dynamique des quatre calculs');
+ assert.ok(shared.includes("iconName==='multiplication'||iconName==='soustraction'?'20261205-calculs-fine-align-v2':'20261205-calculs-colors-v1'"),'Cache mis à jour pour les deux corrections optiques');
  assert.ok(shared.includes(version),'Lanceur partagé avec cache renouvelé');
  assert.ok(readFileSync(join(root,'hub.html'),'utf8').includes('favicon-hub.png?v=20261204-transparent'),'HUB inchangé');
 });
@@ -151,4 +153,24 @@ test('Mini M : trait d’un pixel à 16 px, même dessin dans les deux jeux',()=
  assert.doesNotMatch(marks[0],/\bstroke=/);
  // viewBox 64 unités : une maille de 4 unités = 1 px à 16x16, 2 px à 32x32.
  for(const s of list)assert.match(s,/viewBox="0 0 64 64"/);
+});
+
+test('Micro-ajustements du calcul écrit : un seul chiffre multiplicateur, × à gauche et − plus bas',()=>{
+ const multi=readFileSync(join(root,'assets/brand/favicon-multiplication.svg'),'utf8');
+ const sous=readFileSync(join(root,'assets/brand/favicon-soustraction.svg'),'utf8');
+ assert.match(multi,/<path d="M12 28l4-4 8 8 8-8 4 4-8 8 8 8-4 4-8-8-8 8-4-4 8-8z" transform="translate\(-4 0\)"\/>/,'× reculé de 4 unités SVG = 1 px à 16');
+ assert.ok(multi.includes('<rect x="36" y="20" width="8" height="8"/>')&&multi.includes('<rect x="48" y="20" width="8" height="8"/>'),'Multiplicande à deux chiffres');
+ assert.ok(!multi.includes('<rect x="36" y="32" width="8" height="8"/>'),'Aucun second chiffre pour le multiplicateur');
+ assert.ok(multi.includes('<rect x="48" y="32" width="8" height="8"/>'),'Un seul chiffre multiplicateur, aligné en unités');
+ assert.ok(multi.includes('<rect x="36" y="56" width="8" height="4"/>')&&multi.includes('<rect x="48" y="56" width="8" height="4"/>'),'Résultat posé inchangé');
+ assert.ok(sous.includes('<rect x="8" y="36" width="20" height="4"/>'),'Signe moins abaissé de 4 unités');
+ assert.ok(!sous.includes('<rect x="8" y="32" width="20" height="4"/>'),'Ancien − absent');
+ const tag=svg=>svg.match(/<path id="mathas-mini-m-mark"[^>]*\/>/)?.[0];
+ const abaque=readFileSync(join(root,'assets/brand/favicon-abaque.svg'),'utf8');
+ assert.equal(tag(multi),tag(sous),'M identique sur les deux calculs');
+ assert.equal(tag(multi),tag(abaque),'M identique à l’Abaque');
+ for(const svg of [multi,sous]){
+   assert.match(svg,/viewBox="0 0 64 64"/);
+   assert.doesNotMatch(svg,/<text\b/,'Aucun chiffre littéral');
+ }
 });
