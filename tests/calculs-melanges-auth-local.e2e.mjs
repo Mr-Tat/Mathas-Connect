@@ -51,6 +51,7 @@ const slug='class-'+classId.replace(/-/g,'');
  assert.equal((await post(prof,{action:'teacher-app-matrix-save',changes:[{...entry,slug:'observation'}]})).status,400);
  ok(await post(prof,{action:'teacher-app-matrix-save',changes:[entry]}));
  // Directly verify isolated teacher operation permissions and pupil inheritance.
+ const multiplicationLocksBefore=check(await admin.from('connect_multiplier_locks').select('multipliers').eq('class_id',classId).eq('scope_key','class'),'multiplication locks baseline');
  const initialOps=ok(await post(prof,{action:'teacher-operations-get'}));
  assert.equal(initialOps.locks.length,0);
  assert.equal((await post(student,{action:'teacher-operations-set',operations:['add']})).status,403);
@@ -74,10 +75,11 @@ const slug='class-'+classId.replace(/-/g,'');
  assert.equal(locked.operationLock,null);
  assert.equal(locked.operationLockVersion,null);
  const multiplicationLocks=check(await admin.from('connect_multiplier_locks').select('multipliers').eq('class_id',classId).eq('scope_key','class'),'multiplication locks unchanged');
- assert.deepEqual(multiplicationLocks[0].multipliers,[4,9]);
+ assert.deepEqual(multiplicationLocks,multiplicationLocksBefore,'les réglages de Multiplication simple sont restés identiques');
  const issued=ok(await post(student,startRequest));assert.ok(issued.eventId);
  assert.equal((await post(student,{...event,action:'game-record-v2',eventId:randomUUID()})).body.error,'start_ticket_invalid');
  assert.equal((await post(student,{...event,action:'game-record-v2',eventId:issued.eventId,level:2,expectedRevision:1})).body.error,'start_ticket_invalid');
+ assert.equal((await post(student,{...event,eventId:issued.eventId,multipliersSelectedAtStart:[2,7]})).body.error,'start_ticket_invalid','pool absent from ticket must not be added to proof');
  assert.ok((await pupil.from('connect_school_start_tickets').select('event_id')).error,'no direct pupil ticket access');
  event.eventId=issued.eventId;
 const result=ok(await post(student,event));assert.equal(result.xp.delta,28);assert.equal(result.xp.total,50);
@@ -317,15 +319,26 @@ if(process.env.SDK_BROWSER_PATH){
   // DB only: no production ticket or purported native completion is fabricated.
   check(await admin.from('connect_school_start_tickets').insert(copies.map(e=>({
    event_id:e.eventId,student_id:rebound,class_id:classId,auth_user_id:signed,app_key:e.appKey,reset_epoch:e.expectedResetEpoch,
-   game_config:{mode:e.mode,level:e.level,total:e.total,operationsSelectedAtStart:[...e.operationsSelectedAtStart].sort()}
+   game_config:{mode:e.mode,level:e.level,total:e.total,operationsSelectedAtStart:[...e.operationsSelectedAtStart].sort(),
+    ...(e.multipliersSelectedAtStart===undefined?{}:{multipliersSelectedAtStart:[...e.multipliersSelectedAtStart].sort((a,b)=>a-b)})}
   }))), 'synthetic capacity-test start tickets');
-  frame=await openGame();await page.waitForFunction(()=>document.getElementById('game')?.contentDocument?.body?.inert===true);
+  frame=await openGame();await page.waitForFunction(()=>document.getElementById('game')?.inert===true);
   assert.match(await page.locator('#result').innerText(),/File offline pleine/);
   await assert.rejects(frame.locator('.countBtn[data-count="4"]').click({timeout:800}),/Timeout/);
-  assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).length,newQueueKey),100);
+  assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),newQueueKey),copies,'all 100 exact proofs remain before ACK');
+  const ids=copies.map(e=>e.eventId);
+  // Rebound is a fresh disposable pupil: all its receipts must belong to this
+  // stress run. Avoid a 100-UUID IN URL exceeding the local gateway request limit.
+  assert.equal(check(await admin.from('connect_mixed_receipts').select('event_id').eq('student_id',rebound),'no premature receipts').length,0);
   await context.unroute(url+'/functions/v1/connect-results',blockRecords);
-  await page.locator('#retry').click();await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)||'[]').length===0,newQueueKey,{timeout:30000});
-  assert.equal(await frame.evaluate(()=>document.body.inert),false);
+  await page.locator('#retry').click();
+  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)||'[]').length===0,newQueueKey,{timeout:120000});
+  await page.waitForFunction(()=>document.getElementById('game')?.inert===false && document.getElementById('game')?.contentDocument?.body?.inert===false);
+  const receipts=check(await admin.from('connect_mixed_receipts').select('event_id').eq('student_id',rebound),'100 durable PostgreSQL receipts');
+  assert.deepEqual(receipts.map(x=>x.event_id).sort(),[...ids].sort());
+  const drained=check(await admin.from('connect_states').select('revision,reset_epoch').eq('student_id',rebound).eq('app_key','melange-calculs-ecrits').single(),'drained state');
+  assert.equal(drained.revision,oldVersion.revision+100);assert.equal(drained.reset_epoch,oldVersion.reset_epoch);
+  assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)||'[]').length,queueKey),1,'previous identity proof remains isolated');
   console.log('PASS queue100: real controls blocked, proofs preserved, explicit retry drains ACKs and unlocks game');
   // Real native games for the half tier and its one-time complement, including
   // an offline full-rate run that must keep displaying the acknowledged 14 XP.
