@@ -90,5 +90,6 @@ if ! node "$ROOT/tests/calculs-melanges-auth-local.e2e.mjs"; then
   # Disposable local container only. Filter out headers/tokens by printing
   # exclusively our error-code diagnostic, not the full Edge request logs.
   docker_local logs "$RUN_NAME-results" 2>&1 | grep 'LOCAL_READ_QUERY_FAILURE' | tail -n 12 >&2 || true
+  docker_local logs "$RUN_NAME-projection-v2" 2>&1 | grep -E 'LOCAL_PROJECTION_FAILURE|error:|failed to|Error:.*module|Module not found' | tail -n 20 >&2 || true
   exit 1
 fi

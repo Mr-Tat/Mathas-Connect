@@ -175,7 +175,9 @@ if(process.env.SDK_BROWSER_PATH){
   await unauthenticated.close();
   console.log('PASS actual release candidate: unauthenticated class/teacher and teacher-without-class never start the game, queue or XP');
   await configureGame(context);
-  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')console.error('browser console:',m.text())});page.on('requestfailed',r=>console.error('browser failed:',new URL(r.url()).pathname,r.failure()?.errorText));
+  let page=await context.newPage();
+  function observePage(p){p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')console.error('browser console:',m.text())});p.on('requestfailed',r=>console.error('browser failed:',new URL(r.url()).pathname,r.failure()?.errorText));p.on('response',async r=>{if(r.status()>=400&&new URL(r.url()).pathname.endsWith('/connect-projection-v2')){const b=await r.json().catch(()=>null);console.error('LOCAL_PROJECTION_HTTP',r.status(),b?.error??'non_json')}})}
+  observePage(page);
   await page.goto(site+'/tests/.mixed-auth-only.html');
   const signed=await page.evaluate(async({url,anon,SDK_URL})=>{const {createClient}=await import(SDK_URL);const sb=createClient(url,anon,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;return r.data.user.id},{url,anon,SDK_URL});
   const browserStudent=randomUUID();
@@ -192,7 +194,8 @@ if(process.env.SDK_BROWSER_PATH){
   await card.waitFor({timeout:15000});
   await page.waitForFunction(()=>document.querySelector('a.app-card[data-app-key="melange-calculs-ecrits"]')?.href.includes('requireConnect=1'),null,{timeout:15000});
   const launchUrl=new URL(await card.getAttribute('href'),site);assert.equal(launchUrl.searchParams.get('class'),classId);assert.equal(launchUrl.searchParams.get('connect'),'1');
-  await card.click();await page.waitForFunction(()=>document.getElementById('game')?.contentWindow?.__mathasGameStorageScope?.startsWith('connect.'),null,{timeout:15000});
+  const launched=context.waitForEvent('page');await card.click();page=await launched;observePage(page);
+  await page.waitForFunction(()=>document.getElementById('game')?.contentWindow?.__mathasGameStorageScope?.startsWith('connect.'),null,{timeout:15000});
   let frame=page.frames().find(f=>f.parentFrame());console.log('PASS actual pupil HUB → class catalogue → authenticated native Mixed launch');
   await frame.locator('.mult-chip[data-mult="3"]').click();
   for(const n of [2,7]){
@@ -235,9 +238,10 @@ if(process.env.SDK_BROWSER_PATH){
   const saved=check(await admin.from('connect_states').select('revision,state_data').eq('student_id',browserStudent).eq('app_key','melange-calculs-ecrits').single(),'browser SQL');
   assert.equal(saved.revision,1);assert.equal(saved.state_data.rewards.mastery[4][0],true);
   // Real capture from a native result, real projection Edge/SQL and explicit refusal.
-  const offer=page.locator('.mathas-projection-offer:visible');await offer.waitFor({timeout:15000});
   const captured=check(await admin.from('connect_projection_score_events').select('event_id,class_id,game_points').eq('student_id',browserStudent).single(),'native captured projection');
   assert.equal(captured.event_id,queued[0].eventId);assert.equal(captured.class_id,classId);assert.ok(captured.game_points>0);
+  const directSummary=check(await admin.rpc('connect_projection_mixed_verified_summary_v1',{p_student:browserStudent,p_class:classId,p_app:'melange-calculs-ecrits'}),'direct SQL daily summary');assert.equal(directSummary.todayBest.eventId,captured.event_id);
+  const offer=page.locator('.mathas-projection-offer:visible');await offer.waitFor({timeout:15000});
   const historical=randomUUID(),older=new Date(Date.now()-86400000*2).toISOString();
   check(await admin.from('connect_mixed_receipts').insert({student_id:browserStudent,event_id:historical,reset_epoch:0}),'synthetic historic receipt');
   check(await admin.from('connect_projection_score_events').insert({student_id:browserStudent,class_id:classId,app_key:'melange-calculs-ecrits',event_id:historical,game_mode:'classic',game_score:4,game_total:4,game_points:captured.game_points+100,played_at:older,captured_at:older}),'synthetic historic score');
@@ -366,10 +370,10 @@ if(process.env.SDK_BROWSER_PATH){
   check(await admin.from('connect_states').insert({student_id:rebound,app_key:'melange-calculs-ecrits',schema_version:1,revision:oldVersion.revision,reset_epoch:oldVersion.reset_epoch,state_data:{}}),'matching version fixture');
   check(await admin.from('connect_devices').update({student_id:rebound}).eq('auth_user_id',signed),'same JWT reassignment');
   await context.setOffline(false);await page.waitForFunction(()=>document.getElementById('result')?.textContent?.includes('en attente (conflict)'));
-  const staleProjection=await page.evaluate(async({url,classId,browserStudent})=>{
-   const token=Object.entries(localStorage).filter(([k])=>k.startsWith('sb-')&&k.endsWith('-auth-token')).map(([,v])=>JSON.parse(v)?.access_token).find(Boolean);
-   const result=await fetch(url+'/functions/v1/connect-projection-v2',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({action:'student-score-history',classId,appKey:'melange-calculs-ecrits',expectedStudentId:browserStudent})});return {status:result.status,body:await result.json()};
-  },{url,classId,browserStudent});
+  const staleProjection=await page.evaluate(async({url,anon,classId,browserStudent,SDK_URL})=>{
+   const {createClient}=await import(SDK_URL);const sb=createClient(url,anon,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});const token=(await sb.auth.getSession()).data.session.access_token;
+   const result=await fetch(url+'/functions/v1/connect-projection-v2',{method:'POST',headers:{apikey:anon,authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({action:'student-score-history',classId,appKey:'melange-calculs-ecrits',expectedStudentId:browserStudent})});return {status:result.status,body:await result.json()};
+  },{url,anon,classId,browserStudent,SDK_URL});
   assert.equal(staleProjection.status,409);assert.equal(staleProjection.body.error,'identity_changed');
   assert.equal(await frame.evaluate(()=>document.body.inert),true,'conflicting profile cannot continue playing');
   const reboundState=check(await admin.from('connect_states').select('revision,state_data').eq('student_id',rebound).eq('app_key','melange-calculs-ecrits').single(),'rebound untouched');assert.equal(reboundState.revision,oldVersion.revision);assert.deepEqual(reboundState.state_data,{});

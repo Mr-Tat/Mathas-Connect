@@ -18,9 +18,10 @@ for(const name of ['results','api','projection-v2','catalog']){
  if(name==='results'&&!original.includes('const MIXED_SERVER_READY=true;'))throw Error('expected_release_candidate_source');
  // Test the actual compiled release path. Only the SDK is bundled for the
  // network-isolated lab; no integration constant is changed here.
- const compiled=original.replace("from 'npm:@supabase/supabase-js@2.95.0'","from './sdk.mjs'")
+ let compiled=original.replace("from 'npm:@supabase/supabase-js@2.95.0'","from './sdk.mjs'")
   .replace("if(error)throw Error('db_error');return data",
    "if(error){console.error('LOCAL_READ_QUERY_FAILURE',error.code,error.message);throw Error('db_error')}return data");
+ if(name==='projection-v2')compiled=compiled.replace("if(error)throw Error('database_read');","if(error){console.error('LOCAL_PROJECTION_FAILURE',error.code);throw Error('database_read');}").replace("if(error||data?.ok!==true)throw Error('score_summary_unavailable');","if(error||data?.ok!==true){console.error('LOCAL_PROJECTION_FAILURE','summary',error?.code,error?.message);throw Error('score_summary_unavailable');}").replace("if(error)throw Error('score_share_unavailable');","if(error){console.error('LOCAL_PROJECTION_FAILURE','share',error.code,error.message);throw Error('score_share_unavailable');}").replace(" }catch{\n  // Never log request payload", " }catch(e){\n  console.error('LOCAL_PROJECTION_FAILURE','caught',e instanceof Error?e.message:'unknown');\n  // Never log request payload");
  writeFileSync(path.join(dir,'index.ts'),compiled);
  // Preserve relative modules of the real Edge entrypoint in the isolated lab.
  if(name==='api'){

@@ -1,0 +1,49 @@
+name: Calculs mélangés — intégrité HTTP des fichiers scolaires
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/calculs-melanges/**'
+      - 'apps/objective-record/school-score-view.mjs'
+      - '.github/workflows/calculs-melanges-pages-live.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare exact public Pages bytes with candidate SHA (no account)
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync,readdirSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {setTimeout as delay} from 'node:timers/promises';
+          const root='apps/calculs-melanges/';
+          const files=[...readdirSync(root).filter(x=>/\.(?:html|mjs|js|json|webp|png)$/.test(x)&&!x.includes('-archive')).map(x=>root+x),
+           'hub.html','hub.js','index.html','app.js','projection-consent.mjs','apps/objective-record/school-score-view.mjs','assets/brand/favicon-melange.svg'];
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const expected=files.map(path=>({path,url:path,hash:hash(readFileSync(path))}));
+          expected.push({path:root+'index.html',url:root,hash:hash(readFileSync(root+'index.html'))});
+          const origin='https://mr-tat.github.io/Mathas-Connect/';
+          let remaining=expected;
+          for(let attempt=0;attempt<30&&remaining.length;attempt++){
+            const outcomes=await Promise.all(remaining.map(async row=>{
+              try{const response=await fetch(origin+row.url+'?sha-check='+process.env.GITHUB_SHA+'-'+attempt,{headers:{'cache-control':'no-cache'},signal:AbortSignal.timeout(10000)});
+              const actual=hash(Buffer.from(await response.arrayBuffer()));if(response.ok&&actual===row.hash){console.log('OK '+row.url+' SHA256 '+actual);return null;}}
+              catch{}return row;
+            }));
+            remaining=outcomes.filter(Boolean);
+            if(remaining.length)await delay(10000);
+          }
+          console.log('Exact HTTP bytes: '+(expected.length-remaining.length)+'/'+expected.length+' SHA '+process.env.GITHUB_SHA);
+          for(const row of remaining)console.error('MISMATCH '+row.url+' expected '+row.hash);
+          if(remaining.length)process.exitCode=1;
+          JS
