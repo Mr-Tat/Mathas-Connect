@@ -146,6 +146,10 @@ if(process.env.SDK_BROWSER_PATH){
    const original=lines.join('\n').replace(/export const CONNECT_URL='[^']+';/,'export const CONNECT_URL='+JSON.stringify(url)+';').replace(/export const CONNECT_PUBLISHABLE_KEY='[^']+';/,'export const CONNECT_PUBLISHABLE_KEY='+JSON.stringify(anon)+';');
    await route.fulfill({response,contentType:'text/javascript',body:original});
   });
+  await context.route(u=>u.pathname==='/hub.js',async route=>{
+   const response=await route.fetch(),source=await response.text();
+   await route.fulfill({response,contentType:'text/javascript',body:source.replace(/const url = '[^']+';/,'const url = '+JSON.stringify(url)+';').replace(/const key = '[^']+';/,'const key = '+JSON.stringify(anon)+';')});
+  });
   await context.route('**/projection-consent.mjs',async route=>{
    const response=await route.fetch(),source=await response.text();
    await route.fulfill({response,contentType:'text/javascript',body:source.replace(/const URL='[^']+';/,'const URL='+JSON.stringify(url)+';').replace(/const KEY='[^']+';/,'const KEY='+JSON.stringify(anon)+';')});
@@ -181,7 +185,15 @@ if(process.env.SDK_BROWSER_PATH){
   check(await admin.from('connect_xp_credits').insert({student_id:browserStudent,app_key:'addition-ecrite-simple',xp_credited:22}),'browser previous XP');
   async function openGame(){await page.goto(site+'/apps/calculs-melanges/?class='+classId);await page.waitForFunction(()=>document.getElementById('game')?.contentWindow?.__mathasGameStorageScope?.startsWith('connect.'),null,{timeout:15000});await page.waitForTimeout(300);return page.frames().find(f=>f.parentFrame())}
   check(await admin.from('connect_mixed_multiplier_locks').insert({class_id:classId,scope_key:'class',multipliers:[2,7]}),'mixed-only table minimums');
-  let frame=await openGame();
+  // Real HUB (not a fabricated launch link): actual public catalogue and authenticated identity.
+  check(await admin.from('connect_apps').update({launch_url:site+'/apps/calculs-melanges/',image_url:site+'/assets/miniatures/melange-calculs-ecrits.webp'}).eq('app_key','melange-calculs-ecrits'),'local HUB origin');
+  await page.goto(site+'/hub.html?class='+classId);
+  const card=page.locator('a.app-card[data-app-key="melange-calculs-ecrits"]');
+  await card.waitFor({timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('a.app-card[data-app-key="melange-calculs-ecrits"]')?.href.includes('requireConnect=1'),null,{timeout:15000});
+  const launchUrl=new URL(await card.getAttribute('href'),site);assert.equal(launchUrl.searchParams.get('class'),classId);assert.equal(launchUrl.searchParams.get('connect'),'1');
+  await card.click();await page.waitForFunction(()=>document.getElementById('game')?.contentWindow?.__mathasGameStorageScope?.startsWith('connect.'),null,{timeout:15000});
+  let frame=page.frames().find(f=>f.parentFrame());console.log('PASS actual pupil HUB → class catalogue → authenticated native Mixed launch');
   await frame.locator('.mult-chip[data-mult="3"]').click();
   for(const n of [2,7]){
    const chip=frame.locator('.mult-chip[data-mult="'+n+'"]');
@@ -202,6 +214,10 @@ if(process.env.SDK_BROWSER_PATH){
   // Hide the fictitious class app only AFTER the game has a server ticket.
   await playMixedClassic({frame,page,total:4,afterStart:async()=>{
    await context.setOffline(true);
+   // A pupil now has two active enrolments: only the issued ticket may select the projection class.
+   const extraClass=randomUUID();
+   check(await admin.from('connect_classes').insert({id:extraClass,name:'Autre classe fictive projection'}),'second test class');
+   check(await admin.from('connect_enrollments').insert({id:randomUUID(),class_id:extraClass,student_id:browserStudent}),'second active enrolment');
    ok(await post(prof,{action:'teacher-app-matrix-save',changes:[{...entry,visible:false}]}));
   }});
   await page.waitForFunction(()=>document.getElementById('result')?.textContent?.includes('en attente (offline)'));
@@ -303,14 +319,40 @@ if(process.env.SDK_BROWSER_PATH){
   const existingMinimum=check(await admin.from('connect_multiplier_locks').select('multipliers').eq('class_id',classId).eq('scope_key','class').single(),'published multiplication preferences untouched');
   assert.deepEqual(existingMinimum.multipliers,[4,9]);
   await saveMinimums('class',[2,7]);
-  console.log('PASS actual HUB controls → mixed-only class/pupil minimums → native enforced digits after reload → inheritance restored; multiplication-simple locks unchanged');
+  // Operations use independent UI, class inheritance, pupil exception and native disabled controls.
+  async function saveOps(scope,ops){
+   await tableScope.selectOption(scope);
+   if(scope==='student')await professor.locator('#auth-student').selectOption(browserStudent);
+   for(const op of ['add','sub','mul'])await professor.locator('#auth-operations input[value="'+op+'"]').setChecked(ops.includes(op));
+   await professor.locator('#auth-operations-save').click();
+   await professor.waitForFunction(()=>document.getElementById('auth-feedback')?.textContent==='Enregistré.');
+  }
+  async function assertOps(ops){
+   frame=await openGame();
+   for(const op of ops){const button=frame.locator('.op-toggle[data-op="'+op+'"]');assert.ok(await button.isDisabled());assert.ok(await button.evaluate(e=>e.classList.contains('active')))}
+   for(const op of ['add','sub','mul'].filter(o=>!ops.includes(o)))assert.ok(await frame.locator('.op-toggle[data-op="'+op+'"]').isEnabled());
+  }
+  await saveOps('class',['add']);await assertOps(['add']);
+  await saveOps('student',['sub']);await assertOps(['sub']);
+  await professor.locator('#auth-operations-clear').click();await professor.waitForFunction(()=>document.getElementById('auth-feedback')?.textContent==='Enregistré.');
+  await assertOps(['add']);await tableScope.selectOption('class');await professor.locator('#auth-operations-clear').click();await professor.waitForFunction(()=>document.getElementById('auth-feedback')?.textContent==='Enregistré.');
+  assert.equal(check(await admin.from('connect_mixed_operation_locks').select('scope_key').eq('class_id',classId),'operations cleared').length,0);
+  console.log('PASS actual professor operations and multipliers → class/pupil minimums → native enforcement, inheritance and independent settings');
   await tableScope.selectOption('student');await professor.locator('#auth-student').selectOption(browserStudent);await professor.locator('#teacher-authorizations:visible').waitFor();await professor.locator('#auth-restart:enabled').waitFor({timeout:20000});assert.equal(await professor.locator('#auth-class').inputValue(),classId);assert.equal(await professor.locator('#auth-app').inputValue(),'melange-calculs-ecrits');assert.equal(await professor.locator('#auth-scope').inputValue(),'student');assert.equal(await professor.locator('#auth-student').inputValue(),browserStudent);await professor.locator('#auth-restart').click();const dialog=professor.locator('dialog.parcours-dialog');await dialog.waitFor();await dialog.locator('input[type=checkbox]').uncheck();await dialog.locator('input[required]').fill('Élève Chromium Mélange');await dialog.getByRole('button',{name:'Confirmer le nouveau parcours'}).click();await dialog.waitFor({state:'detached'});
   frame=await openGame();await page.waitForFunction(()=>document.getElementById('xp-total')?.textContent==='50 XP');assert.deepEqual(await frame.evaluate(()=>JSON.parse(localStorage.getItem('mixcalc_classic_v1'))),{});
   const after=check(await admin.from('connect_states').select('reset_epoch,state_data').eq('student_id',browserStudent).eq('app_key','melange-calculs-ecrits').single(),'UI reset');assert.equal(after.reset_epoch,1);assert.deepEqual(after.state_data,{});
   const playerPage=await tc.newPage();playerPage.on('pageerror',e=>errors.push('teacher player: '+e.message));
   await playerPage.goto(site+'/apps/calculs-melanges/?class='+classId+'&joueur=prof');
   await playerPage.waitForFunction(()=>document.getElementById('game')?.contentWindow?.__mathasGameStorageScope?.startsWith('connect.'),null,{timeout:15000});
-  const playerFrame=playerPage.frames().find(f=>f.parentFrame());await playMixedClassic({frame:playerFrame,page:playerPage,total:4});
+  const playerFrame=playerPage.frames().find(f=>f.parentFrame());
+  // Teacher has direct HARD access even with no previous pupil-style unlocks.
+  for(const [selected,sudden,lives] of [[['add'],10,6],[['add','sub'],20,10],[['add','sub','mul'],40,20]]){
+   for(const op of ['add','sub','mul']){
+    const b=playerFrame.locator('.op-toggle[data-op="'+op+'"]');if(await b.evaluate(e=>e.classList.contains('active'))!==selected.includes(op))await b.click();
+   }
+   await playerFrame.waitForFunction(([a,b])=>document.querySelector('.hard-sudden .mathas-mixed-xp-badge')?.textContent==='Reste '+a+' XP'&&document.querySelector('.hard-three-lives .mathas-mixed-xp-badge')?.textContent==='Reste '+b+' XP',[sudden,lives]);
+  }
+  await playMixedClassic({frame:playerFrame,page:playerPage,total:4});
   await playerPage.waitForFunction(()=>document.getElementById('result')?.textContent?.startsWith('Connect :'),null,{timeout:15000});
   const teacherRecord=check(await admin.from('connect_states').select('state_data').eq('student_id',teacherStudent).eq('app_key','melange-calculs-ecrits').single(),'real Monsieur T result');assert.equal(teacherRecord.state_data.classic[0][4],4);
   const pupilAfter=check(await admin.from('connect_states').select('state_data').eq('student_id',browserStudent).eq('app_key','melange-calculs-ecrits').single(),'pupil unchanged by teacher player');assert.deepEqual(pupilAfter.state_data,{});
@@ -324,6 +366,11 @@ if(process.env.SDK_BROWSER_PATH){
   check(await admin.from('connect_states').insert({student_id:rebound,app_key:'melange-calculs-ecrits',schema_version:1,revision:oldVersion.revision,reset_epoch:oldVersion.reset_epoch,state_data:{}}),'matching version fixture');
   check(await admin.from('connect_devices').update({student_id:rebound}).eq('auth_user_id',signed),'same JWT reassignment');
   await context.setOffline(false);await page.waitForFunction(()=>document.getElementById('result')?.textContent?.includes('en attente (conflict)'));
+  const staleProjection=await page.evaluate(async({url,classId,browserStudent})=>{
+   const token=Object.entries(localStorage).filter(([k])=>k.startsWith('sb-')&&k.endsWith('-auth-token')).map(([,v])=>JSON.parse(v)?.access_token).find(Boolean);
+   const result=await fetch(url+'/functions/v1/connect-projection-v2',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({action:'student-score-history',classId,appKey:'melange-calculs-ecrits',expectedStudentId:browserStudent})});return {status:result.status,body:await result.json()};
+  },{url,classId,browserStudent});
+  assert.equal(staleProjection.status,409);assert.equal(staleProjection.body.error,'identity_changed');
   assert.equal(await frame.evaluate(()=>document.body.inert),true,'conflicting profile cannot continue playing');
   const reboundState=check(await admin.from('connect_states').select('revision,state_data').eq('student_id',rebound).eq('app_key','melange-calculs-ecrits').single(),'rebound untouched');assert.equal(reboundState.revision,oldVersion.revision);assert.deepEqual(reboundState.state_data,{});
   frame=await openGame();assert.equal(await frame.evaluate(()=>JSON.parse(localStorage.getItem('mixcalc_classic_v1'))[1]??null),null);

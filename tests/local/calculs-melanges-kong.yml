@@ -30,6 +30,12 @@ services:
       - name: projection-v2
         strip_path: true
         paths: [/functions/v1/connect-projection-v2]
+  - name: catalog
+    url: http://mathas-mixed-catalog:9000
+    routes:
+      - name: catalog
+        strip_path: true
+        paths: [/functions/v1/connect-catalog]
 plugins:
   - name: cors
     config:

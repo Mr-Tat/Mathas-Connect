@@ -12,7 +12,7 @@ env('local.env',`API_URL=${api}\nANON_KEY=${anon}\nSERVICE_ROLE_KEY=${service}\n
 env('postgres.env',`POSTGRES_PASSWORD=${secret}\n`);
 env('auth.env',`NO_PROXY=mathas-mixed-db,localhost,127.0.0.1\nno_proxy=mathas-mixed-db,localhost,127.0.0.1\nGOTRUE_API_HOST=0.0.0.0\nGOTRUE_API_PORT=9999\nAPI_EXTERNAL_URL=${api}\nGOTRUE_SITE_URL=http://127.0.0.1:8765\nGOTRUE_DB_DRIVER=postgres\nGOTRUE_DB_DATABASE_URL=postgres://postgres:${secret}@mathas-mixed-db:5432/postgres?search_path=auth\nGOTRUE_JWT_SECRET=${secret}\nGOTRUE_JWT_AUD=authenticated\nGOTRUE_JWT_ADMIN_ROLES=service_role\nGOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED=true\nGOTRUE_DISABLE_SIGNUP=false\nGOTRUE_MAILER_AUTOCONFIRM=true\n`);
 env('rest.env',`NO_PROXY=mathas-mixed-db,localhost,127.0.0.1\nPGRST_DB_URI=postgres://postgres:${secret}@mathas-mixed-db:5432/postgres\nPGRST_DB_SCHEMAS=public\nPGRST_DB_ANON_ROLE=anon\nPGRST_JWT_SECRET=${secret}\n`);
-for(const name of ['results','api','projection-v2']){
+for(const name of ['results','api','projection-v2','catalog']){
  const dir=path.join(lab,name);mkdirSync(dir,{recursive:true});
  const original=readFileSync(path.join(root,'supabase/functions/connect-'+name+'/index.ts'),'utf8');
  if(name==='results'&&!original.includes('const MIXED_SERVER_READY=true;'))throw Error('expected_release_candidate_source');

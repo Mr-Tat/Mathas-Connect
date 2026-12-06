@@ -25,7 +25,7 @@ import {createSchoolScoreView} from '../objective-record/school-score-view.mjs?v
   const endpoint=host.endpoint.replace('/connect-results','/connect-projection-v2');
   const response=await fetch(endpoint,{method:'POST',
    headers:{apikey:host.apikey,authorization:'Bearer '+token,'content-type':'application/json'},
-   body:JSON.stringify({action:'student-score-history',classId,appKey:'melange-calculs-ecrits'})});
+   body:JSON.stringify({action:'student-score-history',classId,appKey:'melange-calculs-ecrits',expectedStudentId:host.pupilId})});
   const history=await response.json();
   return response.ok&&history?.ok===true?history:null;
  }
@@ -62,7 +62,9 @@ import {createSchoolScoreView} from '../objective-record/school-score-view.mjs?v
    host=await createAuthenticatedHost({classId,teacherPlayer,createClient});
    const post=createEdgePost({endpoint:host.endpoint,apikey:host.apikey,getToken:host.getToken});
    const loaded=await host.load();
-   consent=createProjectionConsent({classId,appKey:'melange-calculs-ecrits',studentKey:host.studentId,getToken:host.getToken});
+   const projectionPupil=host.pupilId;
+   consent=createProjectionConsent({classId,appKey:'melange-calculs-ecrits',studentKey:host.studentId,getToken:host.getToken,
+    fetchImpl:(endpoint,init)=>fetch(endpoint,{...init,body:JSON.stringify({...JSON.parse(init.body),expectedStudentId:projectionPupil})})});
    scoreView=createSchoolScoreView({appKey:'melange-calculs-ecrits',fetchHistory:fetchOfficialHistory,consent:()=>consent,notify:message=>{document.querySelector('.notice').hidden=false;output.textContent=message}});
    const candidate=buildConnectPilot({storage:localStorage,classId:host.classId,studentId:host.studentId,pupilId:host.pupilId,post,onStatus:(status,reply)=>{
      // Proposition du meilleur score du jour uniquement après ACK serveur ; NON permet de reproposer depuis le menu.

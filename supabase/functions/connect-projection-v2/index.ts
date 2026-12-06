@@ -79,6 +79,9 @@ Deno.serve(async(req:Request)=>{
     if(!await ownClasses(user.id,[b.classId]))studentId=null;
    }
    if(!studentId)return deny('player_not_approved',403);
+   // A loaded Mixed iframe must not read or share a newly reassigned pupil's score.
+   // Older clients remain compatible; new Mixed clients bind both projection calls.
+   if(b.appKey==='melange-calculs-ecrits'&&b.expectedStudentId!==undefined&&(!uuid(b.expectedStudentId)||studentId!==b.expectedStudentId))return deny('identity_changed',409);
    const active=await records(db.from('connect_students').select('id')
       .eq('id',studentId).is('archived_at',null).limit(1));
    if(!active.length)return deny('player_not_active',403);
