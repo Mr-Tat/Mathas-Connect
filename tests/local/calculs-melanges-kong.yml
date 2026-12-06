@@ -24,6 +24,12 @@ services:
       - name: api
         strip_path: true
         paths: [/functions/v1/connect-api]
+  - name: projection-v2
+    url: http://mathas-mixed-projection-v2:9000
+    routes:
+      - name: projection-v2
+        strip_path: true
+        paths: [/functions/v1/connect-projection-v2]
 plugins:
   - name: cors
     config:

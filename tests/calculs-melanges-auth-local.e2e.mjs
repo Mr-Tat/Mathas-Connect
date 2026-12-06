@@ -146,6 +146,10 @@ if(process.env.SDK_BROWSER_PATH){
    const original=lines.join('\n').replace(/export const CONNECT_URL='[^']+';/,'export const CONNECT_URL='+JSON.stringify(url)+';').replace(/export const CONNECT_PUBLISHABLE_KEY='[^']+';/,'export const CONNECT_PUBLISHABLE_KEY='+JSON.stringify(anon)+';');
    await route.fulfill({response,contentType:'text/javascript',body:original});
   });
+  await context.route('**/projection-consent.mjs',async route=>{
+   const response=await route.fetch(),source=await response.text();
+   await route.fulfill({response,contentType:'text/javascript',body:source.replace(/const URL='[^']+';/,'const URL='+JSON.stringify(url)+';').replace(/const KEY='[^']+';/,'const KEY='+JSON.stringify(anon)+';')});
+  });
   await context.route('**/apps/calculs-melanges/edge-transport.mjs',async route=>{
    const response=await route.fetch(),lines=(await response.text()).split('\n');const i=lines.findIndex(x=>x.includes("throw Error('invalid_transport')"));assert.ok(i>=0);
    lines[i]=' if(endpoint!=='+JSON.stringify(url+'/functions/v1/connect-results')+"||typeof getToken!=='function')throw Error('invalid_transport');";
@@ -214,6 +218,16 @@ if(process.env.SDK_BROWSER_PATH){
   assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)||'[]').length,queueKey),0);
   const saved=check(await admin.from('connect_states').select('revision,state_data').eq('student_id',browserStudent).eq('app_key','melange-calculs-ecrits').single(),'browser SQL');
   assert.equal(saved.revision,1);assert.equal(saved.state_data.rewards.mastery[4][0],true);
+  // Real capture from a native result, real projection Edge/SQL and explicit refusal.
+  const offer=page.locator('.mathas-projection-offer:visible');await offer.waitFor({timeout:15000});
+  const captured=check(await admin.from('connect_projection_score_events').select('event_id,class_id,game_points').eq('student_id',browserStudent).single(),'native captured projection');
+  assert.equal(captured.event_id,queued[0].eventId);assert.equal(captured.class_id,classId);assert.ok(captured.game_points>0);
+  const historical=randomUUID(),older=new Date(Date.now()-86400000*2).toISOString();
+  check(await admin.from('connect_mixed_receipts').insert({student_id:browserStudent,event_id:historical,reset_epoch:0}),'synthetic historic receipt');
+  check(await admin.from('connect_projection_score_events').insert({student_id:browserStudent,class_id:classId,app_key:'melange-calculs-ecrits',event_id:historical,game_mode:'classic',game_score:4,game_total:4,game_points:captured.game_points+100,played_at:older,captured_at:older}),'synthetic historic score');
+  check(await admin.from('connect_projection_score_consents').insert({student_id:browserStudent,class_id:classId,app_key:'melange-calculs-ecrits',event_id:historical}),'synthetic historic consent');
+  await offer.getByRole('button',{name:'NON',exact:true}).click();
+  assert.equal(check(await admin.from('connect_projection_score_consents').select('event_id').eq('student_id',browserStudent),'refusal').filter(x=>x.event_id===captured.event_id).length,0);
   // A direct URL may load the pupil's existing results/queue, but cannot
   // start a new official game while the class visibility is off.
   frame=await openGame();
@@ -227,6 +241,15 @@ if(process.env.SDK_BROWSER_PATH){
   const refreshed=await page.evaluate(async({url,anon,SDK_URL})=>{const {createClient}=await import(SDK_URL);const sb=createClient(url,anon,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});const r=await sb.auth.refreshSession();if(r.error)throw r.error;return r.data.user.id},{url,anon,SDK_URL});
   assert.equal(refreshed,signed);
   frame=await openGame();assert.equal(await frame.evaluate(()=>JSON.parse(localStorage.getItem('mixcalc_classic_v1'))[1].score),4);
+  const top=frame.locator('#mathasPointsQuick .mathas-points-quick-item--best');
+  await top.locator('.mathas-school-share-hint').filter({hasText:'Envoyer au tableau'}).waitFor({timeout:15000});
+  await top.click();await offer.waitFor();await offer.getByRole('button',{name:'OUI !',exact:true}).click();
+  await top.locator('.mathas-school-share-hint').filter({hasText:/Score envoyé|Meilleur score déjà envoyé/i}).waitFor({timeout:15000});
+  assert.equal(check(await admin.from('connect_projection_score_consents').select('event_id').eq('student_id',browserStudent).eq('event_id',captured.event_id).single(),'explicit YES').event_id,captured.event_id);
+  frame=await openGame();await frame.locator('.mathas-school-share-hint').filter({hasText:/Meilleur score déjà envoyé/i}).waitFor({timeout:15000});
+  const summary=check(await admin.rpc('connect_projection_mixed_verified_summary_v1',{p_student:browserStudent,p_class:classId,p_app:'melange-calculs-ecrits'}),'verified daily summary');
+  assert.equal(summary.boardBest,captured.game_points+100);assert.equal(summary.boardTodayBest,captured.game_points);
+  console.log('PASS real native result → NO/no consent → reload → YES/real Edge + SQL ACK below historical best → sent after reload');
   // Actual professor password login and actual compiled UI; only endpoints
   // are redirected to this isolated laboratory.
   const tc=await browser.newContext();await setup(tc);await configureGame(tc);await tc.route(u=>u.pathname==='/app.js',async route=>{
