@@ -327,12 +327,14 @@ if(process.env.SDK_BROWSER_PATH){
   await assert.rejects(frame.locator('.countBtn[data-count="4"]').click({timeout:800}),/Timeout/);
   assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),newQueueKey),copies,'all 100 exact proofs remain before ACK');
   const ids=copies.map(e=>e.eventId);
-  assert.equal(check(await admin.from('connect_mixed_receipts').select('event_id').eq('student_id',rebound).in('event_id',ids),'no premature receipts').length,0);
+  // Rebound is a fresh disposable pupil: all its receipts must belong to this
+  // stress run. Avoid a 100-UUID IN URL exceeding the local gateway request limit.
+  assert.equal(check(await admin.from('connect_mixed_receipts').select('event_id').eq('student_id',rebound),'no premature receipts').length,0);
   await context.unroute(url+'/functions/v1/connect-results',blockRecords);
   await page.locator('#retry').click();
   await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)||'[]').length===0,newQueueKey,{timeout:120000});
   await page.waitForFunction(()=>document.getElementById('game')?.inert===false && document.getElementById('game')?.contentDocument?.body?.inert===false);
-  const receipts=check(await admin.from('connect_mixed_receipts').select('event_id').eq('student_id',rebound).in('event_id',ids),'100 durable PostgreSQL receipts');
+  const receipts=check(await admin.from('connect_mixed_receipts').select('event_id').eq('student_id',rebound),'100 durable PostgreSQL receipts');
   assert.deepEqual(receipts.map(x=>x.event_id).sort(),[...ids].sort());
   const drained=check(await admin.from('connect_states').select('revision,reset_epoch').eq('student_id',rebound).eq('app_key','melange-calculs-ecrits').single(),'drained state');
   assert.equal(drained.revision,oldVersion.revision+100);assert.equal(drained.reset_epoch,oldVersion.reset_epoch);
