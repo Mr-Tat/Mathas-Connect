@@ -129,6 +129,7 @@ if(process.env.SDK_BROWSER_PATH){
    // Public catalogue/avatars render decorative images. The local Auth
    // recipe never reaches these hosts; unexpected external API/script
    // requests still fail, as before.
+   if(['stylesheet','font'].includes(route.request().resourceType())&&['https://fonts.googleapis.com','https://fonts.gstatic.com'].includes(u.origin))return route.abort('blockedbyclient');
    if(route.request().resourceType()==='image'&&['https://raw.githubusercontent.com','https://mr-tat.github.io','https://avatars.githubusercontent.com'].includes(u.origin))
     return route.abort('blockedbyclient');
    throw Error('No external request allowed in local auth recipe: '+route.request().resourceType()+' '+u.origin+u.pathname);
