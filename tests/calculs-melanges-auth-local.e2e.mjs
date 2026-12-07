@@ -50,6 +50,13 @@ const slug='class-'+classId.replace(/-/g,'');
  assert.equal((await post(student,{action:'teacher-app-matrix-save',changes:[entry]})).status,403);
  assert.equal((await post(prof,{action:'teacher-app-matrix-save',changes:[{...entry,slug:'observation'}]})).status,400);
  ok(await post(prof,{action:'teacher-app-matrix-save',changes:[entry]}));
+ // Directly verify real PostgREST FK relation and catalogue Edge before the browser.
+ const catalogueRows=check(await admin.from('connect_hub_preset_entries').select('app_key,connect_apps!inner(enabled)').eq('preset_slug',slug).eq('visible',true),'local PostgREST catalogue relationship');
+ assert.ok(catalogueRows.some(row=>row.app_key===entry.appKey&&row.connect_apps?.enabled===true));
+ const catalogueReply=await fetch(url+'/functions/v1/connect-catalog?class='+classId);
+ assert.equal(catalogueReply.status,200,'real catalogue Edge HTTP');const catalogue=await catalogueReply.json();
+ assert.ok(catalogue.ok&&catalogue.apps.some(row=>row.app_key===entry.appKey));
+ console.log('PASS actual catalogue Edge + PostgreSQL relationship');
  // Directly verify isolated teacher operation permissions and pupil inheritance.
  const multiplicationLocksBefore=check(await admin.from('connect_multiplier_locks').select('multipliers').eq('class_id',classId).eq('scope_key','class'),'multiplication locks baseline');
  const initialOps=ok(await post(prof,{action:'teacher-operations-get'}));
@@ -83,6 +90,10 @@ const slug='class-'+classId.replace(/-/g,'');
  assert.ok((await pupil.from('connect_school_start_tickets').select('event_id')).error,'no direct pupil ticket access');
  event.eventId=issued.eventId;
 const result=ok(await post(student,event));assert.equal(result.xp.delta,28);assert.equal(result.xp.total,50);
+const projected=check(await admin.from('connect_projection_score_events').select('event_id,class_id').eq('student_id',studentId).single(),'first certified captured event');assert.equal(projected.event_id,event.eventId);assert.equal(projected.class_id,classId);
+const firstHistory=ok(await post(student,{action:'student-score-history'},'connect-projection-v2'));
+assert.equal(firstHistory.todayBest.eventId,event.eventId);assert.equal(firstHistory.boardTodayBest,0);
+console.log('PASS actual projection Edge + SQL summary before native browser');
 const duplicate=ok(await post(student,event));assert.equal(duplicate.duplicate,true);assert.equal(duplicate.xp.delta,0);
 const loaded=ok(await post(student,{action:'student-load'}));assert.equal(loaded.state.classic[0][4],4);assert.equal(loaded.state.eligible.classic[0][4],4);
 const legacyAck=ok(await post(student,{...event,action:'game-record'}));assert.equal(legacyAck.duplicate,true);assert.equal(legacyAck.xp.delta,0);

@@ -67,11 +67,12 @@ docker_local exec -i "$RUN_NAME-db" psql -U postgres -v ON_ERROR_STOP=1 < "$ROOT
 # Load the exact subsequent full-mastery fix (#410), disposable database only.
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -v ON_ERROR_STOP=1 < "$ROOT/supabase/migrations/20261205140500_mixed_gold_full_operations_proof.sql" >/dev/null
 docker_local run -d --name "$RUN_NAME-auth" --network "$RUN_NAME" --network-alias mathas-mixed-auth --env-file "$LAB/auth.env" supabase/gotrue:v2.186.0 >/dev/null
-docker_local run -d --name "$RUN_NAME-rest" --network "$RUN_NAME" --network-alias mathas-mixed-rest --env-file "$LAB/rest.env" postgrest/postgrest:v14.3 >/dev/null
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -v ON_ERROR_STOP=1 < "$ROOT/tests/postgres/calculs-melanges-projection-fixture.sql" >/dev/null
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -v ON_ERROR_STOP=1 < "$ROOT/supabase/migrations/20261206190000_mixed_daily_projection.sql" >/dev/null
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -v ON_ERROR_STOP=1 -c "CREATE TRIGGER connect_projection_capture_scores_v1 AFTER INSERT OR UPDATE OF state_data ON public.connect_states FOR EACH ROW EXECUTE FUNCTION public.connect_projection_capture_scores_v1();" >/dev/null
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -v ON_ERROR_STOP=1 -c "ALTER TABLE public.connect_hub_preset_entries ADD CONSTRAINT lab_catalog_app_fk FOREIGN KEY(app_key) REFERENCES public.connect_apps(app_key) NOT VALID;" >/dev/null
+# PostgREST must see the final RPCs and FK relationships in its initial schema cache.
+docker_local run -d --name "$RUN_NAME-rest" --network "$RUN_NAME" --network-alias mathas-mixed-rest --env-file "$LAB/rest.env" postgrest/postgrest:v14.3 >/dev/null
 for name in results api projection-v2 catalog; do docker_local run -d --name "$RUN_NAME-$name" --network "$RUN_NAME" --network-alias "mathas-mixed-$name" --env-file "$LAB/$name/edge.env" -e NO_PROXY=mathas-mixed-kong,localhost,127.0.0.1 -e no_proxy=mathas-mixed-kong,localhost,127.0.0.1 --mount "type=bind,src=$LAB/$name,dst=/lab,readonly" supabase/edge-runtime:v1.70.0 start --main-service /lab >/dev/null; done
 docker_local run -d --name "$RUN_NAME-kong" --network "$RUN_NAME" --network-alias mathas-mixed-kong -e KONG_DATABASE=off -e KONG_DECLARATIVE_CONFIG=/lab/kong.yml -e KONG_PROXY_LISTEN=0.0.0.0:8000 -e KONG_ADMIN_LISTEN=off --mount "type=bind,src=$LAB/kong.yml,dst=/lab/kong.yml,readonly" kong:2.8.1 >/dev/null
 LOCAL_IP=$(docker_local inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$RUN_NAME-kong")
@@ -91,5 +92,6 @@ if ! node "$ROOT/tests/calculs-melanges-auth-local.e2e.mjs"; then
   # exclusively our error-code diagnostic, not the full Edge request logs.
   docker_local logs "$RUN_NAME-results" 2>&1 | grep 'LOCAL_READ_QUERY_FAILURE' | tail -n 12 >&2 || true
   docker_local logs "$RUN_NAME-projection-v2" 2>&1 | grep -E 'LOCAL_PROJECTION_FAILURE|error:|failed to|Error:.*module|Module not found' | tail -n 20 >&2 || true
+  docker_local logs "$RUN_NAME-catalog" 2>&1 | grep 'LOCAL_CATALOG_FAILURE' | tail -n 12 >&2 || true
   exit 1
 fi

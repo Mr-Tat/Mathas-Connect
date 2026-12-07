@@ -22,6 +22,7 @@ for(const name of ['results','api','projection-v2','catalog']){
   .replace("if(error)throw Error('db_error');return data",
    "if(error){console.error('LOCAL_READ_QUERY_FAILURE',error.code,error.message);throw Error('db_error')}return data");
  if(name==='projection-v2')compiled=compiled.replace("if(error)throw Error('database_read');","if(error){console.error('LOCAL_PROJECTION_FAILURE',error.code);throw Error('database_read');}").replace("if(error||data?.ok!==true)throw Error('score_summary_unavailable');","if(error||data?.ok!==true){console.error('LOCAL_PROJECTION_FAILURE','summary',error?.code,error?.message);throw Error('score_summary_unavailable');}").replace("if(error)throw Error('score_share_unavailable');","if(error){console.error('LOCAL_PROJECTION_FAILURE','share',error.code,error.message);throw Error('score_share_unavailable');}").replace(" }catch{\n  // Never log request payload", " }catch(e){\n  console.error('LOCAL_PROJECTION_FAILURE','caught',e instanceof Error?e.message:'unknown');\n  // Never log request payload");
+ if(name==='catalog')compiled=compiled.replace("if(classError)return new Response", "if(classError)console.error('LOCAL_CATALOG_FAILURE','class',classError.code,classError.message);\n  if(classError)return new Response").replace("if(error)return new Response","if(error)console.error('LOCAL_CATALOG_FAILURE','join',error.code,error.message);\n if(error)return new Response");
  writeFileSync(path.join(dir,'index.ts'),compiled);
  // Preserve relative modules of the real Edge entrypoint in the isolated lab.
  if(name==='api'){
