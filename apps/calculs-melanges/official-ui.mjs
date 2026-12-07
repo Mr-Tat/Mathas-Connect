@@ -1,6 +1,5 @@
 // UI scolaire de Mélange : contrôles officiels ajoutés SANS remplacer le moteur.
 import {milestones,MAX_XP,RULES,HALF_RULES,QUARTER_RULES} from './xp-model.mjs';
-import {renderCertifiedHistoricalPodium} from '../objective-record/school-score-view.mjs?v=20261106-history-top3-v1';
 import {createConnectedAvatar} from '../objective-record/profile-avatar-badge.mjs?v=20261107-v1';
 const COUNT=[2,3,4,5,6,7,8,9];
 const scoreNumber=(v)=>Number.isSafeInteger(v)&&v>=0?v:0;
@@ -20,7 +19,7 @@ export function mixedRemainingXp(state,mode,level,total=0,operationCount=3){
  const levels=isHard?[[3,rules.hard3],[7,rules.hard7]]:[[5,rules.sudden5],[10,rules.sudden10]];
  return levels.reduce((s,[n,max])=>s+Math.max(0,(three?Math.round(max/2):max)-scoreAt(points,key+':'+level+':'+n)),0);
 }
-export function installMixedOfficialUi(doc,{connected=false,profile=null,returnHref='../../hub.html',className='',state=null,xp=null,onShare=null}={}){
+export function installMixedOfficialUi(doc,{connected=false,profile=null,returnHref='../../hub.html',className='',state=null,xp=null,scoreView=null}={}){
  if(!doc?.body||!doc.getElementById('menuScreen'))return null;
  const style=doc.createElement('style');style.id='mixed-connect-school-ui';style.textContent=`
  #mathasMixedConnected{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:8px;
@@ -50,11 +49,6 @@ export function installMixedOfficialUi(doc,{connected=false,profile=null,returnH
   padding:7px 12px;border-radius:9px;border:1px solid #5d90ad;background:#254259;color:#e3f5ff;
   font:800 12px system-ui;text-decoration:none;white-space:nowrap}
  #mathasMixedReturn:hover{filter:brightness(1.16)}
- #mathasMixedShare{display:inline-flex;align-items:center;margin:7px 0 0;padding:4px 9px;
-  border-radius:7px;border:1px solid rgba(140,194,217,.35);background:rgba(87,149,181,.10);
-  color:inherit;font:750 11px system-ui;white-space:nowrap;cursor:pointer;transition:filter .16s}
- #mathasMixedShare:hover{filter:brightness(1.22)}
- #mathasMixedShare[hidden]{display:none!important}
  .mathas-mixed-xp-badge{position:absolute!important;right:5px!important;bottom:4px!important;
   font:750 10px system-ui!important;color:#f9e5ac!important;pointer-events:none!important;
   background:rgba(0,0,0,.12)!important;padding:2px 4px!important;border-radius:5px!important;white-space:nowrap!important}
@@ -104,7 +98,7 @@ export function installMixedOfficialUi(doc,{connected=false,profile=null,returnH
   level:Number(doc.getElementById('levelSelect')?.value)||1,
   ops:Math.max(1,doc.querySelectorAll('#opsSelector [data-op].active').length)
  });
- let currentState=state??{},currentXp=xp??null,lastShareId=null,lastSharePoints=null,currentHistory=null;
+ let currentState=state??{},currentXp=xp??null;
  const onEsc=e=>{if(e.key==='Escape'&&!xpPanel.hidden)xpClose.click()};doc.addEventListener('keydown',onEsc);
  function renderXpDetails(){
   if(xpPanel.hidden)return;
@@ -130,12 +124,6 @@ export function installMixedOfficialUi(doc,{connected=false,profile=null,returnH
   xpContent.append(table);
  }
  xpLabel.onclick=()=>{if(!connected)return;xpPanel.hidden=!xpPanel.hidden;xpLabel.setAttribute('aria-expanded',String(!xpPanel.hidden));renderXpDetails()};
- const share=doc.createElement('button');share.type='button';share.id='mathasMixedShare';
- share.textContent='Proposer ce score ›';share.title='Proposer le score certifié du jour au tableau de projection';
- share.hidden=true;
- const top=doc.querySelector('#mathasPointsQuick .mathas-points-quick-item--best');
- top?.append(share);
- share.onclick=()=>{if(share.hidden||!lastShareId)return;onShare?.(lastShareId)};
  const badge=(button,value)=>{
   if(!button)return;
   let span=button.querySelector(':scope>.mathas-mixed-xp-badge');
@@ -145,10 +133,6 @@ export function installMixedOfficialUi(doc,{connected=false,profile=null,returnH
   span.hidden=value===null;
  };
  const refresh=()=>{
-  const displayed=Number((doc.querySelector('#mathasPointsQuick [data-points="daily"]')?.textContent||'').replace(/[^\d]/g,''));
-  const recent=Array.isArray(currentState?.recent)?currentState.recent.find(e=>e.eventId===lastShareId):null;
-  const available=Number.isFinite(lastSharePoints)?lastSharePoints:Number(recent?.points);
-  share.hidden=!(connected&&onShare&&lastShareId&&Number.isSafeInteger(available)&&available>0&&available===displayed);
   const totalXp=Number(currentXp?.total);
   const accountLevel=Number.isFinite(totalXp)&&totalXp>=0
    ?(totalXp<300?Math.floor(totalXp/50)+1:Math.floor((totalXp-300)/100)+7):null;
@@ -156,7 +140,7 @@ export function installMixedOfficialUi(doc,{connected=false,profile=null,returnH
   xpLabel.disabled=!connected;
   xpMain.textContent=connected?'✨ '+scoreNumber(currentXp?.appXp)+' / '+MAX_XP+' XP récupérés':'XP : mode libre';
   renderXpDetails();
-  renderCertifiedHistoricalPodium(doc,currentHistory);
+  scoreView?.mount(doc);
   if(!connected)return;
   const {level,ops}=source();
   for(const button of doc.querySelectorAll('#menuScreen .countBtn[data-count]'))
@@ -165,8 +149,8 @@ export function installMixedOfficialUi(doc,{connected=false,profile=null,returnH
   badge(doc.getElementById('mixedThreeLives'),mixedRemainingXp(currentState,'three-lives',level,0,ops));
   for(const card of doc.querySelectorAll('#hardMenu .hard-card')){
    const n=Number(card.querySelector('h3')?.textContent.match(/[123]/)?.[0]||0);
-   badge(card.querySelector('.hard-sudden'),mixedRemainingXp(currentState,'hard-sudden',n));
-   badge(card.querySelector('.hard-three-lives'),mixedRemainingXp(currentState,'hard-three-lives',n));
+   badge(card.querySelector('.hard-sudden'),mixedRemainingXp(currentState,'hard-sudden',n,0,ops));
+   badge(card.querySelector('.hard-three-lives'),mixedRemainingXp(currentState,'hard-three-lives',n,0,ops));
   }
  };
  let scheduled=false;
@@ -175,9 +159,7 @@ export function installMixedOfficialUi(doc,{connected=false,profile=null,returnH
  observer.observe(doc.getElementById('hardMenu'),{childList:true,subtree:true});
  refresh();
  return Object.freeze({
-  update({state,xp,eventId,verifiedPoints,history}={}){if(state)currentState=state;if(xp)currentXp=xp;if(history?.ok===true&&Array.isArray(history.bestThree))currentHistory=history;
-   if(eventId){lastShareId=eventId;lastSharePoints=Number.isSafeInteger(Number(verifiedPoints))?Number(verifiedPoints):null}
-   refresh()},
-  destroy(){observer.disconnect();doc.removeEventListener('keydown',onEsc);xpPanel.remove();style.remove();back.remove();connectedLabel.remove();xpLabel.remove();share.remove()}
+  update({state,xp}={}){if(state)currentState=state;if(xp)currentXp=xp;refresh()},
+  destroy(){observer.disconnect();doc.removeEventListener('keydown',onEsc);xpPanel.remove();style.remove();back.remove();connectedLabel.remove();xpLabel.remove()}
  });
 }

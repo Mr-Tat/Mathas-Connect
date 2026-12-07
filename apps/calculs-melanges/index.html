@@ -7,7 +7,8 @@ import {buildConnectPilot,CONNECT_WRITE_READY as writeReady} from './connect-pil
 import {createEdgePost} from './edge-transport.mjs';
 import {createAuthenticatedHost} from './connect-host.mjs?v=20261127-teacher-access-v1';
 import {hydrateNativeRecords} from './connect-hydration.mjs';
-import {installMixedOfficialUi} from './official-ui.mjs?v=20261107-profile-avatar-v1';
+import {installMixedOfficialUi} from './official-ui.mjs?v=20261206-school-final-v1';
+import {createSchoolScoreView} from '../objective-record/school-score-view.mjs?v=20261206-mixed-daily-v1';
 (async()=>{const frame=document.getElementById('game'),output=document.getElementById('result'),recorded=[];
  // Class launches require the native approved session and an enabled backend.
  const launch=new URLSearchParams(location.search);
@@ -16,25 +17,17 @@ import {installMixedOfficialUi} from './official-ui.mjs?v=20261107-profile-avata
  const modeNote=document.getElementById('mode-note');
  if(simulate){document.querySelector('.notice').hidden=false;modeNote.textContent='Laboratoire · simulation seulement — aucun envoi Supabase';}
  let connected=null,host=null,consent=null,multiplierLock=null,multiplierLockVersion=null,operationLock=null,operationLockVersion=null,tableAidAllowed=true,blockedSession=false;
- let officialUi=null,activeState=null,xpSnapshot=null,approvedToday=null,verifiedHistory=null;
+ let officialUi=null,activeState=null,xpSnapshot=null,scoreView=null;
  let xpAnimationQueue=Promise.resolve();
- async function refreshOfficialHistory(){
-  if(!host)return;
-  try{
-   const token=await host.getToken();
-   const endpoint=host.endpoint.replace('/connect-results','/connect-projection-v2');
-   const response=await fetch(endpoint,{method:'POST',
-    headers:{apikey:host.apikey,authorization:'Bearer '+token,'content-type':'application/json'},
-    body:JSON.stringify({action:'student-score-history',classId,appKey:'melange-calculs-ecrits'})});
-   const history=await response.json();
-   if(!response.ok||history?.ok!==true||!Array.isArray(history.bestThree))return;
-   verifiedHistory=history;
-   if(history.todayBest?.eventId){
-    approvedToday={eventId:history.todayBest.eventId,points:Number(history.todayBest.points)};
-   }
-   officialUi?.update({history:verifiedHistory,...(approvedToday
-    ?{eventId:approvedToday.eventId,verifiedPoints:approvedToday.points}:{})});
-  }catch{/* L'historique officiel reste facultatif et n'empêche jamais de jouer. */}
+ async function fetchOfficialHistory(){
+  if(!host)return null;
+  const token=await host.getToken();
+  const endpoint=host.endpoint.replace('/connect-results','/connect-projection-v2');
+  const response=await fetch(endpoint,{method:'POST',
+   headers:{apikey:host.apikey,authorization:'Bearer '+token,'content-type':'application/json'},
+   body:JSON.stringify({action:'student-score-history',classId,appKey:'melange-calculs-ecrits',expectedStudentId:host.pupilId})});
+  const history=await response.json();
+  return response.ok&&history?.ok===true?history:null;
  }
  function guardQueue(){const legacy=connected?.legacyCount()??0;const warning=document.getElementById('legacy-warning');warning.hidden=!legacy;warning.textContent=legacy?legacy+' ancien(s) résultat(s) sans ticket conservé(s) sur cet appareil, sans XP validé. Préviens ton professeur.':'';const full=(connected?.pending()??0)>=100;const body=frame.contentDocument?.body;if(body)body.inert=full||blockedSession;frame.inert=full||blockedSession;document.getElementById('retry').hidden=!connected;if(full){document.querySelector('.notice').hidden=false;output.textContent='File offline pleine : 100 résultats conservés. Reconnectez-vous avant une nouvelle partie.';}}
  frame.addEventListener('load',()=>{
@@ -47,8 +40,8 @@ import {installMixedOfficialUi} from './official-ui.mjs?v=20261107-profile-avata
    :new URL('../../hub.html'+(classId?'?class='+encodeURIComponent(classId):''),location.href).href;
   officialUi=installMixedOfficialUi(doc,{connected:!!connected,profile:host?.profile??null,returnHref:returnTo,
     className:classId==='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9'?'TEST':'Math’as Connect',
-    state:activeState,xp:xpSnapshot,onShare:eventId=>consent?.offer(eventId)});
-  if(verifiedHistory||approvedToday)officialUi?.update({...(verifiedHistory?{history:verifiedHistory}:{}),...(approvedToday?{eventId:approvedToday.eventId,verifiedPoints:approvedToday.points}:{})});
+    state:activeState,xp:xpSnapshot,scoreView});
+  scoreView?.updateState(activeState);scoreView?.mount(doc);
   // Le HUD est désormais dans le véritable jeu, pas dans une bande supérieure.
   if(connected&&officialUi&&!blockedSession&&connected.pending()<100)document.querySelector('.notice').hidden=true;
 });
@@ -67,11 +60,14 @@ import {installMixedOfficialUi} from './official-ui.mjs?v=20261107-profile-avata
   try{
    const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.95.0');
    host=await createAuthenticatedHost({classId,teacherPlayer,createClient});
-   consent=createProjectionConsent({classId,appKey:'melange-calculs-ecrits',studentKey:host.studentId,getToken:host.getToken});
    const post=createEdgePost({endpoint:host.endpoint,apikey:host.apikey,getToken:host.getToken});
    const loaded=await host.load();
+   const projectionPupil=host.pupilId;
+   consent=createProjectionConsent({classId,appKey:'melange-calculs-ecrits',studentKey:host.studentId,getToken:host.getToken,
+    fetchImpl:(endpoint,init)=>fetch(endpoint,{...init,body:JSON.stringify({...JSON.parse(init.body),expectedStudentId:projectionPupil})})});
+   scoreView=createSchoolScoreView({appKey:'melange-calculs-ecrits',fetchHistory:fetchOfficialHistory,consent:()=>consent,notify:message=>{document.querySelector('.notice').hidden=false;output.textContent=message}});
    const candidate=buildConnectPilot({storage:localStorage,classId:host.classId,studentId:host.studentId,pupilId:host.pupilId,post,onStatus:(status,reply)=>{
-     // Le partage se demande depuis le Top du jour uniquement après ACK serveur.
+     // Proposition du meilleur score du jour uniquement après ACK serveur ; NON permet de reproposer depuis le menu.
      if(['conflict','unauthorized','rejected'].includes(status))blockedSession=true;
      if(['conflict','unauthorized','rejected','offline'].includes(status))document.querySelector('.notice').hidden=false;
      if(status==='saved'){blockedSession=false;if((connected?.pending()??0)<100)document.querySelector('.notice').hidden=true;}
@@ -79,12 +75,14 @@ import {installMixedOfficialUi} from './official-ui.mjs?v=20261107-profile-avata
      if(status==='saved'&&reply?.xp){
        output.textContent='Connect : '+reply.xp.appXp+' XP';
        activeState=reply.state??activeState;xpSnapshot=reply.xp;
-       const event=Array.isArray(activeState?.recent)?activeState.recent.find(e=>e.eventId===reply.eventId):null;
-       approvedToday=event?{eventId:reply.eventId,points:Number(event.points)}:approvedToday;
-       officialUi?.update({state:activeState,xp:xpSnapshot,eventId:reply.eventId,
-        verifiedPoints:event?Number(event.points):undefined});
+       officialUi?.update({state:activeState,xp:xpSnapshot});
+       scoreView?.updateState(activeState);
        confirmXp(reply.xp);
-       void refreshOfficialHistory();
+       // One refresh after a backlog, rather than one history request per proof.
+       if(connected?.pending()===0){
+        if(!reply.duplicate)void scoreView?.recorded(reply.eventId);
+        else void scoreView?.load(true);
+       }
        if(connected){const v=connected.version();frame.setAttribute('data-revision',v.revision);frame.setAttribute('data-reset-epoch',v.resetEpoch);}
      }else if(status==='quarantined')output.textContent='Ancien parcours : '+reply.count+' résultat(s) hors ligne conservé(s) à part après la remise à zéro.';
      else if(status==='unauthorized')output.textContent='Connect : session expirée, révoquée ou changée. Résultat conservé pour ce profil ; reconnectez-vous.';
@@ -136,12 +134,13 @@ import {installMixedOfficialUi} from './official-ui.mjs?v=20261107-profile-avata
    try{xpSnapshot=await host.readXp();showXpMeter(xpSnapshot)}catch{output.textContent='Connect : lecture XP momentanément indisponible'}
    // Les trois meilleurs scores historiques et le Top du jour proviennent
    // exclusivement des événements certifiés par Supabase, jamais du cache local.
-   void refreshOfficialHistory();
+   scoreView?.updateState(activeState);void scoreView?.load();
    void connected.retry();
    modeNote.textContent='Mode connecté — résultats et XP sauvegardés côté serveur';
   }catch(error){
    // Fail closed: a missing/revoked session, wrong class or unavailable
    // backend must NOT silently launch an unsaved game as if connected.
+   scoreView?.destroy();scoreView=null;consent?.destroy();consent=null;
    connected=null;host=null;
    document.querySelector('.notice').hidden=false;modeNote.textContent='Connexion indisponible — aucun résultat enregistré';
    output.textContent='Connexion Connect impossible ou non autorisée. Jeu non lancé : vérifiez votre session et votre classe.';

@@ -19,8 +19,13 @@ test('Mélange connecté : 40 XP Mort subite, 20 XP trois vies, même proportion
   assert.equal(mixedRemainingXp(empty(),'sudden',1,0,ops),normal);
   assert.equal(mixedRemainingXp(empty(),'three-lives',1,0,ops),lives);
  }
- assert.equal(mixedRemainingXp(empty(),'hard-sudden',2),40);
- assert.equal(mixedRemainingXp(empty(),'hard-three-lives',2),20);
+ for(const [ops,normal,lives] of [[3,40,20],[2,20,10],[1,10,6]]){
+  assert.equal(mixedRemainingXp(empty(),'hard-sudden',2,0,ops),normal);
+  assert.equal(mixedRemainingXp(empty(),'hard-three-lives',2,0,ops),lives);
+ }
+ const ui=read('apps/calculs-melanges/official-ui.mjs');
+ assert.match(ui,/mixedRemainingXp\(currentState,'hard-sudden',n,0,ops\)/);
+ assert.match(ui,/mixedRemainingXp\(currentState,'hard-three-lives',n,0,ops\)/);
 });
 test('Trois erreurs sont requises, le dernier calcul doit être incorrect',()=>{
  const v=normalizeCompletion(proof('three-lives'));
@@ -71,11 +76,13 @@ test('Projection Mélange : bouton Top du jour lié aux ACK certifiés et RPC at
  const host=read('apps/calculs-melanges/index.html');
  const ui=read('apps/calculs-melanges/official-ui.mjs');
  const edge=read('supabase/functions/connect-projection-v2/index.ts');
- const sql=read('supabase/migrations/20261106083500_mixed_certified_projection_shared_score_v1.sql');
- assert.match(host,/onShare:eventId=>consent\?\.offer\(eventId\)/);
+ const sql=read('supabase/migrations/20261206190000_mixed_daily_projection.sql');
+ assert.match(host,/scoreView\?\.recorded\(reply\.eventId\)/);
  assert.doesNotMatch(host,/if\(status==='pending'&&reply\?\.eventId\)consent\?\.offer/);
- assert.match(ui,/share\.textContent='Proposer ce score ›'/);
- assert.match(ui,/lastShareId/);
+ assert.match(ui,/scoreView\?\.mount\(doc\)/);
+ assert.match(sql,/boardTodayBest/);
+ assert.match(sql,/v_points<=v_today/);
+ assert.match(sql,/connect_school_start_tickets/);
  assert.match(sql,/connect_mixed_receipts/);
  assert.match(sql,/FOR UPDATE/);
  assert.match(edge,/connect_projection_mixed_share_improved_v1/);
@@ -115,10 +122,10 @@ test('Mélange TEST : la bande ancienne reste cachée et le niveau/XP s’affich
 test('Mélange Connect : historique Top 3, compteur stable et détails XP alimentés par serveur',()=>{
  const host=read('apps/calculs-melanges/index.html');
  const ui=read('apps/calculs-melanges/official-ui.mjs');
- assert.match(host,/refreshOfficialHistory/);
- assert.match(host,/verifiedHistory=history/);
- assert.match(host,/officialUi\?\.update\(\{history:verifiedHistory/);
- assert.match(ui,/renderCertifiedHistoricalPodium\(doc,currentHistory\)/);
+ assert.match(host,/fetchOfficialHistory/);
+ assert.match(host,/scoreView\?\.updateState\(activeState\)/);
+ assert.match(ui,/scoreView\?\.mount\(doc\)/);
+ assert.match(read('apps/objective-record/school-score-view.mjs'),/renderCertifiedHistoricalPodium\(documentRef,remote\)/);
  assert.match(ui,/mathasMixedXpDetails/);
  assert.match(ui,/mathas-xp-action-detail/);
  assert.match(ui,/177px/);

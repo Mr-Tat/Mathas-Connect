@@ -61,6 +61,9 @@ jobs:
           Path('supabase/functions/connect-results/index.ts').write_text(source)
           PY
           cp "$ROOT/supabase/functions/connect-api/index.ts" "$ROOT/supabase/functions/connect-api/milieu-profile-progress.mjs" supabase/functions/connect-api/
+          # Keep the actual profile helper dependency at its original relative path in the disposable lab.
+          mkdir -p apps/DIV-Milieu-de-segment-1/connect
+          cp "$ROOT/apps/DIV-Milieu-de-segment-1/connect/xp-rights.mjs" apps/DIV-Milieu-de-segment-1/connect/
           supabase start -x studio,realtime,storage-api,imgproxy,postgres-meta,mailpit,logflare,vector,supavisor
           trap 'supabase stop --no-backup >/dev/null 2>&1 || true' EXIT
           supabase status -o env > "$LAB/local.env"

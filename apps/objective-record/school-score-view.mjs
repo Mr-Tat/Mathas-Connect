@@ -9,7 +9,7 @@ const day=value=>{
 const today=()=>day(new Date());
 const points=value=>value!==null&&value!==undefined&&value!==''&&Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):null;
 const modeNames={'classic':'Exercices','three-lives':'3 vies','sudden':'Mort subite',
- 'hard-three-lives':'HARD · 3 vies','hard-sudden':'HARD · Mort subite'};
+ 'hard-three-lives':'HARD · 3 vies','hard':'HARD · Mort subite','hard-sudden':'HARD · Mort subite'};
 const viewMode=mode=>modeNames[mode]||'Partie certifiée';
 export function cleanScoreEntry(row){
  if(!row||typeof row!=='object')return null;
@@ -100,7 +100,7 @@ export function renderCertifiedTodayPoints(doc,history,state={}){
 // Réutilise les cartes natives : Top du jour, coupes et podium historique.
 // Le clic ne propose que l'envoi volontaire d'un score certifié Connect.
 export function createSchoolScoreView({appKey,fetchHistory,consent,notify}){
- if(!['addition-ecrite-simple','addition-ecrite-multiple','multiplication-ecrite-simple','soustraction-ecrite-simple'].includes(appKey))
+ if(!['addition-ecrite-simple','addition-ecrite-multiple','multiplication-ecrite-simple','soustraction-ecrite-simple','melange-calculs-ecrits'].includes(appKey))
   throw Error('unsupported_score_app');
  let state={},remote=null,documentRef=null,loading=null,destroyed=false,clickTarget=null,podiumTarget=null,podiumObserver=null,dailyTarget=null,dailyObserver=null,confirmedEvent=null;
  const autoOffered=new Set();
