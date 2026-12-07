@@ -40,6 +40,8 @@ const http=require("node:http"),fs=require("node:fs");
  await method(0).check();
  assert.equal(await guide.locator(".guide-finger-state.raised").count(),0);
  const poses=()=>guide.locator(".guide-hand-pose").evaluateAll(els=>els.map(el=>Number(el.dataset.guidePose)));
+ const foldedThumb="M36 101 Q39 89 51 92 C61 94 72 103 78 112 Q85 124 75 129 Q67 133 57 125 L45 119",foldedNail="M64 108 Q72 107 76 115 Q79 121 73 124 Q67 125 63 119 Z";
+ for(const hand of await guide.locator(".guide-hand-pose").all()){const paths=hand.locator("path");assert.equal(await paths.nth(-2).getAttribute("d"),foldedThumb);assert.equal(await paths.nth(-1).getAttribute("d"),foldedNail);const box=await paths.nth(-2).evaluate(el=>({right:el.getBBox().x+el.getBBox().width}));assert.ok(box.right<85,"pouce replié moins couvrant");}
  assert.deepEqual(await poses(),[0,0]);
  for(let i=1;i<=10;i++){await guide.locator("#guideHands").click();assert.deepEqual(await poses(),[Math.min(5,i),Math.max(0,i-5)]);assert.equal(await guide.locator(".guide-finger-state.raised").count(),i);assert.equal(await guide.locator(".guide-hand-outline").count(),2);assert.equal(await guide.locator(".guide-hand-pose").nth(1).getAttribute("transform"),"translate(352 0) scale(-1 1)")}
  await guide.locator("#guideHands").click();assert.deepEqual(await poses(),[5,5]);
