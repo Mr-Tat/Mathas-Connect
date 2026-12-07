@@ -74,7 +74,7 @@ const http=require("node:http"),fs=require("node:fs");
    const targetOdd=Boolean(n%2),previous=Number((await guide.locator("#guideCalculation").innerText()).split(" ")[0]);
    const pool=Array.from({length:10},(_,i)=>targetOdd?2*i+1:2*i+2).filter(v=>v!==previous);
    await page.evaluate(v=>{Math.random=()=>v},(pool.indexOf(n)+.5)/pool.length);
-   if(await guide.locator("#guideOdd").isChecked()!==targetOdd)await guide.locator("#guideOdd").setChecked(targetOdd);else await guide.locator("#guideNew").click();
+   const modeRadio=guide.locator(targetOdd?"#guideOdd":"#guideEven");if(!await modeRadio.isChecked())await modeRadio.check();else await guide.locator("#guideNew").click();
    assert.equal(await guide.locator("#guideCalculation").innerText(),n+" : 2 = ?");
    assert.equal(await guide.locator("#guideAnswer").inputValue(),"");
    await method(0).check();assert.equal(await guide.locator(".guide-finger-state.raised").count(),0);
@@ -113,11 +113,26 @@ const http=require("node:http"),fs=require("node:fs");
    assert.equal(await guide.locator("#guideAnswer").inputValue(),"");
    await guide.locator("#guideAnswer").fill(String(n/2).replace(".",","));await guide.locator("#guideValidate").click();assert.match(await guide.locator("#guideFeedback").innerText(),/Bravo/);
  }
+ // Mixed mode deliberately enables the same unit tools on even and odd problems.
+ const mixed=guide.locator("#guideMixed");
+ const mixedNext=async target=>{const prev=Number((await guide.locator("#guideCalculation").innerText()).split(" ")[0]);const pool=Array.from({length:20},(_,i)=>i+1).filter(v=>v!==prev);await page.evaluate(v=>{Math.random=()=>v},(pool.indexOf(target)+.5)/pool.length);if(!await mixed.isChecked())await mixed.check();else await guide.locator("#guideNew").click();assert.equal(await guide.locator("#guideCalculation").innerText(),target+" : 2 = ?");assert.equal(await guide.locator("#guideCalcNote").innerText(),"");assert.equal(await guide.locator("#guideAnswer").inputValue(),"")};
+ for(const n of [12,11,1,20]){
+  await mixedNext(n);
+  await method(0).check();assert.equal(await guide.locator("#guideFingerUnit").isVisible(),true);await guide.locator("#guideFingerUnit").click();assert.equal(await guide.locator(".guide-odd-count").textContent(),"1");await guide.locator("#guideHands").click();assert.equal(await guide.locator(".guide-odd-count").textContent(),"3");assert.equal(await guide.locator(".guide-even-last").getAttribute("opacity"),"0.53");assert.equal(await guide.locator(".guide-split-note").count(),1);
+  await method(1).check();assert.equal(await guide.locator(".guide-cut-row .guide-dot").count(),n);await guide.locator('[data-guide-cut="'+n+'"]').click();await guide.locator("#guideLastBall").click();assert.equal(await guide.locator(".guide-cut-row .guide-dot").count(),n-1);assert.equal(await guide.locator("#guidePileCount").innerText(),(n-1)+" et 0");assert.equal(await guide.locator(".guide-split-note").count(),1);await guide.locator("#guideLastBall").click();assert.equal(await guide.locator(".guide-cut-row .guide-dot").count(),n);
+  await method(2).check();await slider.fill(String(Math.floor(n/2)));await guide.locator("#guideTwinUnit").click();assert.equal(await guide.locator("#guideTwinTotal").innerText(),"= ...");assert.equal(await guide.locator(".guide-split-note").count(),1);
+  await method(0).check();assert.equal(await guide.locator("#guideFingerUnit").getAttribute("aria-pressed"),"true");await guide.locator("#guideFingerUnit").click();assert.equal(await guide.locator(".guide-odd-count").count(),0);
+  await guide.locator("#guideAnswer").fill(String(n/2+.5).replace(".",","));await guide.locator("#guideValidate").click();assert.match(await guide.locator("#guideFeedback").innerText(),/Réessaie/);
+  await guide.locator("#guideAnswer").fill(String(n/2).replace(".",","));await guide.locator("#guideValidate").click();assert.match(await guide.locator("#guideFeedback").innerText(),/Bravo/);
+  for(const width of [320,390,800]){await page.setViewportSize({width,height:800});assert.ok(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1));assert.ok(await mixed.isVisible())}
+  await page.setViewportSize({width:1100,height:800});
+ }
+ await guide.locator("#guideEven").check();assert.equal(await guide.locator("#guideFingerUnit").count(),0);assert.equal(await guide.locator("#guideCalcNote").innerText(),"");
  await page.evaluate(()=>{Math.random=window.guideRandomOriginal});
  await method(1).check();
  for(const width of [320,390,1100]){await page.setViewportSize({width,height:800});assert.equal(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,"guide sans débordement "+width);assert.ok((await guide.locator('[data-guide-cut="10"]').boundingBox()).width>=44)}
- await guide.locator("#closeHalfGuide").click();await guide.waitFor({state:"detached"});
- await page.locator("#openHalfGuide").click();assert.notEqual(await guide.locator("#guideCalculation").innerText(),"20 : 2 = ?");await guide.locator("#closeHalfGuide").click();await guide.waitFor({state:"detached"});
+ const previousGuideCalculation=await guide.locator("#guideCalculation").innerText();await guide.locator("#closeHalfGuide").click();await guide.waitFor({state:"detached"});
+ await page.locator("#openHalfGuide").click();assert.notEqual(await guide.locator("#guideCalculation").innerText(),previousGuideCalculation);await guide.locator("#closeHalfGuide").click();await guide.waitFor({state:"detached"});
  assert.equal(await page.evaluate(()=>JSON.stringify({progress,storage:Object.entries(localStorage),run})),guideBefore,"guide sans mutation");
  assert.equal(await page.locator('[data-start="odd"]').isDisabled(),true);
  await page.locator('[data-start="even"]').click();
