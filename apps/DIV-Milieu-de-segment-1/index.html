@@ -217,7 +217,7 @@ dialog.reward-detail{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh 
  .guide-foot{font-size:.72rem}
 }
 </style></head><body>
-<header><div><strong>MATH'AS / LA MOITIÉ</strong> <small>· v0.3.13 Connect</small></div><div><button id="hubReturn" hidden>← Math’as</button> <button id="home" hidden>← Accueil</button> <button id="full">⛶ Plein écran</button></div></header>
+<header><div><strong>MATH'AS / LA MOITIÉ</strong> <small>· v0.3.14 Connect</small></div><div><button id="hubReturn" hidden>← Math’as</button> <button id="home" hidden>← Accueil</button> <button id="full">⛶ Plein écran</button></div></header>
 <aside id="connectAccount" hidden></aside><main id="app"></main><footer id="modeFooter">Progression enregistrée sur cet appareil · Mode libre</footer><button id="master" class="master-toggle" aria-pressed="false" aria-label="Master mode" title="Master mode" hidden>M</button>
 <dialog id="masterDialog" aria-labelledby="masterTitle"><form id="masterForm"><h2 id="masterTitle">Master mode</h2><label for="masterPassword">Mot de passe</label><input id="masterPassword" type="password" autocomplete="off" required autofocus><p id="masterError" role="alert" hidden>Mot de passe incorrect.</p><menu><button type="button" id="masterCancel">Annuler</button><button type="submit" class="primary">Valider</button></menu></form></dialog>
 <script>
@@ -372,7 +372,7 @@ function guideRest(n,show,allowUnit=n%2===1){return allowUnit&&show?'<div class=
 function guideHandPose(count){
  const fingers=[{x:46,top:25,fold:75},{x:73,top:11,fold:70},{x:100,top:19,fold:74},{x:127,top:35,fold:81}];
  let outline="M66 151 Q51 146 42 130";
- if(count>0)outline+=" C30 118 18 105 10 92 C1 78 1 66 10 60 C20 53 29 62 34 74 L45 91";
+ if(count>0)outline+=" C30 118 23 108 16 97 C8 84 11 75 20 71 C29 67 36 76 40 85 L45 91";
  else outline+=" C34 119 31 107 34 96 Q36 85 46 91";
  let details="";
  for(let j=0;j<4;j++){
@@ -394,7 +394,7 @@ function guideHands(count,unit=false){
  const defs='<defs><linearGradient id="guidePalmSkin" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ffe2b7"/><stop offset=".48" stop-color="#f6c68d"/><stop offset="1" stop-color="#e6a76d"/></linearGradient><linearGradient id="guideFoldSkin" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffdbad"/><stop offset=".65" stop-color="#efb87e"/><stop offset="1" stop-color="#dda06d"/></linearGradient></defs>';
  const hand=side=>{
   const pose=Math.max(0,Math.min(5,count-side*5)),mirror=side===1,offset=mirror?352:8;
-  const labels=[[15,52],[59,18],[86,4],[113,12],[140,28]];
+  const labels=[[22,63],[59,18],[86,4],[113,12],[140,28]];
   let marks="";
   for(let j=0;j<5;j++){
    const i=side*5+j,up=i<count,[lx,y]=labels[j],x=offset+(mirror?-lx:lx),last=unit&&i===count-1;
