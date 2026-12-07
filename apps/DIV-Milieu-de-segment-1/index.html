@@ -217,7 +217,7 @@ dialog.reward-detail{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh 
  .guide-foot{font-size:.72rem}
 }
 </style></head><body>
-<header><div><strong>MATH'AS / LA MOITIÉ</strong> <small>· v0.3.14 Connect</small></div><div><button id="hubReturn" hidden>← Math’as</button> <button id="home" hidden>← Accueil</button> <button id="full">⛶ Plein écran</button></div></header>
+<header><div><strong>MATH'AS / LA MOITIÉ</strong> <small>· v0.3.15 Connect</small></div><div><button id="hubReturn" hidden>← Math’as</button> <button id="home" hidden>← Accueil</button> <button id="full">⛶ Plein écran</button></div></header>
 <aside id="connectAccount" hidden></aside><main id="app"></main><footer id="modeFooter">Progression enregistrée sur cet appareil · Mode libre</footer><button id="master" class="master-toggle" aria-pressed="false" aria-label="Master mode" title="Master mode" hidden>M</button>
 <dialog id="masterDialog" aria-labelledby="masterTitle"><form id="masterForm"><h2 id="masterTitle">Master mode</h2><label for="masterPassword">Mot de passe</label><input id="masterPassword" type="password" autocomplete="off" required autofocus><p id="masterError" role="alert" hidden>Mot de passe incorrect.</p><menu><button type="button" id="masterCancel">Annuler</button><button type="submit" class="primary">Valider</button></menu></form></dialog>
 <script>
@@ -386,7 +386,7 @@ function guideHandPose(count){
   }
  }
  outline+=" C158 106 156 125 146 137 Q135 151 121 151 L119 158 Q95 162 68 158 Z";
- const thumb=count>0?'<path d="M45 91 Q51 106 60 118" fill="none" stroke="#b47a4d" stroke-opacity=".65" stroke-width="1.4"/>':'<path d="M36 101 Q39 89 51 92 C63 94 79 105 85 115 Q92 128 81 133 Q72 137 59 128 L45 119" fill="url(#guideFoldSkin)" stroke="#ae744b" stroke-width="1.3"/><path d="M70 111 Q79 110 83 118 Q86 125 79 128 Q73 129 68 122 Z" fill="#fbe0d2" stroke="#cc967d" stroke-width=".7"/>';
+ const thumb=count>0?'<path d="M45 91 Q51 106 60 118" fill="none" stroke="#b47a4d" stroke-opacity=".65" stroke-width="1.4"/>':'<path d="M36 101 Q39 89 51 92 C61 94 72 103 78 112 Q85 124 75 129 Q67 133 57 125 L45 119" fill="url(#guideFoldSkin)" stroke="#ae744b" stroke-width="1.3"/><path d="M64 108 Q72 107 76 115 Q79 121 73 124 Q67 125 63 119 Z" fill="#fbe0d2" stroke="#cc967d" stroke-width=".7"/>';
  return '<path class="guide-hand-outline" d="'+outline+'" fill="url(#guidePalmSkin)" stroke="#ac754a" stroke-width="1.6" stroke-linejoin="round"/><path d="M69 145 Q89 129 114 136" fill="none" stroke="#c58a5b" stroke-width="1.3" stroke-linecap="round"/>'+details+thumb;
 }
 const guideHandPoses=Array.from({length:6},(_,n)=>guideHandPose(n));
