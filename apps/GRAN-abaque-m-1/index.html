@@ -1511,10 +1511,22 @@ html[data-abaque-pending]:not([data-abaque-connected]) body::after{
 /* Le bouton automatique est indépendant et activé par défaut. */
 #convertScreen .t3BoardActions .t3AutoZeros{font-size:.76rem;min-height:32px;padding:5px 8px;white-space:nowrap;max-width:100%}
 #convertScreen .t3BoardActions .t3AutoZeros[aria-pressed="true"]{background:#d6f1e2!important;color:#185b38!important;border-color:#42a36e!important;box-shadow:inset 0 0 0 1px #42a36e}
+
+.decimalRouteArea{max-width:1100px;margin:20px auto 10px;text-align:center}
+#decimalRouteToggle{background:#654096;color:white;border:2px solid #654096;min-height:54px;width:min(100%,520px);font-size:1.05rem}
+#decimalRouteToggle:disabled{opacity:.5;cursor:default}
+.decimal-route #decimalRouteToggle{background:#167b82;border-color:#167b82}
+.decimal-route #homeScreen{background:#f5effb;border-radius:20px}
+.decimal-route #decimalRouteLabel{font-weight:850;color:#654096}
+.decimal-route #homeScreen .inactivePrerequisite{filter:grayscale(1);opacity:.58;cursor:default;pointer-events:none}
+.decimal-route #homeScreen .inactivePrerequisite:hover{transform:none}
+.decimal-route #homeScreen .homeCard:not(.inactivePrerequisite){border-color:#b9a2d8}
+.decimal-route #homeScreen .personal-records{border-color:#b9a2d8}
+.decimalCommaKey{grid-column:1/-1}
 </style><link rel="stylesheet" href="./abaque.css?v=trophees-sombres-20261107"><script src="./environment.js"></script></head><body><svg class="trophy-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0"><symbol id="abaque-cup" viewBox="0 0 32 36"><path d="M7 5H2v7c0 5 4 8 9 8h10c5 0 9-3 9-8V5h-5v3h2v4c0 3-3 5-6 5H11c-3 0-6-2-6-5V8h2Z" fill="var(--cup-shadow)"/><path d="M7 3h18v10c0 6-4 10-9 10s-9-4-9-10Z" fill="var(--cup-body)"/><path d="M9 5h5v12c0 2 1 3 2 4-5-1-7-4-7-8Z" fill="var(--cup-light)"/><path d="M14 22h4v7h-4Z" fill="var(--cup-shadow)"/><path d="M12 27h8l3 4H9Z" fill="var(--cup-body)"/><path d="M7 31h18v3H7Z" fill="var(--cup-shadow)"/><path d="M7 2h18v3H7Z" fill="var(--cup-light)"/></symbol></svg><div class="shell"><header><h1 class="brand">L’abaque, étape par étape.</h1><div id="recordLives" class="record-hearts hidden" role="status" aria-live="polite"></div><div class="headerBtns"><button id="homeBtn" class="btn dark hidden" type="button">← Accueil</button><button id="helpBtn" class="btn dark hidden" type="button">? Aide</button><button id="fullBtn" class="btn dark" type="button">⛶ Plein écran</button></div></header><main><aside class="demo-notice" role="note">🧪 Laboratoire · XP fictifs · aucun résultat Connect. Progression enregistrée sur cet appareil uniquement.</aside><section id="homeScreen"><div class="home-layout"><div class="home-sidebar"><div id="homeConnectAccount" class="home-connect-account" hidden role="status"><div class="home-connect-identity"><span id="homeConnectAvatar" class="home-connect-avatar" aria-hidden="true"></span><strong id="homeConnectName">Compte Connect</strong></div><div id="homeConnectLevel" class="home-connect-level" hidden><span>Niveau</span><strong id="homeConnectLevelNumber">—</strong></div><span id="homeConnectXp" class="home-connect-app-xp"></span><div id="homeConnectProgress" class="home-connect-progress" hidden><strong id="homeConnectProgressLabel">— / — XP</strong><div id="homeConnectProgressRail" class="home-connect-progress-rail" role="progressbar" aria-label="XP vers le prochain niveau" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0"><span id="homeConnectProgressFill"></span></div></div></div><aside class="personal-records" aria-label="Score du jour et trophées"><div class="personal-best"><span class="record-label">☀️ Score du jour</span><div class="personal-score"><strong id="personalBest">0</strong><span>points</span></div><small id="personalBestMode">À toi de jouer !</small></div><div class="personal-collection"><div class="collection-heading"><span>Trophées obtenus</span><strong id="personalTrophyCount">0 / 6</strong></div><div class="collection-cups" id="personalTrophies"><span class="collection-trophy trophy-bronze" data-collected="bronze" role="img" aria-label="Trophée bronze non obtenu"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span><span class="collection-trophy trophy-silver" data-collected="silver" role="img" aria-label="Trophée argent non obtenu"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span><span class="collection-trophy trophy-gold" data-collected="gold" role="img" aria-label="Trophée or non obtenu"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span><span class="collection-trophy trophy-bronze" data-collected="sudden-bronze" role="img" aria-label="Mort subite · bronze non obtenu"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span><span class="collection-trophy trophy-silver" data-collected="sudden-silver" role="img" aria-label="Mort subite · argent non obtenu"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span><span class="collection-trophy trophy-gold" data-collected="sudden-gold" role="img" aria-label="Mort subite · or non obtenu"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span></div></div></aside>
 <div class="scorePanel hidden" id="scorePanel" aria-label="Record historique de conversion">
   <div class="scorePanelRecords"><div class="scoreRecord"><span>🏆 Record historique</span><strong id="scoreHistory">—</strong><small id="scoreHistoryMode">À battre !</small></div></div>
-</div></div><div class="homeGrid"><button id="launchBtn" class="homeCard" type="button"><span class="symbol" aria-hidden="true"><svg viewBox="0 0 54 48" width="47" height="42" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="7" width="48" height="34" rx="4" stroke="currentColor" stroke-width="2.4"/><path d="M19 7v34M35 7v34M3 20h48" stroke="currentColor" stroke-width="2"/><path d="M9 14h4m12 0h4m12 0h4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M8 28h7m10 0h5m10 0h6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span><strong>1. Construire l’abaque</strong><p>Place les unités, puis classe les images.</p><span class="homeCardCta" aria-hidden="true"><span class="homeCardCtaPlay">▶</span><span>C’est parti !</span></span><span class="progressDots" id="stage1Dots" aria-label="Progression : 0 réussite sur 2"></span><span id="trophy-launchBtn" class="trophy-hint trophy-bronze" data-trophy="bronze" role="img" aria-label="Architecte de l’abaque — à obtenir"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span></button><button id="moveLaunchBtn" class="homeCard" type="button"><span class="symbol" aria-hidden="true">↔</span><strong>2. Compter les déplacements</strong><p>Fais glisser le point et compte les déplacements.</p><span class="homeCardCta" aria-hidden="true"><span class="homeCardCtaPlay">▶</span><span>C’est parti !</span></span><span class="progressDots" id="stage2Dots" aria-label="Progression : 0 réussite sur 2"></span><span class="lockNote hidden" id="moveLock">🔒 Réussis 2 fois l’activité 1 · 0/2</span><span id="trophy-moveLaunchBtn" class="trophy-hint trophy-silver" data-trophy="silver" role="img" aria-label="Maître des déplacements — à obtenir"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span></button><div id="convertLaunchCard" class="homeCard homeCardPanel"><span class="symbol" aria-hidden="true">⇄</span><strong>3. Convertir les longueurs</strong><p>Convertis les longueurs, aides facultatives.</p><div class="homeModeGrid" id="homeModeGrid" aria-label="Modes de l’activité 3"><button type="button" class="t3Mode homeModeBtn" data-mode="one"><strong>1 page</strong><span>4 conversions</span><span class="modeResult"></span><span class="modeDots" role="img" aria-label="Détail des conversions non disponible"></span></button><button type="button" class="t3Mode homeModeBtn" data-mode="three"><strong>3 pages</strong><span>12 conversions</span><span class="modeResult"></span><span class="modeDots" role="img" aria-label="Détail des conversions non disponible"></span></button><button type="button" class="t3Mode homeModeBtn" data-mode="five"><strong>5 pages</strong><span>20 conversions</span><span class="modeResult"></span><span class="modeDots" role="img" aria-label="Détail des conversions non disponible"></span></button></div><span class="lockNote hidden" id="convertLock">🔒 Réussis 2 fois l’activité 2 · 0/2</span><span id="trophy-convertLaunchCard" class="trophy-hint trophy-gold" data-trophy="gold" role="img" aria-label="Expert des conversions — à obtenir"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span></div><section id="recordChoice" class="homeCard record-choice" aria-label="Objectif record"><h2>🏆 Objectif record</h2><p>5 conversions par page · 24 XP aux paliers de 3, 6 et 10 pages (communs aux deux modes).</p><span class="lockNote" id="recordLock">🔒 Au moins 75 % en 1, 3 et 5 pages</span><div class="record-buttons"><button type="button" class="t3Mode homeModeBtn record-lives" data-mode="sudden" data-variant="lives"><strong>❤️❤️❤️ 3 vies</strong><span class="record-caption">Score normal · sans trophée</span><span class="modeResult"></span></button><button type="button" class="t3Mode homeModeBtn record-sudden" data-mode="sudden" data-variant="sudden"><strong>💀 Mort subite</strong><span class="record-caption">Score ×2</span><span class="modeResult"></span><span class="record-trophies" aria-label="Trophées Mort subite"><span id="trophy-sudden-bronze" class="trophy-hint trophy-bronze" data-trophy="sudden-bronze" role="img" aria-label="Mort subite · bronze — à obtenir"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span><span id="trophy-sudden-silver" class="trophy-hint trophy-silver" data-trophy="sudden-silver" role="img" aria-label="Mort subite · argent — à obtenir"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span><span id="trophy-sudden-gold" class="trophy-hint trophy-gold" data-trophy="sudden-gold" role="img" aria-label="Mort subite · or — à obtenir"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span></span></button></div></section></div></div></section><section id="moveScreen" class="hidden" aria-label="Compter les déplacements">
+</div></div><div class="homeGrid"><button id="launchBtn" class="homeCard" type="button"><span class="symbol" aria-hidden="true"><svg viewBox="0 0 54 48" width="47" height="42" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="7" width="48" height="34" rx="4" stroke="currentColor" stroke-width="2.4"/><path d="M19 7v34M35 7v34M3 20h48" stroke="currentColor" stroke-width="2"/><path d="M9 14h4m12 0h4m12 0h4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M8 28h7m10 0h5m10 0h6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span><strong>1. Construire l’abaque</strong><p>Place les unités, puis classe les images.</p><span class="homeCardCta" aria-hidden="true"><span class="homeCardCtaPlay">▶</span><span>C’est parti !</span></span><span class="progressDots" id="stage1Dots" aria-label="Progression : 0 réussite sur 2"></span><span id="trophy-launchBtn" class="trophy-hint trophy-bronze" data-trophy="bronze" role="img" aria-label="Architecte de l’abaque — à obtenir"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span></button><button id="moveLaunchBtn" class="homeCard" type="button"><span class="symbol" aria-hidden="true">↔</span><strong>2. Compter les déplacements</strong><p>Fais glisser le point et compte les déplacements.</p><span class="homeCardCta" aria-hidden="true"><span class="homeCardCtaPlay">▶</span><span>C’est parti !</span></span><span class="progressDots" id="stage2Dots" aria-label="Progression : 0 réussite sur 2"></span><span class="lockNote hidden" id="moveLock">🔒 Réussis 2 fois l’activité 1 · 0/2</span><span id="trophy-moveLaunchBtn" class="trophy-hint trophy-silver" data-trophy="silver" role="img" aria-label="Maître des déplacements — à obtenir"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span></button><div id="convertLaunchCard" class="homeCard homeCardPanel"><span class="symbol" aria-hidden="true">⇄</span><strong>3. Convertir les longueurs</strong><p>Convertis les longueurs, aides facultatives.</p><div class="homeModeGrid" id="homeModeGrid" aria-label="Modes de l’activité 3"><button type="button" class="t3Mode homeModeBtn" data-mode="one"><strong>1 page</strong><span>4 conversions</span><span class="modeResult"></span><span class="modeDots" role="img" aria-label="Détail des conversions non disponible"></span></button><button type="button" class="t3Mode homeModeBtn" data-mode="three"><strong>3 pages</strong><span>12 conversions</span><span class="modeResult"></span><span class="modeDots" role="img" aria-label="Détail des conversions non disponible"></span></button><button type="button" class="t3Mode homeModeBtn" data-mode="five"><strong>5 pages</strong><span>20 conversions</span><span class="modeResult"></span><span class="modeDots" role="img" aria-label="Détail des conversions non disponible"></span></button></div><span class="lockNote hidden" id="convertLock">🔒 Réussis 2 fois l’activité 2 · 0/2</span><span id="trophy-convertLaunchCard" class="trophy-hint trophy-gold" data-trophy="gold" role="img" aria-label="Expert des conversions — à obtenir"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span></div><section id="recordChoice" class="homeCard record-choice" aria-label="Objectif record"><h2>🏆 Objectif record</h2><p>5 conversions par page · 24 XP aux paliers de 3, 6 et 10 pages (communs aux deux modes).</p><span class="lockNote" id="recordLock">🔒 Au moins 75 % en 1, 3 et 5 pages</span><div class="record-buttons"><button type="button" class="t3Mode homeModeBtn record-lives" data-mode="sudden" data-variant="lives"><strong>❤️❤️❤️ 3 vies</strong><span class="record-caption">Score normal · sans trophée</span><span class="modeResult"></span></button><button type="button" class="t3Mode homeModeBtn record-sudden" data-mode="sudden" data-variant="sudden"><strong>💀 Mort subite</strong><span class="record-caption">Score ×2</span><span class="modeResult"></span><span class="record-trophies" aria-label="Trophées Mort subite"><span id="trophy-sudden-bronze" class="trophy-hint trophy-bronze" data-trophy="sudden-bronze" role="img" aria-label="Mort subite · bronze — à obtenir"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span><span id="trophy-sudden-silver" class="trophy-hint trophy-silver" data-trophy="sudden-silver" role="img" aria-label="Mort subite · argent — à obtenir"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span><span id="trophy-sudden-gold" class="trophy-hint trophy-gold" data-trophy="sudden-gold" role="img" aria-label="Mort subite · or — à obtenir"><svg class="trophy-icon" viewBox="0 0 32 36" aria-hidden="true"><use href="#abaque-cup"></use></svg></span></span></button></div></section></div></div><div class="decimalRouteArea"><p id="decimalRouteLabel" class="hidden">Parcours avancé · Nombres décimaux</p><button type="button" class="btn hidden" id="decimalRouteToggle">Nombres décimaux · Nouvelle difficulté →</button></div></section><section id="moveScreen" class="hidden" aria-label="Compter les déplacements">
 <div class="moveTop">
   <div><div class="eyebrow">Activité 2 · Comprendre les déplacements</div>
   <h1 class="screenTitle">Compte les déplacements <span class="pageStep" id="movePageLabel">Page 1 / 2</span></h1>
@@ -1560,7 +1572,7 @@ html[data-abaque-pending]:not([data-abaque-connected]) body::after{
       <button type="button" data-t3key="4">4</button><button type="button" data-t3key="5">5</button><button type="button" data-t3key="6">6</button>
       <button type="button" data-t3key="1">1</button><button type="button" data-t3key="2">2</button><button type="button" data-t3key="3">3</button>
       <button type="button" data-t3key="clear" aria-label="Effacer la réponse">C</button><button type="button" data-t3key="0">0</button><button type="button" data-t3key="back" aria-label="Effacer un chiffre">⌫</button>
-      <button type="button" class="t3NextKey" data-t3key="next">Réponse suivante →</button>
+      <button type="button" class="decimalCommaKey hidden" data-t3key="," aria-label="Virgule">,</button><button type="button" class="t3NextKey" data-t3key="next">Réponse suivante →</button>
     </div>
   </aside></div>
 </section>
@@ -1757,7 +1769,8 @@ window.MATHAS_ITEMS = [
  let STORAGE=isolatedDemo?'mathas_connect_abaque_demo_progress_v1':'mathas_abaque_longueurs_progress_v1', SESSION=isolatedDemo?'mathas_connect_abaque_demo_master_v1':'mathas_abaque_longueurs_master_v1';
  if(!isolatedDemo)document.querySelector('.demo-notice').textContent='Grandeurs · Progression enregistrée sur cet appareil.';
  let connectBinding=null;
- let demoPreviewActive=false,demoPreviewBackup=null;
+ let demoPreviewActive=false,demoPreviewBackup=null,decimalRoute=false,latestRouteSnapshot=null;
+ const routeKey=(key,route=decimalRoute)=>key+(route?'_decimal':'');
  const allowDemoPreview=isolatedDemo&&new URLSearchParams(location.search).get('connect')!=='1';
  const $=id=>document.getElementById(id);
  const blank=()=>({earnedStageProofs:{stage1:false,stage2:false},stage1:{passes:[],passScores:[],topScores:[],perfectRuns:0,failed:false,failedScore:null},stage2:{passes:[],passScores:[],topScores:[],perfectRuns:0,failed:false,failedScore:null},recordsByMode:{},modes:{one:null,three:null,five:null,sudden:null},modeScores:{one:null,three:null,five:null},modeDots:{one:null,three:null,five:null},cleanPerfect:{one:false,three:false,five:false},suddenBest:0,suddenCleanBest:0,scoreRecords:{dayDate:"",dayBest:0,dayMode:"",allBest:0,allMode:"",medals:[]}});
@@ -1768,7 +1781,7 @@ window.MATHAS_ITEMS = [
  let TROPHIES=isolatedDemo?'mathas_connect_abaque_demo_trophies_v1':'mathas_abaque_longueurs_trophies_v1';
  let earnedTrophies=[];
  try{const saved=JSON.parse(localStorage.getItem(TROPHIES));if(Array.isArray(saved))earnedTrophies=[...new Set(saved.filter(x=>trophyKeys.includes(x)))];}catch{}
- function earnTrophy(key){if(connectBinding)return;if(!earnedTrophies.includes(key)){earnedTrophies.push(key);if(!demoPreviewActive)try{localStorage.setItem(TROPHIES,JSON.stringify(earnedTrophies))}catch{}}}
+ function earnTrophy(key){if(connectBinding||decimalRoute&&['bronze','silver'].includes(key))return;if(!earnedTrophies.includes(key)){earnedTrophies.push(key);if(!demoPreviewActive)try{localStorage.setItem(routeKey(TROPHIES),JSON.stringify(earnedTrophies))}catch{}}}
  let data=blank(), master=false, runPractice=false, guestMode=false;
  // Classroom rights are loaded once with each signed Connect snapshot, no polling.
  let classActivityAccess={activity2:true,activity3:true,teacherFree:false};
@@ -1828,7 +1841,7 @@ window.MATHAS_ITEMS = [
  if(data.earnedStageProofs.stage2)earnTrophy('silver');
  // Ne pas recalculer des coupes à partir des anciens scores sans preuve d'autonomie.
  try{master=sessionStorage.getItem(SESSION)==='1'}catch(e){}
- const save=()=>{if(demoPreviewActive)return;try{localStorage.setItem(STORAGE,JSON.stringify(data))}catch(e){}};
+ const save=()=>{if(demoPreviewActive)return;try{localStorage.setItem(routeKey(STORAGE),JSON.stringify(data))}catch(e){}};
  const modeName={one:'1 page',three:'3 pages',five:'5 pages',sudden:'Mort subite',lives:'3 vies'};
  const localDay=()=>{
   try{const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const field=key=>parts.find(p=>p.type===key)?.value;return `${field('year')}-${field('month')}-${field('day')}`}
@@ -1863,17 +1876,56 @@ window.MATHAS_ITEMS = [
   ||what==='stage2'&&passes('stage1')>=2
   ||what==='stage3'&&passes('stage1')>=2&&passes('stage2')>=2
   ||['one','three','five','sudden','lives'].includes(what)&&passes('stage1')>=2&&passes('stage2')>=2&&progressiveUnlocked(what);
- const unlocked=what=>{
+ const unlockedClassic=what=>{
   if((master&&!connectBinding)||classActivityAccess.teacherFree)return true;
   if(!connectBinding)return pedagogicalUnlock(what);
   switch(classActivityAccess.unlockMode){
    case 'stage1_only':return what==='stage1';
    case 'through_2':return what==='stage1'||what==='stage2'&&passes('stage1')>=2;
-   case 'all_open':return true;
+   case 'all_open':case 'all_open_decimal':return true;
    case 'mastery_80':return pedagogicalUnlock(what);
    default:return what==='stage1';
   }
  };
+ function decimalAllowed(){
+  return !guestMode&&!demoPreviewActive&&(!connectBinding||classActivityAccess.teacherFree||classActivityAccess.decimalAllowed===true||classActivityAccess.unlockMode==='all_open_decimal');
+ }
+ function routeEntryAllowed(){
+  if(!decimalAllowed())return false;
+  if(!connectBinding)return decimalRoute||unlockedClassic('sudden');
+  if(classActivityAccess.teacherFree||classActivityAccess.unlockMode==='all_open_decimal'||classActivityAccess.unlockMode==='all_open')return true;
+  if(classActivityAccess.unlockMode!=='mastery_80')return false;
+  const classic=latestRouteSnapshot?.state||{};
+  return ['stage1','stage2'].every(k=>(classic[k]?.passes||[]).length>=2)&&[['one',3],['three',9],['five',15]].every(([m,n])=>Number.isInteger(classic.modeScores?.[m])?classic.modeScores[m]>=n:['orange','green'].includes(classic.modes?.[m]));
+ }
+ const unlocked=what=>{
+  if(!decimalRoute)return unlockedClassic(what);
+  if(['stage1','stage2'].includes(what)||!routeEntryAllowed())return false;
+  if(what==='stage3'||what==='one')return true;
+  if((master&&!connectBinding)||classActivityAccess.teacherFree||classActivityAccess.unlockMode==='all_open_decimal')return true;
+  return progressiveUnlocked(what);
+ };
+ function loadSelectedRoute(){
+  if(connectBinding&&latestRouteSnapshot){
+   restoreNative(decimalRoute?latestRouteSnapshot.state.decimal:latestRouteSnapshot.state);
+   const prefix=decimalRoute?'abaque:decimal:':'abaque:';
+   earnedTrophies=(latestRouteSnapshot.trophies||[]).filter(key=>trophyKeys.some(local=>prefix+local===key)).map(key=>key.slice(prefix.length));
+  }else{
+   let local=null;try{local=JSON.parse(localStorage.getItem(routeKey(STORAGE))||'null')}catch{}
+   restoreNative(local);
+   let list=[];try{list=JSON.parse(localStorage.getItem(routeKey(TROPHIES))||'[]')}catch{}
+   earnedTrophies=Array.isArray(list)?[...new Set(list.filter(key=>trophyKeys.includes(key)&&(!decimalRoute||!['bronze','silver'].includes(key))))]:[];
+  }
+ }
+ async function switchRoute(){
+  const next=!decimalRoute;
+  if(demoPreviewActive||guestMode)return;
+  if(next&&window.MATHAS_ABAQUE_SCHOOL_GATE&&!await window.MATHAS_ABAQUE_SCHOOL_GATE('stage3'))return;
+  if(next&&!routeEntryAllowed())return;
+  save();decimalRoute=next;loadSelectedRoute();runPractice=master;render();
+  window.dispatchEvent(new Event('abaque-route-change'));
+ }
+ $('decimalRouteToggle').addEventListener('click',switchRoute);
  // Master autorise les essais, mais leurs résultats n'avancent pas les déblocages des élèves.
  const recordStage=(key,correct,total)=>{
   if(!canRecord())return {grade:color(correct,total),count:passes(key)};
@@ -1943,7 +1995,18 @@ window.MATHAS_ITEMS = [
     collected.classList.toggle('earned',earned);
     collected.setAttribute('aria-label',name+' — '+(earned?'obtenu':'non obtenu'));
   }
-  $('personalTrophyCount').textContent=earnedTrophies.length+' / '+trophyKeys.length;
+  $('personalTrophyCount').textContent=earnedTrophies.length+' / '+(decimalRoute?4:trophyKeys.length);
+  document.body.classList.toggle('decimal-route',decimalRoute);
+  $('decimalRouteToggle').classList.toggle('hidden',!decimalRoute&&!decimalAllowed());
+  $('decimalRouteToggle').disabled=!decimalRoute&&!routeEntryAllowed();
+  $('decimalRouteToggle').textContent=decimalRoute?'← Retour aux nombres entiers':'Nombres décimaux · Nouvelle difficulté →';
+  $('decimalRouteLabel').classList.toggle('hidden',!decimalRoute);
+  for(const [key,id,dotsId] of [['bronze','launchBtn','stage1Dots'],['silver','moveLaunchBtn','stage2Dots']]){
+   const card=$(id);card.disabled=decimalRoute;card.classList.toggle('inactivePrerequisite',decimalRoute);
+   $(dotsId).classList.toggle('hidden',decimalRoute);
+   document.querySelector('[data-collected="'+key+'"]').classList.toggle('hidden',decimalRoute);
+   $('trophy-'+id).classList.toggle('hidden',decimalRoute);
+  }
 
   const r=normalizeDay();
   $('personalBest').textContent=r.dayBest.toLocaleString('fr-BE');
@@ -1955,6 +2018,7 @@ window.MATHAS_ITEMS = [
   $('moveLaunchBtn').setAttribute('aria-disabled',String(!unlocked('stage2')));
   $('moveLock').classList.toggle('hidden',unlocked('stage2'));
   $('moveLock').textContent=connectBinding&&!classActivityAccess.teacherFree&&classActivityAccess.unlockMode==='stage1_only'?'🔒 Ton professeur a limité la classe à l’activité 1':'🔒 Activité 1 · '+passes('stage1')+'/2 réussites';
+  if(decimalRoute)$('moveLock').classList.add('hidden');
   $('convertLaunchCard').classList.toggle('lockedCard',!unlocked('stage3'));
   $('convertLock').classList.toggle('hidden',unlocked('stage3'));
   $('convertLock').textContent=connectBinding&&!classActivityAccess.teacherFree&&['stage1_only','through_2'].includes(classActivityAccess.unlockMode)?'🔒 En attente de l’ouverture de l’activité 3 par ton professeur':'🔒 Activité 2 · '+passes('stage2')+'/2 réussites';
@@ -2026,17 +2090,18 @@ window.MATHAS_ITEMS = [
  $('masterReset').addEventListener('click',()=>{if(master&&confirm('Tout remettre à zéro sur cet appareil : progression, déblocages, points et records ?'))reset()});
  function applyServer(snapshot){
   if(!connectBinding||snapshot.studentId!==connectBinding.studentId||snapshot.authSubject!==connectBinding.authSubject)throw Error('connect_identity_changed');
-  restoreNative(snapshot.state);
-  if(!snapshot.activityAccess||typeof snapshot.activityAccess.activity2!=='boolean'||typeof snapshot.activityAccess.activity3!=='boolean'||typeof snapshot.activityAccess.teacherFree!=='boolean'||!['stage1_only','through_2','all_open','mastery_80'].includes(snapshot.activityAccess.unlockMode))throw Error('invalid_activity_access');
+  if(!snapshot.activityAccess||typeof snapshot.activityAccess.activity2!=='boolean'||typeof snapshot.activityAccess.activity3!=='boolean'||typeof snapshot.activityAccess.teacherFree!=='boolean'||!['stage1_only','through_2','all_open','mastery_80','all_open_decimal'].includes(snapshot.activityAccess.unlockMode))throw Error('invalid_activity_access');
   classActivityAccess=snapshot.activityAccess;
-  earnedTrophies=(snapshot.trophies||[]).filter(key=>trophyKeys.some(local=>'abaque:'+local===key)).map(key=>key.slice('abaque:'.length));
+  latestRouteSnapshot=snapshot;
+  if(decimalRoute&&!routeEntryAllowed()&&!$('homeScreen').classList.contains('hidden'))decimalRoute=false;
+  loadSelectedRoute();
   save();render();
  }
  // Invitée : progression locale isolée par classe, sans requête ni synchronisation Connect.
  function activateGuest(classId){
   if(connectBinding||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(classId))
    throw Error('guest_invalid_context');
-  guestMode=true;master=false;runPractice=false;
+  guestMode=true;master=false;runPractice=false;decimalRoute=false;
   classActivityAccess={activity2:true,activity3:true,teacherFree:false};
   STORAGE='mathas.abaque.guest.'+classId.toLowerCase()+'.v1';
   TROPHIES=STORAGE+'.trophies';
@@ -2058,7 +2123,7 @@ window.MATHAS_ITEMS = [
   const valid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if(![binding.classId,binding.authSubject,binding.studentId].every(value=>valid.test(value))||!Number.isSafeInteger(snapshot.resetEpoch)||snapshot.resetEpoch<0)throw Error('invalid_connect_binding');
   if(guestMode)throw Error('guest_requires_reload_for_connect');
-  connectBinding=Object.freeze({...binding});
+  connectBinding=Object.freeze({...binding});decimalRoute=false;
   STORAGE='mathas.abaque.native.'+[binding.classId,binding.authSubject,binding.studentId,snapshot.resetEpoch].join('.')+'.v1';
   SESSION=STORAGE+'.master';
   try{master=sessionStorage.getItem(SESSION)==='1'}catch{master=false}
@@ -2069,6 +2134,7 @@ window.MATHAS_ITEMS = [
  }
  function setDemoPreview(snapshot){
   if(!allowDemoPreview||connectBinding)throw Error('preview_not_available_in_connect');
+  if(decimalRoute){save();decimalRoute=false;loadSelectedRoute();}
   if(snapshot){
    if(!demoPreviewBackup)demoPreviewBackup={data,earnedTrophies,master,runPractice,SESSION};
    demoPreviewActive=true;data={...blank(),...structuredClone(snapshot.state)};
@@ -2080,7 +2146,7 @@ window.MATHAS_ITEMS = [
   }
   render();
  }
- window.MATHAS_PROGRESS={unlocked,beginRun,recordStage,recordMode,recordSudden,recordScore,render,grade:color,passes,reset,setDemoPreview,activateGuest,bindConnect,applyServer,get master(){return master},get practice(){return master||runPractice}};
+ window.MATHAS_PROGRESS={unlocked,beginRun,recordStage,recordMode,recordSudden,recordScore,render,grade:color,passes,reset,setDemoPreview,activateGuest,bindConnect,applyServer,get decimalRoute(){return decimalRoute},get master(){return master},get practice(){return master||runPractice}};
  render();
 })();
 </script><script>
@@ -2377,8 +2443,9 @@ $('homeBtn').addEventListener('click',hideHelp);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('moveAbacus').classList.contains('hidden'))hideHelp()});
 })();
 </script>
-<script>
-/* Activité 3 — conversions d'entiers, avec manipulations locales (aucun serveur). */
+<script type="module">
+import {generateDecimalConversion,correctDecimalAnswer,abacusDigits} from './decimal-conversions.mjs';
+/* Activité 3 — conversions d'entiers et de décimaux. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const UNITS=['km','hm','dam','m','dm','cm','mm'];
@@ -2405,7 +2472,7 @@ function renderLives(){
  box.querySelector('.heart-status').textContent=lives+' vies restantes';
 }
 $('homeBtn').addEventListener('click',()=>$('recordLives').classList.add('hidden'));
-let selectedMode=null, pageNumber=0, recordStep=0, totalPages=1, runCorrect=0, runQuestions=0, suddenStreak=0, runFinished=false, runScore=0, runDots=[],runUsedHelp=false;
+let selectedMode=null, pageNumber=0, recordStep=0, totalPages=1, runCorrect=0, runQuestions=0, suddenStreak=0, runFinished=false, runScore=0,runRawScore=0, runDots=[],runUsedHelp=false;
 const helpRestricted=()=>selectedMode==='sudden'&&suddenStreak>=3;
 const unitsRestricted=()=>selectedMode==='sudden'&&suddenStreak>=1;
 const calcPoints=ex=>{
@@ -2430,7 +2497,7 @@ const paidHelp=ex=>(!!ex.usedUnits&&!freeHelp('units'))|| (!!ex.usedManip&&!free
 function hintLabel(ex,kind){
  if(freeHelp(kind))return 'Gratuit';
  if(kind==='units'&&ex.usedUnits||kind==='manip'&&ex.usedManip)return 'Déjà utilisé';
- const n=hintCost(ex,kind);return n?'−'+n+' point'+(n>1?'s':''):'Gratuit';
+ const n=hintCost(ex,kind);return n?'−'+n+' point'+(n>1?'s':'')+(window.MATHAS_PROGRESS.decimalRoute?' avant bonus':''):'Gratuit';
 }
 function scoreView(message){
  $('t3ScoreNow').textContent=`${runScore} ${runScore===1?'point':'points'}`;
@@ -2438,7 +2505,7 @@ function scoreView(message){
 }
 const random=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 const shuffle=arr=>{const x=[...arr];for(let i=x.length-1;i>0;i--){const j=random(0,i);[x[i],x[j]]=[x[j],x[i]]}return x};
-const nice=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const nice=n=>{const [whole,fraction]=String(n).split(',');return whole.replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(fraction===undefined?'':','+fraction)};
 const expected=(source,from,to)=>{
  const shift=POS[to]-POS[from];
  return shift>=0?source*10**shift:source/10**(-shift);
@@ -2480,6 +2547,16 @@ function digitsDifferent(kind,room){
  return Array.from({length:count},digit).join('')+repeatZero(tail);
 }
 function makeTask(from,to,kind='simple'){
+ if(window.MATHAS_PROGRESS.decimalRoute){
+  const maxDecimalPlaces=selectedMode==='sudden'?Math.min(6,1+Math.floor(suddenStreak/3)):Math.min(6,1+pageNumber);
+  for(let attempt=0;attempt<40;attempt++){
+   const task=generateDecimalConversion(from,to,{fractional:Math.random()<.85,maxDecimalPlaces});
+   const key='decimal:'+from+'/'+to+'/'+task.mm;
+   if(historyConversions.includes(key)&&attempt<39)continue;
+   historyConversions.push(key);if(historyConversions.length>80)historyConversions.shift();
+   return {...task,answer:'',open:false,units:false,shown:false,checked:false,status:'pending',help:null,helpUsed:false,usedManip:false,usedUnits:false,earnedPoints:null};
+  }
+ }
  const shift=POS[to]-POS[from];
  const room=roomFor(from,to);
  if(room<minRoom(kind))return null;
@@ -2544,6 +2621,7 @@ function choosePageTask(kind,usedPairs,usedSteps,usedDirections){
  throw new Error('Aucune conversion disponible');
 }
 function makeSeries(){
+ document.querySelector('.decimalCommaKey').classList.toggle('hidden',!window.MATHAS_PROGRESS.decimalRoute);
  const usedPairs=new Set(),usedSteps=new Set(),usedDirections=new Set();
  series=kindsForPage().map(kind=>choosePageTask(kind,usedPairs,usedSteps,usedDirections));
  // Les aides gratuites sont affichées dès le départ et n'empêchent pas la coupe.
@@ -2553,6 +2631,7 @@ function makeSeries(){
  $('t3PageLabel').textContent=selectedMode==='sudden'?`${recordVariant==='lives'?'3 vies':'Mort subite'} · Page ${pageNumber+1} · Exercice 1/5`:`Page ${pageNumber+1} / ${totalPages}`;
  $('t3Instructions').textContent=selectedMode==='sudden'&&recordVariant==='lives'?'3 vies : une erreur retire un cœur. Sans aide : 3 pts · Virgule : 2 pts · Unités : 1 pt.':selectedMode!=='sudden'?(selectedMode==='one'?'1 page : abaque et virgule gratuits ; les trophées restent accessibles.':selectedMode==='three'?'3 pages : abaque gratuit, virgule −1 point (trophée sans aide payante).':'5 pages : abaque −1, virgule −2, les deux −3 points ; trophée sans aide payante.'):suddenStreak===0?'Mort subite : une erreur termine la partie. Sans aide : 6 pts · Virgule : 4 pts · Unités : 2 pts.':suddenStreak<3?'Mort subite : unités verrouillées, manipulation encore autorisée.':'Mort subite : autonomie totale, aucune aide disponible.';
  $('t3Verify').classList.remove('hidden');$('t3New').classList.add('hidden');
+ if(window.MATHAS_PROGRESS.decimalRoute)$('t3Instructions').textContent+=' · Bonus décimal +25 % sur les points.';
  scoreView();renderAll();
 }
 async function startMode(mode,variant="sudden"){
@@ -2563,11 +2642,18 @@ async function startMode(mode,variant="sudden"){
  $('homeScreen').classList.add('hidden');$('moveScreen').classList.add('hidden');$('gameScreen').classList.add('hidden');
  $('convertScreen').classList.remove('hidden');$('homeBtn').classList.remove('hidden');$('helpBtn').classList.add('hidden');
  window.MATHAS_ABAQUE_PROOF.start(mode==='sudden'?(variant==='lives'?'lives':'sudden'):mode);
- recordVariant=variant;lives=3;selectedMode=mode;totalPages={one:1,three:3,five:5,sudden:Infinity}[mode];pageNumber=0;runCorrect=0;runQuestions=0;suddenStreak=0;runFinished=false;runScore=0;runDots=[];runUsedHelp=false;
+ recordVariant=variant;lives=3;selectedMode=mode;totalPages={one:1,three:3,five:5,sudden:Infinity}[mode];pageNumber=0;runCorrect=0;runQuestions=0;suddenStreak=0;runFinished=false;runScore=0;runRawScore=0;runDots=[];runUsedHelp=false;
  $('t3Layout').classList.remove('hidden');$('t3SessionHead').classList.remove('hidden');
  makeSeries();renderLives();window.scrollTo({top:0,behavior:'smooth'});
 }
 function makeHelp(ex){
+ if(window.MATHAS_PROGRESS.decimalRoute){
+  const {digits,positions}=abacusDigits(ex.mm),end=POS[ex.from];
+  const nonzero=positions.filter((_,i)=>digits[i]!=='0');
+  const first=Math.min(end,...nonzero),last=Math.max(end,...nonzero);
+  const placed=Array.from({length:last-first+1},(_,i)=>positions.indexOf(first+i));
+  return {digits:placed.map(i=>i<0?'0':digits[i]),positions:placed.map((_,i)=>first+i),original:end,comma:end,automatic:true,added:new Set(),removed:new Set()};
+ }
  const chars=String(ex.source).split('');
  const end=POS[ex.from],start=end-chars.length+1;
  return {digits:chars,positions:chars.map((_,i)=>start+i),original:end,comma:end,automatic:true,added:new Set(),removed:new Set()};
@@ -2908,7 +2994,7 @@ function finishRecordAnswer(){
   return;
  }
  window.MATHAS_ABAQUE_PROOF.first([ex]);
- const good=Number(ex.answer)===ex.result;
+ const good=answerIsCorrect(ex);
  ex.status=good?'good':'badFinal';
  ex.earnedPoints=good?calcPoints(ex):0;
  ex.open=false;ex.units=false;ex.helpValidated=true;
@@ -2917,7 +3003,7 @@ function finishRecordAnswer(){
  runQuestions++;
  if(good){
   suddenStreak++;
-  runScore+=ex.earnedPoints;
+  runRawScore+=ex.earnedPoints;runScore=Math.round(runRawScore*(window.MATHAS_PROGRESS.decimalRoute?1.25:1));
   if(recordVariant==='sudden')window.MATHAS_PROGRESS.recordSudden(suddenStreak,!runUsedHelp);
  }else lives=recordVariant==='lives'?lives-1:0;
  runFinished=lives===0;
@@ -2970,8 +3056,10 @@ function finishPage(firstGood,corrected=0){
  locked=true;runCorrect+=firstGood;runQuestions+=series.length;
  if(selectedMode!=='sudden')for(const ex of series)
   runDots.push(ex.status!=='good'?'red':ex.usedUnits?'purple':ex.usedManip?'blue':'green');
- const pagePoints=series.reduce((sum,ex)=>sum+calcPoints(ex),0);
- runScore+=pagePoints;
+ const previousScore=runScore;
+ runRawScore+=series.reduce((sum,ex)=>sum+calcPoints(ex),0);
+ runScore=Math.round(runRawScore*(window.MATHAS_PROGRESS.decimalRoute?1.25:1));
+ const pagePoints=runScore-previousScore;
  scoreView(`+${pagePoints} points sur cette ${selectedMode==='sudden'?'conversion':'page'}`);
  if(pagePoints>0)window.MATHAS_CELEBRATE?.toast(`+${pagePoints} points !`);
  const notifyRecord=(res)=>{
@@ -2999,6 +3087,7 @@ function finishPage(firstGood,corrected=0){
    window.MATHAS_CELEBRATE?.modal({title:grade==='red'?'Continue !':'Bravo !',emoji:grade==='red'?'✨':'🏆',text:grade==='red'?`Tu as obtenu ${runCorrect}/${total}. Il faut au moins 75 % pour valider cette série.`:`Série terminée : ${runCorrect}/${total}. Score : ${runScore} points.${recordResult.allRecord?' Nouveau record historique !':recordResult.dayRecord?' Record du jour battu !':''}`,buttons:[{label:'Accueil',action:()=>{$('homeBtn').click()}},{label:'Recommencer',action:()=>startMode(selectedMode)},{label:nextLabel,primary:true,action:nextAction}]});
  }
 }
+const answerIsCorrect=ex=>window.MATHAS_PROGRESS.decimalRoute?correctDecimalAnswer(ex.answer,ex):Number(ex.answer)===ex.result;
 function verify(){
  if(locked)return;
  const editable=series.map((ex,i)=>(selectedMode!=='sudden'||i===recordStep)&&['pending','retry'].includes(ex.status)?i:-1).filter(i=>i>=0);
@@ -3009,7 +3098,7 @@ function verify(){
  if(!correctionMode){
   const wrong=[];
   series.forEach((ex,i)=>{
-   if(Number(ex.answer)===ex.result){ex.status='good';ex.earnedPoints=calcPoints(ex)}
+   if(answerIsCorrect(ex)){ex.status='good';ex.earnedPoints=calcPoints(ex)}
    else{ex.status='retry';wrong.push(i)}
    ex.open=false;ex.units=false;ex.helpValidated=true;
   });
@@ -3023,7 +3112,7 @@ function verify(){
    setActive(wrong[0]);$('t3ExList').children[wrong[0]].querySelector('input').focus();return;
   }
  }else{
-  series.forEach(ex=>{if(ex.status==='retry')ex.status=Number(ex.answer)===ex.result?'corrected':'badFinal';ex.open=false;ex.units=false;ex.helpValidated=true});
+  series.forEach(ex=>{if(ex.status==='retry')ex.status=answerIsCorrect(ex)?'corrected':'badFinal';ex.open=false;ex.units=false;ex.helpValidated=true});
  }
  const firstGood=series.filter(ex=>ex.status==='good').length;
  const corrected=series.filter(ex=>ex.status==='corrected').length;
@@ -3048,7 +3137,7 @@ function setKey(k){
   if(nextBtn?.dataset.action==='validate'){verify();return}
   nextAnswer();return
  }
- if(k==='clear')val='';else if(k==='back')val=val.slice(0,-1);else if(/^\d$/.test(k)&&val.length<13)val+=k;
+ if(k==='clear')val='';else if(k==='back')val=val.slice(0,-1);else if(/^\d$/.test(k)&&val.length<13)val+=k;else if(window.MATHAS_PROGRESS.decimalRoute&&[',','.'].includes(k)&&!val.includes(',')&&val.length<12)val=(val||'0')+',';
  ex.answer=val;renderOne(activeIndex);
 }
 document.querySelectorAll('[data-t3key]').forEach(btn=>btn.addEventListener('click',()=>setKey(btn.dataset.t3key)));
@@ -3059,6 +3148,7 @@ document.addEventListener('keydown',e=>{
  const target=e.target;
  if(target instanceof HTMLElement && (target.matches('input:not(.t3Answer), textarea, select')||target.isContentEditable))return;
  if(/^[0-9]$/.test(e.key)){e.preventDefault();setKey(e.key)}
+ else if(window.MATHAS_PROGRESS.decimalRoute&&[',','.'].includes(e.key)){e.preventDefault();setKey(',')}
  else if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();setKey(e.key==='Backspace'?'back':'clear')}
 });
 // Le pavé fixe ne peut jamais remonter sur le bandeau Accueil (ni sur le profil Connect).
