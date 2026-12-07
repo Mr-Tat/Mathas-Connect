@@ -160,6 +160,7 @@ dialog.reward-detail{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh 
 .guide-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px}
 .guide-heading p{margin:3px 0 0;font-size:.88rem}
 .guide-settings{margin:0;gap:8px 12px;justify-content:flex-end}
+.guide-mode-group{display:inline-flex;align-items:center;gap:3px;max-width:100%}.guide-mode-group label{position:relative;cursor:pointer}.guide-mode-group input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.guide-mode-group span{display:grid;place-items:center;min-height:44px;padding:4px 9px;border:1px solid #9385a0;border-radius:8px;background:#fffdf6;color:#493b59;font-size:.88rem;font-weight:750;white-space:nowrap}.guide-mode-group input:checked+span{background:#397657;color:white;border-color:#397657}.guide-mode-group input:focus-visible+span{outline:2px solid #23465d;outline-offset:2px}
 .guide-head #closeHalfGuide{min-width:40px;min-height:40px;padding:4px 10px}
 .guide-head #guideNew{min-height:44px;padding:6px 10px}
 .guide-question{text-align:center;margin:3px 0}
@@ -216,7 +217,7 @@ dialog.reward-detail{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh 
  .guide-foot{font-size:.72rem}
 }
 </style></head><body>
-<header><div><strong>MATH'AS / LA MOITIÉ</strong> <small>· v0.3.12 Connect</small></div><div><button id="hubReturn" hidden>← Math’as</button> <button id="home" hidden>← Accueil</button> <button id="full">⛶ Plein écran</button></div></header>
+<header><div><strong>MATH'AS / LA MOITIÉ</strong> <small>· v0.3.13 Connect</small></div><div><button id="hubReturn" hidden>← Math’as</button> <button id="home" hidden>← Accueil</button> <button id="full">⛶ Plein écran</button></div></header>
 <aside id="connectAccount" hidden></aside><main id="app"></main><footer id="modeFooter">Progression enregistrée sur cet appareil · Mode libre</footer><button id="master" class="master-toggle" aria-pressed="false" aria-label="Master mode" title="Master mode" hidden>M</button>
 <dialog id="masterDialog" aria-labelledby="masterTitle"><form id="masterForm"><h2 id="masterTitle">Master mode</h2><label for="masterPassword">Mot de passe</label><input id="masterPassword" type="password" autocomplete="off" required autofocus><p id="masterError" role="alert" hidden>Mot de passe incorrect.</p><menu><button type="button" id="masterCancel">Annuler</button><button type="submit" class="primary">Valider</button></menu></form></dialog>
 <script>
@@ -349,24 +350,24 @@ if(old&&!old.finished&&!!old.practice===practice){document.getElementById("resum
 }
 // Guide indépendant : nombres entiers 1–20, aucun run, stockage ou appel Connect.
 function halfGuideModel(n){if(!Number.isInteger(n)||n<1||n>20)throw RangeError("guide : nombre hors limites");const half=Math.floor(n/2);return {n,half,odd:n%2===1,steps:Array.from({length:half},(_,i)=>(i+1)*2),answer:n/2}}
-function guideNumber(odd,previous){const pool=Array.from({length:10},(_,i)=>odd?2*i+1:2*i+2).filter(n=>n!==previous);return pool[Math.floor(Math.random()*pool.length)]}
+function guideNumber(mode,previous){const mixed=mode==="mixed",odd=mode==="odd"||mode===true;const pool=Array.from({length:mixed?20:10},(_,i)=>mixed?i+1:odd?2*i+1:2*i+2).filter(n=>n!==previous);return pool[Math.floor(Math.random()*pool.length)]}
 
 let lastGuideNumber=null;
 function newGuideState(){return {fingers:0,cut:null,twins:0,fingerUnit:false,pileUnit:false,twinUnit:false}}
-function guidePileTotal(n,state){return n-(state.pileUnit&&n%2?1:0)}
+function guidePileTotal(n,state){return n-(state.pileUnit?1:0)}
 function moveGuide(n,state,method,value){
  if(!Number.isInteger(value)||!Number.isInteger(method)||method<0||method>2)return state;
  const limit=method===1?guidePileTotal(n,state):10;
  return {...state,[["fingers","cut","twins"][method]]:Math.max(0,Math.min(limit,value))};
 }
-function toggleGuideUnit(n,state,i){
- if(n%2!==1)return state;
+function toggleGuideUnit(n,state,i,allowUnit=n%2===1){
+ if(!allowUnit)return state;
  if(i===0)return {...state,fingerUnit:!state.fingerUnit};
  if(i===1){const next={...state,pileUnit:!state.pileUnit};if(next.cut!==null)next.cut=Math.min(next.cut,guidePileTotal(n,next));return next}
  if(i===2)return {...state,twinUnit:!state.twinUnit};
  return state;
 }
-function guideRest(n,show){return n%2&&show?'<div class="guide-rest"><span class="guide-split-note">'+halfHtml+' <strong>0,5 + 0,5 = 1</strong> · une demi-unité pour chaque moitié.</span></div>':''}
+function guideRest(n,show,allowUnit=n%2===1){return allowUnit&&show?'<div class="guide-rest"><span class="guide-split-note">'+halfHtml+' <strong>0,5 + 0,5 = 1</strong> · une demi-unité pour chaque moitié.</span></div>':''}
 // Six complete vector poses, with the thumb in the continuous silhouette.
 function guideHandPose(count){
  const fingers=[{x:46,top:25,fold:75},{x:73,top:11,fold:70},{x:100,top:19,fold:74},{x:127,top:35,fold:81}];
@@ -405,27 +406,27 @@ function guideHands(count,unit=false){
 }
 function guideDots(k){return Array.from({length:k},()=>'<span class="guide-dot" aria-hidden="true"></span>').join("")}
 function guidePile(k){return '<div class="guide-pile"><strong>'+k+'</strong><div class="guide-pile-dots" aria-label="'+k+' boules">'+guideDots(k)+'</div></div>'}
-function guideMethodMarkup(n,i,state){
- if(i===0)return '<div class="guide-table-head"><p id="guideCount" class="guide-current" aria-live="polite"></p>'+(n%2?'<button type="button" class="guide-unit-toggle" id="guideFingerUnit" aria-label="Ajouter ou retirer une unité" aria-pressed="false">+1</button>':'')+'</div><p>Touche les mains pour lever un doigt et compter 2 de plus.</p><div class="guide-hands-wrap"><button type="button" class="guide-hands" id="guideHands" aria-label="Lever un doigt"></button><span id="guideFingerToken" hidden></span></div><div class="guide-controls"><button type="button" id="guideMinus">− Un doigt</button><button type="button" id="guideReset">↺ Remettre à zéro</button></div>';
- if(i===1)return '<p>Touche entre deux boules pour choisir la séparation. Tu peux la déplacer.'+(n%2?' Touche la dernière boule pour la mettre à part.':'')+'</p><div class="guide-cut-scroll"><div class="guide-cut-row">'+Array.from({length:n+1},(_,k)=>{
-  const last=n%2&&k===n-1;
+function guideMethodMarkup(n,i,state,allowUnit=n%2===1){
+ if(i===0)return '<div class="guide-table-head"><p id="guideCount" class="guide-current" aria-live="polite"></p>'+(allowUnit?'<button type="button" class="guide-unit-toggle" id="guideFingerUnit" aria-label="Ajouter ou retirer une unité" aria-pressed="false">+1</button>':'')+'</div><p>Touche les mains pour lever un doigt et compter 2 de plus.</p><div class="guide-hands-wrap"><button type="button" class="guide-hands" id="guideHands" aria-label="Lever un doigt"></button><span id="guideFingerToken" hidden></span></div><div class="guide-controls"><button type="button" id="guideMinus">− Un doigt</button><button type="button" id="guideReset">↺ Remettre à zéro</button></div>';
+ if(i===1)return '<p>Touche entre deux boules pour choisir la séparation. Tu peux la déplacer.'+(allowUnit?' Touche la dernière boule pour la mettre à part.':'')+'</p><div class="guide-cut-scroll"><div class="guide-cut-row">'+Array.from({length:n+1},(_,k)=>{
+  const last=allowUnit&&k===n-1;
   return '<button type="button" class="guide-cut" data-guide-cut="'+k+'" aria-label="Couper après '+k+' boule'+(k===1?'':'s')+'" aria-pressed="false"><span class="guide-cut-mark" aria-hidden="true"></span>'+(k<n&&!last?'<span class="guide-dot cut-dot" aria-hidden="true"></span>':'')+'</button>'
- }).join("")+(n%2?'<button type="button" id="guideLastBall" style="--guide-last-center:'+n*44+'px" aria-label="Mettre à part la dernière boule" aria-pressed="false"><span class="guide-dot"></span></button>':'')+'</div></div><div class="guide-pile-summary"><p id="guidePileCount" class="guide-current" aria-live="polite"></p><span id="guidePileExtra" class="guide-pile-extra" hidden>+ '+tokenHtml+'</span></div>';
- return '<div id="guideTwinSum" class="guide-sum"><span id="guideTwinA" class="guide-same"></span><span>+</span><span id="guideTwinB" class="guide-same"></span>'+(n%2?'<button type="button" id="guideTwinUnit" class="guide-twin-unit" aria-label="Ajouter une unité" aria-pressed="false"><span>+</span><span class="guide-empty-token" aria-hidden="true"></span></button>':'')+'<span id="guideTwinTotal" aria-live="polite"></span></div><div id="guideTwinPiles" class="guide-piles"></div><label class="guide-slider-label" for="guideTwins">Fais varier les deux nombres ensemble.</label><div class="guide-slider-row"><span>0</span><input id="guideTwins" type="range" min="0" max="10" step="1" value="'+state.twins+'"><span>10</span></div>';
+ }).join("")+(allowUnit?'<button type="button" id="guideLastBall" style="--guide-last-center:'+n*44+'px" aria-label="Mettre à part la dernière boule" aria-pressed="false"><span class="guide-dot"></span></button>':'')+'</div></div><div class="guide-pile-summary"><p id="guidePileCount" class="guide-current" aria-live="polite"></p><span id="guidePileExtra" class="guide-pile-extra" hidden>+ '+tokenHtml+'</span></div>';
+ return '<div id="guideTwinSum" class="guide-sum"><span id="guideTwinA" class="guide-same"></span><span>+</span><span id="guideTwinB" class="guide-same"></span>'+(allowUnit?'<button type="button" id="guideTwinUnit" class="guide-twin-unit" aria-label="Ajouter une unité" aria-pressed="false"><span>+</span><span class="guide-empty-token" aria-hidden="true"></span></button>':'')+'<span id="guideTwinTotal" aria-live="polite"></span></div><div id="guideTwinPiles" class="guide-piles"></div><label class="guide-slider-label" for="guideTwins">Fais varier les deux nombres ensemble.</label><div class="guide-slider-row"><span>0</span><input id="guideTwins" type="range" min="0" max="10" step="1" value="'+state.twins+'"><span>10</span></div>';
 }
 function openHalfGuide(){
  if(officialRequired&&!official||document.querySelector("dialog.half-guide[open]"))return;
- let n=guideNumber(false,lastGuideNumber),selected=-1,state=newGuideState();lastGuideNumber=n;const d=document.createElement("dialog");d.className="half-guide";d.setAttribute("aria-labelledby","halfGuideTitle");
+ let mode="even",n=guideNumber(mode,lastGuideNumber),selected=-1,state=newGuideState();const allowUnit=()=>mode!=="even";lastGuideNumber=n;const d=document.createElement("dialog");d.className="half-guide";d.setAttribute("aria-labelledby","halfGuideTitle");
  const methods=["Table de 2","Partage en 2 tas","Addition de deux identiques"];
- d.innerHTML='<div class="guide-head"><div class="guide-heading"><h2 id="halfGuideTitle">Comment diviser par 2 ?</h2><p class="muted">Choisis une méthode, puis manipule.</p></div><div class="guide-settings"><label class="guide-check"><input id="guideOdd" type="checkbox"> Nombre impair</label><button type="button" id="guideNew">↻ Nouveau calcul</button></div><button type="button" id="closeHalfGuide" aria-label="Fermer le guide">✕</button></div><div class="guide-question"><div class="guide-calculation" id="guideCalculation"></div><div class="guide-calc-note" id="guideCalcNote"></div></div><div class="guide-cards">'+methods.map((title,i)=>'<section class="guide-method"><div class="guide-method-head"><h3>'+title+'</h3><label class="guide-check"><input type="checkbox" data-guide-method="'+i+'" aria-label="Afficher '+title+'"></label></div><p class="guide-placeholder">Coche pour manipuler.</p><div class="guide-method-body" hidden></div></section>').join("")+'</div><div class="guide-response"><div class="guide-answer-line"><label for="guideAnswer">Ta réponse :</label><input id="guideAnswer" inputmode="none" autocomplete="off" aria-label="Ta réponse"><button type="button" class="primary" id="guideValidate">Vérifier</button></div><div class="guide-keypad" aria-label="Pavé du guide">'+["1","2","3","4","5","6","7","8","9","0",",","⌫"].map(k=>'<button type="button" data-guide-key="'+k+'">'+k+'</button>').join("")+'</div><p class="guide-feedback" id="guideFeedback" role="status"></p><p class="guide-foot">Guide libre · Aucun score, XP ou déblocage.</p></div>';
+ d.innerHTML='<div class="guide-head"><div class="guide-heading"><h2 id="halfGuideTitle">Comment diviser par 2 ?</h2><p class="muted">Choisis une méthode, puis manipule.</p></div><div class="guide-settings"><div class="guide-mode-group" role="group" aria-label="Type de calcul"><label><input id="guideEven" type="radio" name="guideMode" value="even" checked><span>Pairs</span></label><label><input id="guideOdd" type="radio" name="guideMode" value="odd"><span>Impairs</span></label><label><input id="guideMixed" type="radio" name="guideMode" value="mixed"><span>Mélangés</span></label></div><button type="button" id="guideNew">↻ Nouveau calcul</button></div><button type="button" id="closeHalfGuide" aria-label="Fermer le guide">✕</button></div><div class="guide-question"><div class="guide-calculation" id="guideCalculation"></div><div class="guide-calc-note" id="guideCalcNote"></div></div><div class="guide-cards">'+methods.map((title,i)=>'<section class="guide-method"><div class="guide-method-head"><h3>'+title+'</h3><label class="guide-check"><input type="checkbox" data-guide-method="'+i+'" aria-label="Afficher '+title+'"></label></div><p class="guide-placeholder">Coche pour manipuler.</p><div class="guide-method-body" hidden></div></section>').join("")+'</div><div class="guide-response"><div class="guide-answer-line"><label for="guideAnswer">Ta réponse :</label><input id="guideAnswer" inputmode="none" autocomplete="off" aria-label="Ta réponse"><button type="button" class="primary" id="guideValidate">Vérifier</button></div><div class="guide-keypad" aria-label="Pavé du guide">'+["1","2","3","4","5","6","7","8","9","0",",","⌫"].map(k=>'<button type="button" data-guide-key="'+k+'">'+k+'</button>').join("")+'</div><p class="guide-feedback" id="guideFeedback" role="status"></p><p class="guide-foot">Guide libre · Aucun score, XP ou déblocage.</p></div>';
  document.body.append(d);
- const find=s=>d.querySelector(s),answer=find("#guideAnswer"),feedback=find("#guideFeedback"),odd=find("#guideOdd");
+ const find=s=>d.querySelector(s),answer=find("#guideAnswer"),feedback=find("#guideFeedback");
  const clear=()=>{answer.value="";feedback.textContent="";feedback.classList.remove("bad")};
  function paint(i,body){
   if(i===0){
    const hands=find("#guideHands");hands.innerHTML=guideHands(state.fingers,state.fingerUnit);hands.setAttribute("aria-label","Lever un doigt : "+state.fingers+" levés sur 10");find("#guideMinus").disabled=state.fingers===0;
    find("#guideCount").textContent=state.fingers+" doigt"+(state.fingers===1?"":"s")+" · compté : "+(state.fingers*2+(state.fingerUnit?1:0));
-   if(n%2){const unit=find("#guideFingerUnit"),token=find("#guideFingerToken");unit.setAttribute("aria-pressed",String(state.fingerUnit));unit.innerHTML=state.fingerUnit?"−1":"+1";token.hidden=!state.fingerUnit;token.innerHTML=state.fingerUnit?tokenHtml:""}
+   if(allowUnit()){const unit=find("#guideFingerUnit"),token=find("#guideFingerToken");unit.setAttribute("aria-pressed",String(state.fingerUnit));unit.innerHTML=state.fingerUnit?"−1":"+1";token.hidden=!state.fingerUnit;token.innerHTML=state.fingerUnit?tokenHtml:""}
   }
   if(i===1){
    const cut=state.cut,total=guidePileTotal(n,state);body.querySelectorAll("[data-guide-cut]").forEach(b=>{const k=Number(b.dataset.guideCut);b.hidden=k>total;b.classList.toggle("chosen",cut===k);b.classList.toggle("left-group",cut!==null&&k<cut);b.classList.toggle("right-group",cut!==null&&k>=cut);b.setAttribute("aria-pressed",String(cut===k))});
@@ -433,20 +434,20 @@ function openHalfGuide(){
    find("#guidePileCount").textContent=cut===null?total+" boule"+(total===1?"":"s")+" à partager":cut+" et "+(total-cut);find("#guidePileExtra").hidden=!state.pileUnit||cut===null;
   }
   if(i===2){const k=state.twins;find("#guideTwinA").textContent=k;find("#guideTwinB").textContent=k;const unit=find("#guideTwinUnit");if(unit){unit.setAttribute("aria-pressed",String(state.twinUnit));unit.setAttribute("aria-label",state.twinUnit?"Retirer une unité":"Ajouter une unité");unit.innerHTML='<span>+</span>'+(state.twinUnit?tokenHtml:'<span class="guide-empty-token" aria-hidden="true"></span>')}find("#guideTwinTotal").textContent="= ...";find("#guideTwinPiles").innerHTML=guidePile(k)+guidePile(k)}
-  body.querySelector(".guide-remainder-slot").innerHTML=guideRest(n,i===0?state.fingerUnit:i===1?state.pileUnit:state.twinUnit);
+  body.querySelector(".guide-remainder-slot").innerHTML=guideRest(n,i===0?state.fingerUnit:i===1?state.pileUnit:state.twinUnit,allowUnit());
  }
  function updateCards(){d.querySelectorAll(".guide-method").forEach((card,i)=>{
   const body=card.querySelector(".guide-method-body"),active=selected===i;card.classList.toggle("active",active);card.querySelector("[data-guide-method]").checked=active;body.hidden=!active;card.querySelector(".guide-placeholder").hidden=active;
-  body.innerHTML=active?guideMethodMarkup(n,i,state)+'<div class="guide-remainder-slot"></div>':"";
+  body.innerHTML=active?guideMethodMarkup(n,i,state,allowUnit())+'<div class="guide-remainder-slot"></div>':"";
   if(!active)return;
   const move=value=>{state=moveGuide(n,state,i,value);paint(i,body)};
-  if(i===0){find("#guideHands").onclick=()=>move(state.fingers+1);find("#guideMinus").onclick=()=>{move(state.fingers-1);if(state.fingers===0)find("#guideHands").focus()};find("#guideReset").onclick=()=>{state={...state,fingers:0,fingerUnit:false};paint(i,body)};if(n%2)find("#guideFingerUnit").onclick=()=>{state=toggleGuideUnit(n,state,0);paint(i,body)}}
-  if(i===1){body.querySelectorAll("[data-guide-cut]").forEach(b=>b.onclick=()=>move(Number(b.dataset.guideCut)));if(n%2)find("#guideLastBall").onclick=()=>{state=toggleGuideUnit(n,state,1);paint(i,body)}}
-  if(i===2){find("#guideTwins").oninput=e=>move(Number(e.target.value));if(n%2)find("#guideTwinUnit").onclick=()=>{state=toggleGuideUnit(n,state,2);paint(i,body)}}
+  if(i===0){find("#guideHands").onclick=()=>move(state.fingers+1);find("#guideMinus").onclick=()=>{move(state.fingers-1);if(state.fingers===0)find("#guideHands").focus()};find("#guideReset").onclick=()=>{state={...state,fingers:0,fingerUnit:false};paint(i,body)};if(allowUnit())find("#guideFingerUnit").onclick=()=>{state=toggleGuideUnit(n,state,0,allowUnit());paint(i,body)}}
+  if(i===1){body.querySelectorAll("[data-guide-cut]").forEach(b=>b.onclick=()=>move(Number(b.dataset.guideCut)));if(allowUnit())find("#guideLastBall").onclick=()=>{state=toggleGuideUnit(n,state,1,allowUnit());paint(i,body)}}
+  if(i===2){find("#guideTwins").oninput=e=>move(Number(e.target.value));if(allowUnit())find("#guideTwinUnit").onclick=()=>{state=toggleGuideUnit(n,state,2,allowUnit());paint(i,body)}}
   paint(i,body);
   if(i===1&&state.cut!==null){const b=body.querySelector('[data-guide-cut="'+state.cut+'"]');if(b){const sc=body.querySelector(".guide-cut-scroll");sc.scrollLeft=Math.max(0,b.offsetLeft-sc.clientWidth/2)}}
  })}
- function update(){lastGuideNumber=n;state=newGuideState();find("#guideCalculation").textContent=n+" : 2 = ?";find("#guideCalcNote").innerHTML=n%2?"Nombre impair : une unité peut être mise à part.":"";clear();updateCards()}
+ function update(){lastGuideNumber=n;state=newGuideState();find("#guideCalculation").textContent=n+" : 2 = ?";find("#guideCalcNote").innerHTML=mode==="odd"?"Nombre impair : une unité peut être mise à part.":"";clear();updateCards()}
  function check(){const value=parse10(answer.value);feedback.classList.toggle("bad",value!==n*5);feedback.textContent=value===null?"Écris ta réponse.":value===n*5?"Bravo ! Tu as trouvé la moitié.":"Réessaie, tu peux afficher une méthode."}
  function key(k){let a=answer.selectionStart??answer.value.length,z=answer.selectionEnd??a;if(k==="⌫"){if(a===z)a=Math.max(0,a-1);answer.value=answer.value.slice(0,a)+answer.value.slice(z);z=a}else{answer.value=answer.value.slice(0,a)+k+answer.value.slice(z);z=a+k.length}answer.focus();answer.setSelectionRange(z,z);feedback.textContent=""}
  answer.readOnly=touchEntry;answer.onpointerdown=e=>{if(e.pointerType==="touch")answer.readOnly=true};
@@ -454,8 +455,8 @@ function openHalfGuide(){
  answer.oninput=()=>{feedback.textContent=""};
  d.querySelectorAll("[data-guide-key]").forEach(b=>{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>key(b.dataset.guideKey)});
  d.querySelectorAll("[data-guide-method]").forEach(c=>{c.onchange=()=>{selected=c.checked?Number(c.dataset.guideMethod):-1;updateCards()};c.closest(".guide-method-head").onclick=e=>{if(!e.target.closest("label,input"))c.click()}});
- odd.onchange=()=>{n=guideNumber(odd.checked,n);update()};
- find("#guideNew").onclick=()=>{n=guideNumber(odd.checked,n);update()};find("#guideValidate").onclick=check;
+ d.querySelectorAll('input[name="guideMode"]').forEach(input=>{input.onchange=()=>{if(input.checked){mode=input.value;n=guideNumber(mode,n);update()}}});
+ find("#guideNew").onclick=()=>{n=guideNumber(mode,n);update()};find("#guideValidate").onclick=check;
  find("#closeHalfGuide").onclick=()=>d.close();d.addEventListener("close",()=>d.remove(),{once:true});
  update();d.showModal();find("#closeHalfGuide").focus();
 }
