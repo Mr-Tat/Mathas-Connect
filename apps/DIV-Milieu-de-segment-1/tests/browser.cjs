@@ -215,12 +215,12 @@ const http=require("node:http"),fs=require("node:fs");
  assert.equal(await page.locator(".sheet-segment > g").evaluateAll(gs=>new Set(gs.map(g=>g.getAttribute("transform"))).size)>1,true);
  await page.locator("[data-geo-select=\"0\"]").press("Enter");
  const n=await page.evaluate(()=>current().n);
- async function pick(mm){
+ async function pick(mm,place=true){
    const point=await page.locator("#rulerHit").evaluate((el,mm)=>{const p=el.ownerSVGElement.createSVGPoint();p.x=35+mm*4;p.y=82;const t=p.matrixTransform(el.getScreenCTM());return {x:t.x,y:t.y}},mm);
    await page.mouse.move(point.x,point.y);
-   await page.locator('#lens [data-tick="'+mm+'"]').click();
+   if(place)await page.locator('#lens [data-tick="'+mm+'"]').click();
  }
- await pick(n);
+ await pick(n,false);
  const zoomGeometry=await page.evaluate(()=>{
    const lens=document.querySelector("#lens svg");
    const ticks=[...lens.querySelectorAll("[data-tick]")];
@@ -247,13 +247,12 @@ const http=require("node:http"),fs=require("node:fs");
  assert.equal(await page.locator(".pencil-mark").count(),0,"aucun trait en mesure");
  assert.equal(await page.locator("#lens").evaluate(el=>getComputedStyle(el).borderTopColor),"rgb(119, 86, 164)");
  assert.equal(await page.locator("#lensWindow").getAttribute("stroke"),"#7756a4");
- assert.equal(await page.locator('input[data-field="measure"]').getAttribute("inputmode"),"none");
- assert.equal(await page.locator('input[data-field="measure"]').inputValue(),"");
- await page.locator('input[data-field="measure"]').fill(String(n/10).replace(".",","));
- await page.locator("#ok").click();
- assert.equal(await page.locator('input[data-field="answer"]').getAttribute("inputmode"),"none");
- await page.locator('input[data-field="answer"]').fill(String(n/20).replace(".",","));
- await page.locator("#ok").click();
+ assert.equal(await page.locator(".stepbar").count(),0);
+ const measures=page.locator('input[data-field="measure"]');assert.equal(await measures.count(),2);assert.equal(await measures.first().getAttribute("inputmode"),"none");assert.equal(await measures.first().inputValue(),"");
+ await measures.first().fill("99,1");assert.equal(await measures.last().inputValue(),"99,1");await measures.last().fill("88,2");assert.equal(await measures.first().inputValue(),"88,2");
+ await page.locator('input[data-field="answer"]').fill("77");await page.locator("#ok").click();assert.equal(await page.evaluate(()=>current().first===null&&current().evidence.attempts.length===0),true);
+ assert.equal(await page.locator(".geo-correction").count(),0);
+ for(const width of [320,390,1100]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"placement direct "+width)}
  await pick(n/2);
  assert.equal(await page.locator(".pencil-mark.normal").count(),1);assert.equal(await page.locator(".pencil-mark.zoom").count(),1);
  assert.equal(await page.locator(".pencil-mark.normal line").getAttribute("x1"),String(35+n/2*4));
@@ -269,6 +268,7 @@ const http=require("node:http"),fs=require("node:fs");
  assert.equal(await page.evaluate(()=>run.id),geometryId);
  await page.locator("[data-geo-select=\"2\"]").press("Enter");assert.equal(await page.evaluate(()=>run.index===2),true);
  const chosen=await page.evaluate(()=>current().n);const pt=await page.locator("#rulerHit").evaluate((el,mm)=>{const p=el.ownerSVGElement.createSVGPoint();p.x=35+mm*4;p.y=82;const t=p.matrixTransform(el.getScreenCTM());return {x:t.x,y:t.y}},chosen);await page.mouse.click(pt.x,pt.y);assert.equal(await page.evaluate(()=>current().lensLocked&&!current().done),true);assert.equal(await page.locator(".pencil-mark.normal").count(),0);const locked=await page.evaluate(()=>current().lens);await page.mouse.move(pt.x+10,pt.y);assert.equal(await page.evaluate(()=>current().lens),locked);await page.mouse.click(pt.x,pt.y);assert.equal(await page.evaluate(()=>current().lensLocked),false);
+ await pick(chosen);await page.locator("#ok").click();assert.equal(await page.locator(".geo-correction").count(),1);assert.equal(await page.locator(".geo-correction-mark").count(),2);assert.equal(await page.evaluate(()=>current().first===false&&!current().done),true);await pick(chosen/2);await page.locator("#ok").click();assert.equal(await page.evaluate(()=>current().done&&run.correct===1),true);
  await page.locator("#home").click();await page.locator("#discard").click();
  }
  await page.setViewportSize({width:320,height:740});
