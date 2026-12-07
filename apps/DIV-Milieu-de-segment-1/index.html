@@ -385,7 +385,7 @@ function guideHandPose(count){
   }
  }
  outline+=" C158 106 156 125 146 137 Q135 151 121 151 L119 158 Q95 162 68 158 Z";
- const thumb=count>0?'<path d="M45 91 Q52 107 60 118 Q43 111 33 104" fill="none" stroke="#b47a4d" stroke-opacity=".65" stroke-width="1.4"/>':'<path d="M36 101 Q39 89 51 92 C63 94 79 105 85 115 Q92 128 81 133 Q72 137 59 128 L45 119" fill="url(#guideFoldSkin)" stroke="#ae744b" stroke-width="1.3"/><path d="M70 111 Q79 110 83 118 Q86 125 79 128 Q73 129 68 122 Z" fill="#fbe0d2" stroke="#cc967d" stroke-width=".7"/>';
+ const thumb=count>0?'<path d="M45 91 Q51 106 60 118" fill="none" stroke="#b47a4d" stroke-opacity=".65" stroke-width="1.4"/>':'<path d="M36 101 Q39 89 51 92 C63 94 79 105 85 115 Q92 128 81 133 Q72 137 59 128 L45 119" fill="url(#guideFoldSkin)" stroke="#ae744b" stroke-width="1.3"/><path d="M70 111 Q79 110 83 118 Q86 125 79 128 Q73 129 68 122 Z" fill="#fbe0d2" stroke="#cc967d" stroke-width=".7"/>';
  return '<path class="guide-hand-outline" d="'+outline+'" fill="url(#guidePalmSkin)" stroke="#ac754a" stroke-width="1.6" stroke-linejoin="round"/><path d="M69 145 Q89 129 114 136" fill="none" stroke="#c58a5b" stroke-width="1.3" stroke-linecap="round"/>'+details+thumb;
 }
 const guideHandPoses=Array.from({length:6},(_,n)=>guideHandPose(n));
