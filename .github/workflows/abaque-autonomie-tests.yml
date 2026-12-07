@@ -30,6 +30,7 @@ jobs:
           tests/abaque-record-pages-and-xp204.test.mjs
           tests/abaque-sudden-pages-contract.test.mjs
           tests/abaque-four-unlock-modes.test.mjs
+          tests/abaque-decimal-contract.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
