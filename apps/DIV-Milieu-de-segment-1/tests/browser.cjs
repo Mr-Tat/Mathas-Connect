@@ -131,8 +131,8 @@ const http=require("node:http"),fs=require("node:fs");
  await page.evaluate(()=>{Math.random=window.guideRandomOriginal});
  await method(1).check();
  for(const width of [320,390,1100]){await page.setViewportSize({width,height:800});assert.equal(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,"guide sans débordement "+width);assert.ok((await guide.locator('[data-guide-cut="10"]').boundingBox()).width>=44)}
- await guide.locator("#closeHalfGuide").click();await guide.waitFor({state:"detached"});
- await page.locator("#openHalfGuide").click();assert.notEqual(await guide.locator("#guideCalculation").innerText(),"20 : 2 = ?");await guide.locator("#closeHalfGuide").click();await guide.waitFor({state:"detached"});
+ const previousGuideCalculation=await guide.locator("#guideCalculation").innerText();await guide.locator("#closeHalfGuide").click();await guide.waitFor({state:"detached"});
+ await page.locator("#openHalfGuide").click();assert.notEqual(await guide.locator("#guideCalculation").innerText(),previousGuideCalculation);await guide.locator("#closeHalfGuide").click();await guide.waitFor({state:"detached"});
  assert.equal(await page.evaluate(()=>JSON.stringify({progress,storage:Object.entries(localStorage),run})),guideBefore,"guide sans mutation");
  assert.equal(await page.locator('[data-start="odd"]').isDisabled(),true);
  await page.locator('[data-start="even"]').click();
