@@ -108,8 +108,8 @@ test('La moitié : GoTrue, Deno, PostgREST et Chromium réels, uniquement base j
   for(let i=0;i<6;i++){
    await page.locator('[data-geo-select="'+i+'"]').click();
    const n=await page.evaluate(()=>current().n);
-   await page.locator('input[data-field="answer"]').fill(String(n/20).replace('.',','));
-   await page.locator('#ok').click();
+   assert.equal(await page.locator(".stepbar").count(),0);assert.equal(await page.locator('input[data-field="measure"]').count(),0);
+   if(i%2===0)await page.locator('input[data-field="answer"]').fill("99");
    const mm=n/2,pt=await page.locator('#rulerHit').evaluate((el,mm)=>{const p=el.ownerSVGElement.createSVGPoint();p.x=35+mm*4;p.y=82;const t=p.matrixTransform(el.getScreenCTM());return {x:t.x,y:t.y}},mm);
    await page.mouse.move(pt.x,pt.y);
    await page.locator('#lens [data-tick="'+mm+'"]').click();

@@ -11,8 +11,9 @@ const domain=(n,kind)=>range(n,1,200)&&n%2===0&&(
  kind==="decimalGeo"?n>=20&&n%10!==0:n%10!==0);
 const keys=(obj,allowed)=>obj&&typeof obj==="object"&&!Array.isArray(obj)&&Object.keys(obj).every(k=>allowed.includes(k));
 export function judgeNativeCompletion(p){
- if(!keys(p,["version","activity","mode","items"])||p.version!==PROOF_VERSION||typeof p.activity!=="string"||!Object.hasOwn(config,p.activity)||!Array.isArray(p.items))fail();
- const [count,kind,steps]=config[p.activity],challenge=p.mode!==null;
+ if(!keys(p,["version","activity","mode","items"])||![PROOF_VERSION,2].includes(p.version)||typeof p.activity!=="string"||!Object.hasOwn(config,p.activity)||!Array.isArray(p.items))fail();
+ const [count,kind,legacySteps]=config[p.activity],challenge=p.mode!==null;
+ const direct=p.version===2;if(direct&&!p.activity.startsWith("g"))fail();const steps=direct?["place"]:legacySteps;
  if(challenge&&(!["sudden","lives"].includes(p.mode)||!["gi2","g3"].includes(p.activity)))fail();
  if(!challenge&&p.items.length!==count||challenge&&!p.items.length)fail();
  const limit=p.mode==="sudden"?1:3;
@@ -23,7 +24,7 @@ export function judgeNativeCompletion(p){
   if(!keys(item,["n","helps","attempts"])||!domain(item.n,kind)||!Array.isArray(item.helps)||!Array.isArray(item.attempts)||!item.attempts.length)fail();
   if(challenge&&used.size===cycleSize)used.clear();
   if(used.has(item.n))fail();used.add(item.n);
-  const h=item.helps;if(new Set(h).size!==h.length||h.some(x=>!["manip","decomp"].includes(x))||
+  const h=item.helps;if(direct&&h.length)fail();if(new Set(h).size!==h.length||h.some(x=>!["manip","decomp"].includes(x))||
    h.length&&(challenge||p.activity==="even")||h.includes("decomp")&&item.n%10===0||
    item.n%10!==0&&h.includes("manip")&&!h.includes("decomp"))fail();
   assistedItems+=Number(h.length>0);helpActivations+=h.length;
