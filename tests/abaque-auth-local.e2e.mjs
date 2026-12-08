@@ -71,7 +71,23 @@ test('Chromium + Auth réels : autorisation décimale, saisie, ACK, bascule et r
   const afterClassic=(await request(pupil,'load',{clientSchema:2})).data;
   assert.equal(afterClassic.revision,beforeClassic.revision+1,'la preuve classique suivante est acceptée');
   assert.equal(afterClassic.xp.appXp,40,'aucun double crédit');
+  // Two real tabs share the same approved identity and durable offline queue.
+  const second=await h.context.newPage();second.setDefaultTimeout(15000);
+  await second.goto(game);await expectConnected(second);
+  await second.addLocatorHandler(second.locator('#abaque-projection-consent[open]'),async()=>{await second.locator('#abaque-share-no').click()});
+  await page.locator('[data-mode="one"]').click();await page.locator('.t3Ex').first().waitFor({state:'visible'});
+  await second.locator('[data-mode="one"]').click();await second.locator('.t3Ex').first().waitFor({state:'visible'});
+  h.offline(true);await inputConversion(page);await modal(page,'Accueil');await inputConversion(second);await modal(second,'Accueil');
+  assert.equal(await pending(page),2,'les deux preuves restent stockées, même avec deux onglets préchargés');
+  h.offline(false);h.dropNextAck();await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await page.waitForFunction(()=>!document.querySelector('#abaque-connect-panel button').disabled);
+  await second.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await second.waitForFunction(()=>!document.querySelector('#abaque-connect-panel button').disabled);
+  if(await pending(page))await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await page.waitForFunction(()=>{const key=Object.keys(localStorage).find(k=>k.startsWith('mathas.abaque.connect.'));return key&&JSON.parse(localStorage.getItem(key)).pending.length===0;});
   snap=(await request(pupil,'load',{clientSchema:2})).data;
+  assert.equal(snap.revision,afterClassic.revision+2,'deux preuves distinctes, malgré ACK perdu et onglets concurrents');assert.equal(snap.xp.appXp,40);
+  await second.close();
   assert.equal(snap.state.decimal.modeScores.one,4);assert.equal(snap.state.modeScores.one,4);
   const old=(await request(pupil,'load')).data;assert.equal(old.xp.max,204);assert.equal(old.activityAccess.decimalAllowed,false);
  }finally{await mode('all_open',false);await h.context.close();}
@@ -112,7 +128,7 @@ async function browserPage(identity,{teacher=false}={}){
  const external=[],errors=[];let offline=false,dropAck=false,heldLoad=null;
  await page.addInitScript(({key,session})=>{if(session)localStorage.setItem(key,JSON.stringify(session));else localStorage.removeItem(key);},{key:teacher?'mathas-connect-professor-auth-v1':'sb-awmhpfofacaglewammxt-auth-token',session:identity?.session??null});
  page.on('pageerror',error=>errors.push(error.message));
- await page.route('**/*',async route=>{
+ await context.route('**/*',async route=>{
   const url=route.request().url();
   if(url.startsWith(config.static+'/')||url.startsWith(config.api+'/'))return route.continue();
   if(url==='https://esm.sh/@supabase/supabase-js@2.95.0')return route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:readFileSync(config.lab+'/browser-sdk.mjs')});

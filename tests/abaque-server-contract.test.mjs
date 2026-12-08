@@ -6,7 +6,7 @@ import {createAbaqueHandler} from '../supabase/functions/connect-abaque/handler.
 import {resolveAbaqueAccess} from '../supabase/functions/connect-abaque/access-policy.mjs';
 import {build,moves,classic,record,pilotClass} from './fixtures/abaque-events.mjs';
 const authId='00000000-0000-4000-8000-000000000011',studentId='00000000-0000-4000-8000-000000000012';
-const storage=()=>{const data=new Map();return {getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)}};
+const storage=()=>{const data=new Map();return {getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k),key:i=>[...data.keys()][i]??null,get length(){return data.size}}};
 
 test('Abaque serveur : vrais seuils, scores et preuves de fin ; aucune récompense déclarée par le client',()=>{
  assert.equal(judgeCompletion(build(10)).firstTry,10);
@@ -39,7 +39,7 @@ test('Abaque file : réponse perdue, doublon idempotent, époque périmée et st
  const queue=createAbaqueQueue({storage:saved,classId:pilotClass,authSubject:authId,studentId,post});
  queue.initialize(0,0);queue.enqueue(event);assert.equal(await queue.flush(),false);assert.equal(queue.pending(),1);assert.equal(await queue.flush(),true);
  queue.enqueue(build());queue.initialize(2,1);assert.equal(queue.pending(),0);assert.equal(queue.quarantined(),1);
- const broken={getItem:()=>null,setItem:()=>{throw Error('disk_full')}};
+ const broken=storage();broken.setItem=()=>{throw Error('disk_full')};
  const full=createAbaqueQueue({storage:broken,classId:pilotClass,authSubject:authId,studentId,post});
  full.initialize(0,0);assert.throws(()=>full.enqueue(build()),/storage/);assert.equal(full.pending(),1,'le résultat reste en mémoire si le stockage échoue');
 });

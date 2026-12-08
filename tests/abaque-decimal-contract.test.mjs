@@ -39,7 +39,7 @@ test('V5 keeps its original points and judgement structure',()=>{
 });
 
 test('V6 teacher revocation quarantines only the denied proof; classic queue continues',async()=>{
- const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+ const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i]??null,get length(){return store.size}};
  const id='12345678-1234-4234-8234-123456789abc',other='12345678-1234-4234-8234-123456789abd';
  const states=[],sent=[];
  const queue=createAbaqueQueue({storage,classId:id,authSubject:id,studentId:id,onState:(s,e,p)=>states.push([s,p?.eventId]),post:async b=>{
@@ -54,4 +54,30 @@ test('V6 teacher revocation quarantines only the denied proof; classic queue con
  assert.ok(states.some(([s,p])=>s==='decimal-refused'&&p===id));
  assert.ok(states.some(([s,p])=>s==='saved'&&p===other));
  const persisted=JSON.parse(store.get(queue.key));assert.equal(persisted.quarantine[0].event.eventId,id);
+});
+
+test('two stale tabs retain both offline proofs and rebase a stale revision without double credit',async()=>{
+ const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i]??null,get length(){return store.size}};
+ const id='12345678-1234-4234-8234-123456789abc',other='12345678-1234-4234-8234-123456789abd';
+ let revision=0;const receipts=new Set();let fail=true;
+ const post=async b=>{
+  if(fail)throw Error('offline');
+  const base={ok:true,studentId:id,appKey:'abaque-longueurs',authSubject:id,classId:id,resetEpoch:0};
+  if(b.action==='load')return {...base,revision};
+  const duplicate=receipts.has(b.event.eventId);
+  if(!duplicate&&b.revision!==revision)throw Object.assign(Error('revision_conflict'),{status:409,code:'revision_conflict'});
+  if(!duplicate){receipts.add(b.event.eventId);revision++;}
+  return {...base,eventId:b.event.eventId,revision,duplicate};
+ };
+ const options={storage,classId:id,authSubject:id,studentId:id,post};
+ // A legacy queue must survive a new-client migration, even in a stale tab.
+ const oldKey='mathas.abaque.connect.'+[id,id,id].join('.')+'.v1';
+ storage.setItem(oldKey,JSON.stringify({pending:[{event:event(),epoch:0}],quarantine:[]}));
+ const a=createAbaqueQueue(options),b=createAbaqueQueue(options);a.initialize(0,0);b.initialize(0,0);
+ assert.equal(b.enqueue(event({eventId:other})),true);
+ assert.equal(a.pending(),2);assert.equal(b.pending(),2);
+ assert.equal(await a.flush(),false);assert.equal(a.pending(),2);
+ fail=false;assert.equal(await a.flush(),true);assert.equal(b.pending(),0);assert.equal(revision,2);
+ const third='12345678-1234-4234-8234-123456789abe';assert.equal(b.enqueue(event({eventId:third})),true);
+ assert.equal(await b.flush(),true);assert.equal(revision,3);assert.equal(a.pending(),0);assert.equal(receipts.size,3);
 });
