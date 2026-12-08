@@ -97,7 +97,7 @@ docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_
 for migration in "$ROOT/supabase/release-candidates/20261130_abaque_replay_xp.sql" "$ROOT/supabase/migrations/20261201080000_abaque_free_hints_v5.sql" "$ROOT/supabase/migrations/20261204083000_abaque_four_modes_full_open.sql"; do
  docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 < "$migration" >/dev/null
 done
-docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 < "$ROOT/supabase/release-candidates/20261208_abaque_decimal_v6.sql" >/dev/null
+docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 < "$ROOT/supabase/migrations/20261208140000_abaque_decimal_v6.sql" >/dev/null
 # Only the disposable TEST-class fixture can open every classroom activity.
 # No real visibility or teaching preference is ever changed.
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 <<'SQL' >/dev/null
