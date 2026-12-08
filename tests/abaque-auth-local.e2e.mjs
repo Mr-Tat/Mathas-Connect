@@ -39,6 +39,7 @@ test('Chromium + Auth réels : autorisation décimale, saisie, ACK, bascule et r
   await mode('all_open_decimal',true);
   await page.reload();await expectConnected(page);
   await page.locator('#decimalRouteToggle').click();
+  await page.waitForFunction(()=>document.body.classList.contains('decimal-route'));
   assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('decimal-route')),true);
   assert.equal(await page.locator('#personalTrophyCount').textContent(),'0 / 4');
   assert.equal(await page.locator('#launchBtn').evaluate(el=>el.classList.contains('inactivePrerequisite')),true);
