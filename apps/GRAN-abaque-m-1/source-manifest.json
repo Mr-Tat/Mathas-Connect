@@ -6,7 +6,7 @@
   "baselineSourceCommit": "7dc9dc00e87302d5aafa1c9d131e500a57419c1d",
   "baselineSourceSha256": "6af3f61d544dbd473db8a506d5340b304b39b78a3c747fd7a709dfae5244803f",
   "appKey": "abaque-longueurs",
-  "status": "candidate-connect-closed",
+  "status": "v6-backend-live-pages-pending",
   "connectEnabled": true,
   "sourceFiles": {
     "index.html": "273778728fc5d0b298c42581fb17bf7ba4095ba5eadcce1a10c86098239acaac",
@@ -56,8 +56,10 @@
     "connect/completion-contract.mjs",
     "connect/native-bridge.js",
     "connect/professeur.mjs",
-    "connect/projection-share.mjs"
+    "connect/projection-share.mjs",
+    "connect/offline-queue.mjs"
   ],
   "gameOriginalSourceCommit": "69ed04ece90faae317dee8a2ce2d6c4224d0d763",
-  "gameOriginalSourceSha256": "1d3c50dde603f872213750eafcdcb365815b5a6ae6ac538b8bdcee1372e06896"
+  "gameOriginalSourceSha256": "1d3c50dde603f872213750eafcdcb365815b5a6ae6ac538b8bdcee1372e06896",
+  "sourcePublishedCommit": "131d3c8f7a17261679abf3ca2c18fb286d39336e"
 }

@@ -44,3 +44,8 @@ Les six scénarios historiques Auth locale sont verts (48046471285) ; le nouveau
 
 ### Préparation de la publication V6
 - Recette Auth locale réelle complète SUCCESS (48077171349), incluant 1/3/5 pages, records, coupures, ACK et onglets. SQL isolé et projection verts. Copies versionnées strictement identiques aux candidats ; workflow PostgreSQL teste ces copies au bon moment. Nouveau contrôle Pages post-fusion : manifeste source complet, moteur commun et empreintes des fichiers effectivement servis. Aucun SQL/Edge LIVE au moment de ce commit.
+
+### Mise en production backend — 08/12/2026
+- Candidat fonctionnel 6c9e16fe7521d1a1bfd1c78ad831aec96163f43f : 22/22 CI SUCCESS. Copies de migration identiques aux candidats testés. Préflight : anciennes Edge identiques aux sources de référence, contraintes historiques compatibles, aucune RPC V2 déjà présente.
+- Supabase migrations appliquées avec succès, identifiants LIVE `20261208141225` (abaque_decimal_v6) et `20261208141230` (abaque_decimal_projection_v6). Fichiers versionnés renommés aux versions réelles pour éviter un rejeu par le CLI. Défaut decimal_allowed=false, non-null ; RPC V2 service_role uniquement, anon/authenticated refusés.
+- Edge actives : connect-abaque v16, connect-projection-v2 v15, JWT true. PR source #9 fusionnée : 131d3c8f7a17261679abf3ca2c18fb286d39336e ; publication Pages à vérifier. Aucun réglage de classe existant ni résultat d’élève réel modifié. PR Connect #415 à fusionner, contrôle Pages après fusion.

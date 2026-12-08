@@ -47,7 +47,7 @@ jobs:
             ['abaque-m-1/','abaque-source/index.html'],
             ...['index.html','decimal-conversions.mjs','abaque.css','demo-controls.mjs','xp-hints.mjs'].map(f=>['abaque-m-1/'+f,'abaque-source/'+f]),
             ...['decimal-conversions.mjs','connect/bootstrap.mjs','connect/offline-queue.mjs','connect/completion-contract.mjs','connect/native-bridge.js','connect/professeur.mjs','connect/projection-share.mjs','source-manifest.json'].map(f=>['Mathas-Connect/'+a+f,a+f]),
-            ...['index.html','app.js'].map(f=>['Mathas-Connect/'+f,f])
+            ...['index.html','app.js','projection-v2.html','projection-v2-live.js'].map(f=>['Mathas-Connect/'+f,f])
           ].map(([path,file])=>({path,expected:hash(readFileSync(file))}));
           for(let attempt=0;attempt<42;attempt++){
             const outcomes=await Promise.all(checks.map(async ({path,expected})=>{

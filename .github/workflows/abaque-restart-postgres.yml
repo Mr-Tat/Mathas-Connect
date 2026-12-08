@@ -71,14 +71,14 @@ jobs:
       - run: node --test tests/abaque-restart-scope.runtime.mjs
       - name: Appliquer le candidat V6 uniquement dans PostgreSQL jetable
         run: |
-          cmp supabase/release-candidates/20261208_abaque_decimal_v6.sql supabase/migrations/20261208140000_abaque_decimal_v6.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208140000_abaque_decimal_v6.sql
+          cmp supabase/release-candidates/20261208_abaque_decimal_v6.sql supabase/migrations/20261208141225_abaque_decimal_v6.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208141225_abaque_decimal_v6.sql
       - name: Projection V6 dans la base jetable
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/postgres/calculs-melanges-projection-fixture.sql
           psql -v ON_ERROR_STOP=1 -f tests/postgres/abaque-decimal-projection-fixture.sql
-          cmp supabase/release-candidates/20261208_abaque_decimal_projection_v6.sql supabase/migrations/20261208140100_abaque_decimal_projection_v6.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208140100_abaque_decimal_projection_v6.sql
+          cmp supabase/release-candidates/20261208_abaque_decimal_projection_v6.sql supabase/migrations/20261208141230_abaque_decimal_projection_v6.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208141230_abaque_decimal_projection_v6.sql
       - run: node --test tests/abaque-decimal-postgres.runtime.mjs
       - name: Rejeu CE et Mélange — tranches exactes sur profils fictifs
         run: |
