@@ -2507,6 +2507,7 @@ const calcPoints=ex=>{
  return helpPoints*(selectedMode==='sudden'&&recordVariant==='sudden'?2:1);
 };
 function hintCost(ex,kind){
+ if(ex.status==='retry')return 0;
  const before=calcPoints({...ex,status:'good',earnedPoints:null});
  const after=calcPoints({...ex,status:'good',earnedPoints:null,usedUnits:!!ex.usedUnits||kind==='units',usedManip:!!ex.usedManip||kind==='manip'});
  return Math.max(0,before-after);
@@ -2514,6 +2515,7 @@ function hintCost(ex,kind){
 const freeHelp=kind=>selectedMode==='one'||(selectedMode==='three'&&kind==='units');
 const paidHelp=ex=>(!!ex.usedUnits&&!freeHelp('units'))|| (!!ex.usedManip&&!freeHelp('manip'));
 function hintLabel(ex,kind){
+ if(ex.status==='retry')return 'Gratuit';
  if(freeHelp(kind))return 'Gratuit';
  if(kind==='units'&&ex.usedUnits||kind==='manip'&&ex.usedManip)return 'Déjà utilisé';
  const n=hintCost(ex,kind);return n?'−'+n+' point'+(n>1?'s':'')+(window.MATHAS_PROGRESS.decimalRoute?' avant bonus':''):'Gratuit';
@@ -2745,7 +2747,7 @@ function renderAll(){
    article.querySelector('.t3ConfirmCancel').focus({preventScroll:true});
   };
   const openManip=()=>{
-   ex.open=true;ex.usedManip=true;ex.helpUsed=paidHelp(ex);runUsedHelp=runUsedHelp||ex.helpUsed;
+   ex.open=true;if(ex.status!=='retry'){ex.usedManip=true;ex.helpUsed=paidHelp(ex);runUsedHelp=runUsedHelp||ex.helpUsed;}
    if(!ex.help)ex.help=makeHelp(ex);
    renderOne(i);
   };
@@ -2759,7 +2761,7 @@ function renderAll(){
   article.querySelector('.t3UnitsBtn').addEventListener('click',()=>{
    if(unitsRestricted()||ex.helpValidated||locked||(selectedMode==='sudden'&&i!==recordStep))return;
    if(ex.units){ex.units=false;renderOne(i);return;}
-   const openAbacus=()=>{ex.units=true;ex.usedUnits=true;ex.helpUsed=paidHelp(ex);runUsedHelp=runUsedHelp||ex.helpUsed;if(!ex.help)ex.help=makeHelp(ex);renderOne(i)};
+   const openAbacus=()=>{ex.units=true;if(ex.status!=='retry'){ex.usedUnits=true;ex.helpUsed=paidHelp(ex);runUsedHelp=runUsedHelp||ex.helpUsed;}if(!ex.help)ex.help=makeHelp(ex);renderOne(i)};
    const loss=hintCost(ex,'units');
    if(loss===0||ex.usedUnits){openAbacus();return;}
    ask(openAbacus,loss);
@@ -3132,7 +3134,7 @@ function verify(){
   series.forEach((ex,i)=>{
    if(answerIsCorrect(ex)){ex.status='good';ex.earnedPoints=calcPoints(ex)}
    else{ex.status='retry';wrong.push(i)}
-   ex.open=false;ex.units=false;ex.helpValidated=true;
+   ex.open=false;ex.units=false;ex.helpValidated=ex.status!=='retry';
   });
   if(wrong.length){
    correctionMode=true;
