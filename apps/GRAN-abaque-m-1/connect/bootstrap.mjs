@@ -1,4 +1,4 @@
-import {createAbaqueQueue} from './offline-queue.mjs?v=20261208-decimal-v6';
+import {createAbaqueQueue} from './offline-queue.mjs?v=20261208-decimal-v6-relock';
 // La projection est facultative : son chargement ne doit JAMAIS bloquer l'Abaque.
 import {APP_KEY} from './completion-contract.mjs?v=20261208-decimal-v6';
 import {createXpHints} from '../xp-hints.mjs';
@@ -122,8 +122,8 @@ async function connect(){
  let profileRead=null,profileReadAgain=false;
  // Initialiser le jeu sans attendre les fichiers de la projection (CDN/cache/réseau scolaire).
  // Si ce module n'est pas accessible, les exercices, points et XP restent fonctionnels.
- let projectionShare={offer(){},ack(){},flush(){}};
- const projectionReady=import('./projection-share.mjs?v=20261208-decimal-v6')
+ let projectionShare={offer(){},ack(){},flush(){},discard(){}};
+ const projectionReady=import('./projection-share.mjs?v=20261208-decimal-v6-relock')
   .then(({createAbaqueProjectionShare})=>{
    projectionShare=createAbaqueProjectionShare({
     classId:CLASS,base:BASE,key:KEY,appKey:APP_KEY,
@@ -210,6 +210,9 @@ async function connect(){
    if(value.xp.delta>0&&!value.duplicate&&!celebrated)window.MATHAS_CELEBRATE?.toast('+'+value.xp.delta+' XP');
   }else if(state==='pending'){details.textContent='Résultat conservé en attente de synchronisation.';if(queue.pending()>=100){setInert(true);details.textContent='100 résultats en attente. Reconnecte-toi avant une nouvelle partie.';}}
   else if(state==='offline'){document.documentElement.dataset.abaqueOnline='false';hideRemaining();details.textContent='Hors connexion : résultats conservés sur cet appareil.';}
+  else if(state==='decimal-refused'){
+   hideRemaining();projectionShare.discard(event);details.textContent='Ce résultat décimal a été refusé après modification des autorisations. Il reste conservé sur cet appareil, sans XP ni projection. Le parcours classique reste disponible.';
+  }
   else if(state==='quarantined')details.textContent='Les résultats antérieurs à la remise à zéro restent archivés et ne seront pas recrédités.';
   else if(state==='conflict'){hideRemaining();setInert(true);details.textContent='Le parcours a changé sur le serveur. Réessaie la connexion avant de continuer.';}
   else if(state==='unauthorized'){hideRemaining();setInert(true);document.documentElement.dataset.abaquePending='true';label.textContent='Session à reconnecter';dot.hidden=true;face.hidden=true;face.style.display='none';xp.textContent='';details.textContent='La session ou l’appareil n’est plus approuvé. Reconnecte-toi depuis le HUB.';}

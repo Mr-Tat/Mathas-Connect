@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createAbaqueQueue} from '../apps/GRAN-abaque-m-1/connect/offline-queue.mjs';
 import {judgeCompletion} from '../apps/GRAN-abaque-m-1/connect/completion-contract.mjs';
 
 const event=(overrides={})=>({
@@ -35,4 +36,22 @@ test('V6 rejects non-teaching units, sub-millimetre source and spoofed points',(
 test('V5 keeps its original points and judgement structure',()=>{
  const e=event({version:5,route:undefined,tasks:Array.from({length:4},()=>({from:'m',to:'cm',source:2,answer:200,manip:true,units:true}))});
  const j=judgeCompletion(e);assert.equal(j.points,12);assert.equal(j.firstTry,4);assert.equal(j.cleanPerfect,true);assert.equal(Object.hasOwn(j,'route'),false);
+});
+
+test('V6 teacher revocation quarantines only the denied proof; classic queue continues',async()=>{
+ const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+ const id='12345678-1234-4234-8234-123456789abc',other='12345678-1234-4234-8234-123456789abd';
+ const states=[],sent=[];
+ const queue=createAbaqueQueue({storage,classId:id,authSubject:id,studentId:id,onState:(s,e,p)=>states.push([s,p?.eventId]),post:async b=>{
+  sent.push(b.event.eventId);
+  if(b.event.version===6)throw Object.assign(Error('teacher_authorization_required'),{status:403,code:'teacher_authorization_required'});
+  return {ok:true,eventId:b.event.eventId,studentId:id,appKey:'abaque-longueurs',authSubject:id,resetEpoch:0,revision:b.revision+1};
+ }});
+ queue.initialize(0,0);
+ assert.equal(queue.enqueue(event()),true);
+ assert.equal(queue.enqueue(event({eventId:other,version:5,route:undefined,tasks:Array.from({length:4},()=>({from:'m',to:'cm',source:2,answer:200,manip:true,units:true}))})),true);
+ assert.equal(await queue.flush(),true);assert.deepEqual(sent,[id,other]);assert.equal(queue.pending(),0);assert.equal(queue.quarantined(),1);assert.equal(queue.version().revision,1);
+ assert.ok(states.some(([s,p])=>s==='decimal-refused'&&p===id));
+ assert.ok(states.some(([s,p])=>s==='saved'&&p===other));
+ const persisted=JSON.parse(store.get(queue.key));assert.equal(persisted.quarantine[0].event.eventId,id);
 });

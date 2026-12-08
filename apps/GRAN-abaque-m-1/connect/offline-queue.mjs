@@ -28,6 +28,13 @@ export function createAbaqueQueue({storage,classId,authSubject,studentId,post,on
       (!ack.duplicate&&ack.revision!==revision+1))throw Error('invalid_ack');
      revision=ack.revision;pending.shift();persist();onState('saved',ack,item.event);
     }catch(error){
+     // A revoked decimal permission rejects this proof, not the pupil identity.
+     // Keep the refused proof locally, without replay or credit, and drain other work.
+     if(item.event.version===6&&error.status===403&&['teacher_authorization_required','activity_locked'].includes(error.code)){
+      quarantine=[...quarantine,item].slice(-100);pending.shift();
+      try{persist();}catch{return false;}
+      onState('decimal-refused',error,item.event);continue;
+     }
      if([401,403].includes(error.status)||error.code==='identity_binding_conflict')blocked='auth';
      if(error.code==='identity_binding_conflict'){blocked='auth';onState('unauthorized',error);}
      else if(error.status===409){blocked='conflict';onState('conflict',error);}

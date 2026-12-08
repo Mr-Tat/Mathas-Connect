@@ -51,9 +51,26 @@ test('Chromium + Auth réels : autorisation décimale, saisie, ACK, bascule et r
   await page.locator('#decimalRouteToggle').click();assert.equal(await page.locator('#personalTrophyCount').textContent(),'0 / 6');
   await page.locator('[data-mode="one"]').click();await inputConversion(page);await modal(page,'Accueil');
   await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('40 XP acquis'));
+  // Start a real decimal exercise before the teacher relocks it; the final proof
+  // is recorded locally while Edge is unreachable, then rejected on reconnect.
+  await page.locator('#decimalRouteToggle').click();
+  await page.waitForFunction(()=>document.body.classList.contains('decimal-route'));
+  await page.locator('[data-mode="one"]').click();
+  await page.locator('.t3Ex').first().waitFor({state:'visible'});
+  h.offline(true);await inputConversion(page);await modal(page,'Accueil');
+  assert.equal(await pending(page),1);
   await mode('all_open',false);
-  await page.reload();await expectConnected(page);
+  h.offline(false);await page.reload();await expectConnected(page);
+  await page.waitForFunction(()=>{const key=Object.keys(localStorage).find(k=>k.startsWith('mathas.abaque.connect.'));const q=key&&JSON.parse(localStorage.getItem(key));return q&&q.pending.length===0&&q.quarantine.length===1;});
   assert.equal(await page.locator('#decimalRouteToggle').isVisible(),false);
+  assert.equal(await page.locator('html').getAttribute('data-abaque-blocked'),null);
+  const beforeClassic=(await request(pupil,'load',{clientSchema:2})).data;
+  assert.equal(beforeClassic.xp.appXp,40,'aucun nouveau crédit après le refus décimal');
+  await page.locator('[data-mode="one"]').click();await inputConversion(page);await modal(page,'Accueil');
+  await page.waitForFunction(()=>document.querySelector('#abaque-connect-panel')?.textContent.includes('Résultats enregistrés.'));
+  const afterClassic=(await request(pupil,'load',{clientSchema:2})).data;
+  assert.equal(afterClassic.revision,beforeClassic.revision+1,'la preuve classique suivante est acceptée');
+  assert.equal(afterClassic.xp.appXp,40,'aucun double crédit');
   snap=(await request(pupil,'load',{clientSchema:2})).data;
   assert.equal(snap.state.decimal.modeScores.one,4);assert.equal(snap.state.modeScores.one,4);
   const old=(await request(pupil,'load')).data;assert.equal(old.xp.max,204);assert.equal(old.activityAccess.decimalAllowed,false);

@@ -95,6 +95,7 @@ export function createAbaqueProjectionShare({classId,base,key,appKey,token,ident
     if(read().some(x=>x.eventId===event.eventId))void publish(event.eventId);
    }
   },
+  discard(event){if(uuid.test(event?.eventId)){if(offered?.eventId===event.eventId)close();acked.delete(event.eventId);drop(event.eventId);}},
   flush(){for(const item of read())void publish(item.eventId);}
  });
 }
