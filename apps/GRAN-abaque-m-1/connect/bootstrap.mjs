@@ -123,7 +123,7 @@ async function connect(){
  // Initialiser le jeu sans attendre les fichiers de la projection (CDN/cache/réseau scolaire).
  // Si ce module n'est pas accessible, les exercices, points et XP restent fonctionnels.
  let projectionShare={offer(){},ack(){},flush(){}};
- const projectionReady=import('./projection-share.mjs?v=20261116-optional-1')
+ const projectionReady=import('./projection-share.mjs?v=20261208-decimal-v6')
   .then(({createAbaqueProjectionShare})=>{
    projectionShare=createAbaqueProjectionShare({
     classId:CLASS,base:BASE,key:KEY,appKey:APP_KEY,
@@ -228,7 +228,7 @@ async function connect(){
   if(previousEpoch===null||previousEpoch!==snapshot.resetEpoch)window.MATHAS_PROGRESS.bindConnect({classId:CLASS,authSubject:subject,studentId:pupil},snapshot);
   else window.MATHAS_PROGRESS.applyServer(snapshot);
   window.MATHAS_ABAQUE_PROOF.configure(event=>{
-   try{if(queue.enqueue(event)){if(event.version!==6)projectionShare.offer(event);void queue.flush();}}
+   try{if(queue.enqueue(event)){projectionShare.offer(event);void queue.flush();}}
    catch(error){handleState(error.message==='invalid_completion'?'rejected':'storage-error');}
   },()=>queue.version().resetEpoch);
   draw(snapshot,online);delete document.documentElement.dataset.abaquePending;

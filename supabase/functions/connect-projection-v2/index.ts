@@ -98,14 +98,15 @@ Deno.serve(async(req:Request)=>{
    const mixed=b.appKey==='melange-calculs-ecrits';
    const abaque=b.appKey==='abaque-longueurs';
    const certified=addition||multiplication||subtraction||mixed||abaque;
+   if(abaque&&b.abaqueRoute!==undefined&&!['classic','decimal'].includes(b.abaqueRoute))return deny('invalid_route',400);
    if(b.action==='student-score-history'){
     if(!certified)return deny('unsupported_score_history',400);
-    const {data,error}=await db.rpc(abaque?'connect_projection_abaque_summary_v1'
+    const {data,error}=await db.rpc(abaque?(b.abaqueRoute==='decimal'?'connect_projection_abaque_summary_v2':'connect_projection_abaque_summary_v1')
      :mixed?'connect_projection_mixed_verified_summary_v1'
      :multiplication?'connect_projection_mul_verified_summary_v1'
      :subtraction?'connect_projection_sub_verified_summary_v1'
      :'connect_projection_addition_score_summary_v1',{
-     p_student:studentId,p_class:b.classId,p_app:b.appKey
+     p_student:studentId,p_class:b.classId,p_app:b.appKey,...(abaque&&b.abaqueRoute==='decimal'?{p_route:'decimal'}:{})
     });
     if(error||data?.ok!==true)throw Error('score_summary_unavailable');
     return respond(data);
@@ -143,6 +144,9 @@ Deno.serve(async(req:Request)=>{
   ]);
   if(!teacher.length||!principal)return deny('forbidden',403);
   if(b.action==='teacher-load'){
+   if(b.abaqueRoute!==undefined&&!['classic','decimal'].includes(b.abaqueRoute))return deny('invalid_route',400);
+   const abaqueRoute=b.abaqueRoute==='decimal'?'decimal':'classic';
+   const matchingAbaqueRoute=(e:any)=>e.app_key!=='abaque-longueurs'||(String(e.game_mode||'').startsWith('decimal:')===(abaqueRoute==='decimal'));
    const comparisons=Array.isArray(b.comparisons)?b.comparisons:[];
    if(comparisons.length>4||comparisons.some((id:any)=>!uuid(id)))return deny('comparisons',400);
    const classIds=distinct([b.classId,...comparisons]);
@@ -168,7 +172,7 @@ Deno.serve(async(req:Request)=>{
    const teacherId=teacherPlayerRows[0]?.student_id??null;
    const bestByClass=new Map();
    await Promise.all(classIds.map(async id=>{
-    const {data,error}=await db.rpc('connect_projection_best_scores_v1',{p_class:id});
+    const {data,error}=await db.rpc(abaqueRoute==='decimal'?'connect_projection_best_scores_v2':'connect_projection_best_scores_v1',{p_class:id,...(abaqueRoute==='decimal'?{p_abaque_route:abaqueRoute}:{})});
     if(error)throw Error('best_scores_unavailable');
     bestByClass.set(id,data??[]);
    }));
@@ -185,7 +189,7 @@ Deno.serve(async(req:Request)=>{
      const pageSize=800,maxPages=12;
      for(let page=0;page<maxPages;page++){
       const rows=await records(db.from('connect_projection_score_events')
-       .select('student_id,class_id,app_key,event_id,game_score,game_points,played_at,captured_at')
+       .select('student_id,class_id,app_key,event_id,game_mode,game_score,game_points,played_at,captured_at')
        .in('class_id',classIds).in('student_id',memberIds).in('app_key',keys)
        .gte('played_at',dailyWindow.start).lt('played_at',dailyWindow.end)
        .order('played_at',{ascending:false}).order('event_id',{ascending:false})
@@ -203,7 +207,7 @@ Deno.serve(async(req:Request)=>{
       .in('event_id',eventIds.slice(i,i+150)).in('class_id',classIds).limit(300)));
     }
     dailyBest=summarizeDailyPublishedScores({
-     events:dailyEvents,consents:shared,periods:periodRows,nowMs:Date.now()
+     events:dailyEvents.filter(matchingAbaqueRoute),consents:shared,periods:periodRows,nowMs:Date.now()
     });
    }catch{
     // Never silently pass a partial or unverified list off as today's scores.
@@ -282,11 +286,11 @@ Deno.serve(async(req:Request)=>{
       .limit(140)):[];
      const roster=(classes.find((c:any)=>c.classId===b.classId)?.students||[])
       .map((s:any)=>({...s,projectionOptIn:(profileMap.get(s.id) as any)?.projection_opt_in===true}));
-     exploits=buildProjectionExploits({classId:b.classId,roster,trophies,
-      scoreEvents,consents,scorePeriods:periodRows,nowMs:Date.now()});
+     exploits=buildProjectionExploits({classId:b.classId,roster,trophies:trophies.filter((t:any)=>t.app_key!=='abaque-longueurs'||(String(t.trophy_key).startsWith('abaque:decimal:')===(abaqueRoute==='decimal'))),
+      scoreEvents:scoreEvents.filter(matchingAbaqueRoute),consents,scorePeriods:periodRows,nowMs:Date.now()});
     }catch{exploitsStatus='unavailable';}
    }
-   return respond({ok:true,classes,appKeys:keys,exploits,exploitsStatus,
+   return respond({ok:true,classes,appKeys:keys,exploits,exploitsStatus,abaqueRoute,
     todayDate:dailyWindow.day,todayStatus});
   }
   if(b.action==='teacher-save-options'){

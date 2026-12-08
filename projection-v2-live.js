@@ -28,6 +28,7 @@ const allKeys=apps.map(a=>a.key);
 const percentageKeys=allKeys.filter(k=>!['abaque-longueurs','milieu-segment'].includes(k)); // Abaque : score uniquement
 let client=null,classesAvailable=[],data=null,fetching=false,refreshTicket=0;
 let hasLoaded=false,connected=false,optionsLoaded=false,pendingReset=null;
+let abaqueRoute='classic';
 let scoreMode='today'; // new default; the manually shared historical score stays available
 let nextRefreshAt=0,refreshCycleStartedAt=0,refreshPausedAt=0;
 const tracker=createOvertakeTracker(),localRises=new Map();
@@ -78,6 +79,7 @@ function clearBoard(message){
  $('exploits').replaceChildren();$('app-tabs').replaceChildren();
  $('visible-app-count').textContent='Projection masquée';
  $('reset-password').value='';
+ if($('abaque-projection-route'))$('abaque-projection-route').disabled=true;
  for(const id of ['settings-left'])$(id).disabled=true;
  note(message);
 }
@@ -106,10 +108,11 @@ async function refresh(){
  if(fetching||!connected)return;
  fetching=true;const ticket=++refreshTicket;
  $('load-real').disabled=true;
+ if($('abaque-projection-route'))$('abaque-projection-route').disabled=true;
  note('Chargement protégé des classements…');
  try{
   let result=await call('connect-projection-v2','teacher-load',{
-   comparisons:comparedIds(),showTeacher:$('show-teacher').checked
+   comparisons:comparedIds(),showTeacher:$('show-teacher').checked,abaqueRoute
   });
   if(ticket!==refreshTicket)return;
   const principal=result.classes.find(c=>c.classId===classId);
@@ -128,7 +131,7 @@ async function refresh(){
      rotationSeconds:40};
     if(comparedIds().length){
      result=await call('connect-projection-v2','teacher-load',{
-      comparisons:comparedIds(),showTeacher:$('show-teacher').checked
+      comparisons:comparedIds(),showTeacher:$('show-teacher').checked,abaqueRoute
      });
      if(ticket!==refreshTicket)return;
     }
@@ -143,6 +146,8 @@ async function refresh(){
   }
   // Observe every enabled app, including those not currently on screen.
   // A new verified score can queue an animation, but cannot play on another app.
+  if((result.abaqueRoute||'classic')!==abaqueRoute)throw Error('Parcours Abaque non disponible sur le serveur.');
+  apps.find(a=>a.key==='abaque-longueurs').title='Abaque · '+(abaqueRoute==='decimal'?'Décimal':'Classique');
   observeRankings(result);
   data=result;
   hasLoaded=true;
@@ -157,6 +162,7 @@ async function refresh(){
   else note('Erreur : '+message);
  }finally{
   fetching=false;$('load-real').disabled=false;
+  if($('abaque-projection-route'))$('abaque-projection-route').disabled=!connected;
   // Après une lecture manuelle ou automatique, repartir de zéro pour 20 s.
   // Après un échec, réessayer dans 20 s sans rafale de requêtes.
   if(ticket===refreshTicket&&connected&&hasLoaded)startRefreshCycle();
@@ -191,7 +197,7 @@ function snapshotFor(appKey,result){
   return [id,c?.scorePeriods?.find(p=>p.appKey===appKey)?.since||''];
  });
  return {appKey,context:JSON.stringify({classIds,periodStates,teacher:$('show-teacher').checked,
-   scoreMode,calendarDay:scoreMode==='today'?result.todayDate:null}),
+   abaqueRoute:appKey==='abaque-longueurs'?abaqueRoute:null,scoreMode,calendarDay:scoreMode==='today'?result.todayDate:null}),
   rows:rankMultiClass({classes:result.classes,primaryClassId:classId,
    scoreClassIds:compared,appKey,limit:16,includeTeacher:$('show-teacher').checked,
    scoreField:rankingField()})};
@@ -643,7 +649,7 @@ $('reset-apply').onclick=async()=>{
  const app=apps.find(a=>a.key===pendingReset);
  const password=$('reset-password').value;
  if(!password)return note('Saisis ton mot de passe professeur.');
- if(!window.confirm('Réinitialiser UNIQUEMENT les scores projetés de '+app.title+' pour '+classLabel+' ?\nLes %, vrais résultats, XP et trophées restent intacts.'))return;
+ if(!window.confirm('Réinitialiser UNIQUEMENT les scores projetés de '+ (app.key==='abaque-longueurs'?'Abaque (classique ET décimal)':app.title)+' pour '+classLabel+' ?\nLes %, vrais résultats, XP et trophées restent intacts.'))return;
  $('reset-apply').disabled=true;
  try{
   await call('connect-projection-v2','teacher-reset-score',{appKey:pendingReset,password});
@@ -658,6 +664,12 @@ for(const button of document.querySelectorAll('#score-mode-switch button[data-sc
  button.addEventListener('click',()=>chooseScoreMode(button.dataset.scoreMode));
 }
 paintScoreMode();
+if($('abaque-projection-route'))$('abaque-projection-route').onchange=async e=>{
+ const next=e.target.value;if(fetching||!connected||!['classic','decimal'].includes(next)||next===abaqueRoute)return;
+ abaqueRoute=next;cancelPlayback();tracker.clear();localRises.clear();data=null;
+ $('ranking-board').replaceChildren();$('classes').replaceChildren();$('exploits').replaceChildren();$('app-tabs').replaceChildren();
+ await refresh();
+};
 $('load-real').onclick=refresh;
 window.addEventListener('pagehide',()=>{stopRefreshTicker();clearBoard('Projection masquée en quittant la page.')});
 async function initialize(){
@@ -676,6 +688,7 @@ async function initialize(){
   classesAvailable=(dashboard.classes||[]).filter(c=>c?.id&&typeof c.name==='string'&&!c.name.includes('TEST'));
   if(!classesAvailable.some(c=>c.id===classId))return note('Tu ne gères pas la classe demandée.');
   connected=true;$('load-real').disabled=false;
+  if($('abaque-projection-route'))$('abaque-projection-route').disabled=false;
   note('Clique sur Afficher / Actualiser pour charger '+classLabel+'.');
  }catch(error){note('Connexion refusée : '+(error?.message||'Erreur réseau'))}
 }

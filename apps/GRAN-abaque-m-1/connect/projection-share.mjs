@@ -85,7 +85,7 @@ export function createAbaqueProjectionShare({classId,base,key,appKey,token,ident
    let result;try{result=judgeCompletion(event)}catch{return;}
    if(result.points<=0)return;
    offered={eventId:event.eventId};
-   intro.textContent=result.points+' points · C’est toi qui décides de partager ce score avec ta classe.';
+   intro.textContent=(event.version===6?'Parcours décimal · ':'')+result.points+' points · C’est toi qui décides de partager ce score avec ta classe.';
    queueMicrotask(()=>{if(offered?.eventId===event.eventId&&!dialog.open
      &&!document.documentElement.dataset.abaqueBlocked){dialog.showModal();title.focus({preventScroll:true});}});
   },
