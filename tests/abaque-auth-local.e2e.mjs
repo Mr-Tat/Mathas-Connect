@@ -419,7 +419,10 @@ test('Chromium + Auth réels : XP absents sans compte/approbation, hors ligne et
   assert.equal(await page.locator('.abaque-xp-remaining:visible').count(),0,'masquage immédiat sans attendre une nouvelle partie');
   await h.context.setOffline(false);
   await page.waitForFunction(()=>document.querySelector('#launchBtn>.abaque-xp-remaining')?.hidden===false);
-  delayed=h.holdNextLoad();await page.evaluate(()=>window.dispatchEvent(new Event('online')));await delayed.wait();
+  // The preceding real online refresh exposes XP before its finally block re-enables the button.
+  // Wait for that refresh to finish, then trigger and hold a distinct actual Edge request.
+  await page.waitForFunction(()=>!document.querySelector('#abaque-connect-panel button').disabled);
+  delayed=h.holdNextLoad();await page.locator('#abaque-connect-panel button').click();await delayed.wait();
   const signOut=await page.evaluate(async({api,anon})=>{
    const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.95.0');
    const client=createClient(api,anon,{auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'sb-awmhpfofacaglewammxt-auth-token'}});
