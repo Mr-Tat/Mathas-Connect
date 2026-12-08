@@ -51,6 +51,17 @@ test('Chromium + Auth réels : autorisation décimale, saisie, ACK, bascule et r
   await page.locator('#decimalRouteToggle').click();assert.equal(await page.locator('#personalTrophyCount').textContent(),'0 / 6');
   await page.locator('[data-mode="one"]').click();await inputConversion(page);await modal(page,'Accueil');
   await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('40 XP acquis'));
+  // A V6 ACK lost after server commit must not create another credit.
+  await page.locator('#decimalRouteToggle').click();await page.waitForFunction(()=>document.body.classList.contains('decimal-route'));
+  await page.locator('[data-mode="one"]').click();await page.locator('.t3Ex').first().waitFor({state:'visible'});
+  h.dropNextAck();await inputConversion(page);await modal(page,'Accueil');
+  await page.waitForFunction(()=>document.querySelector('#abaque-connect-panel')?.textContent.includes('Hors connexion'));
+  assert.equal(await pending(page),1);
+  const already=(await request(pupil,'load',{clientSchema:2})).data;
+  assert.equal(already.xp.appXp,40);
+  await page.reload();await expectConnected(page);
+  await page.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.startsWith('mathas.abaque.queue-item.')&&JSON.parse(localStorage.getItem(k)).status==='pending'));
+  assert.equal((await request(pupil,'load',{clientSchema:2})).data.revision,already.revision,'ACK V6 rejoué sans nouvelle révision');
   // Start a real decimal exercise before the teacher relocks it; the final proof
   // is recorded locally while Edge is unreachable, then rejected on reconnect.
   await page.locator('#decimalRouteToggle').click();
@@ -61,7 +72,7 @@ test('Chromium + Auth réels : autorisation décimale, saisie, ACK, bascule et r
   assert.equal(await pending(page),1);
   await mode('all_open',false);
   h.offline(false);await page.reload();await expectConnected(page);
-  await page.waitForFunction(()=>{const key=Object.keys(localStorage).find(k=>k.startsWith('mathas.abaque.connect.'));const q=key&&JSON.parse(localStorage.getItem(key));return q&&q.pending.length===0&&q.quarantine.length===1;});
+  await page.waitForFunction(()=>{const q=Object.keys(localStorage).filter(k=>k.startsWith('mathas.abaque.queue-item.')).map(k=>JSON.parse(localStorage.getItem(k)));return q.filter(x=>x.status==='pending').length===0&&q.filter(x=>x.status==='quarantine').length===1;});
   assert.equal(await page.locator('#decimalRouteToggle').isVisible(),false);
   assert.equal(await page.locator('html').getAttribute('data-abaque-blocked'),null);
   const beforeClassic=(await request(pupil,'load',{clientSchema:2})).data;
@@ -84,12 +95,47 @@ test('Chromium + Auth réels : autorisation décimale, saisie, ACK, bascule et r
   await second.evaluate(()=>window.dispatchEvent(new Event('online')));
   await second.waitForFunction(()=>!document.querySelector('#abaque-connect-panel button').disabled);
   if(await pending(page))await page.evaluate(()=>window.dispatchEvent(new Event('online')));
-  await page.waitForFunction(()=>{const key=Object.keys(localStorage).find(k=>k.startsWith('mathas.abaque.connect.'));return key&&JSON.parse(localStorage.getItem(key)).pending.length===0;});
+  await page.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.startsWith('mathas.abaque.queue-item.')&&JSON.parse(localStorage.getItem(k)).status==='pending'));
   snap=(await request(pupil,'load',{clientSchema:2})).data;
   assert.equal(snap.revision,afterClassic.revision+2,'deux preuves distinctes, malgré ACK perdu et onglets concurrents');assert.equal(snap.xp.appXp,40);
   await second.close();
   assert.equal(snap.state.decimal.modeScores.one,4);assert.equal(snap.state.modeScores.one,4);
   const old=(await request(pupil,'load')).data;assert.equal(old.xp.max,204);assert.equal(old.activityAccess.decimalAllowed,false);
+ }finally{await mode('all_open',false);await h.context.close();}
+});
+
+test('Chromium + Auth réels : trois et cinq pages décimales, seuils normaux, Mort subite et 3 vies',async()=>{
+ const teacher=await manager(),pupil=await anonymous('Fictif parcours décimal complet');
+ await pool.query("update connect_devices set state='approved' where auth_user_id=$1",[pupil.subject]);
+ for(const e of [build(10),build(10),moves(7),moves(7),classic('one',4),classic('three',12),classic('five',20)])await seed(pupil,e);
+ const mode=async(value,decimalAllowed)=>{const r=await request(teacher,'teacher-mode-set',{mode:value,decimalAllowed,clientSchema:2});assert.equal(r.status,200,r.data.error)};
+ const h=await browserPage(pupil),{page}=h;
+ try{
+  await mode('mastery_80',true);await page.goto(game);await expectConnected(page);
+  assert.equal(await page.locator('#decimalRouteToggle').isDisabled(),false);
+  await page.locator('#decimalRouteToggle').click();await page.waitForFunction(()=>document.body.classList.contains('decimal-route'));
+  for(const width of [320,390]){await page.setViewportSize({width,height:740});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'menu décimal '+width+'px');}
+  await page.setViewportSize({width:1024,height:900});
+  await page.addLocatorHandler(page.locator('#abaque-projection-consent[open]'),async()=>{await page.locator('#abaque-share-no').click()});
+  assert.equal(await page.locator('[data-mode="three"]').getAttribute('aria-disabled'),'true');
+  for(const [kind,count,score] of [['one',1,4],['three',3,12],['five',5,20]]){
+   await page.locator('[data-mode="'+kind+'"]').click();
+   for(let n=0;n<count;n++){await inputConversion(page);await modal(page,n+1===count?'Accueil':'Page suivante');}
+   await page.waitForFunction(()=>document.querySelector('#abaque-connect-panel')?.textContent.includes('Résultats enregistrés.'));
+   const snapshot=(await request(pupil,'load',{clientSchema:2})).data;assert.equal(snapshot.state.decimal.modeScores[kind],score);
+  }
+  for(const variant of ['lives','sudden']){
+   await page.locator('[data-variant="'+variant+'"]').click();
+   for(let n=1;n<=15;n++){await inputConversion(page,false,{expectModal:n%5===0});if(n%5===0)await modal(page,'Page suivante');}
+   const losses=variant==='lives'?3:1;
+   for(let n=1;n<=losses;n++){await inputConversion(page,true,{expectModal:n===losses});if(n===losses)await modal(page,'Accueil');}
+   await page.waitForFunction(()=>document.querySelector('#abaque-connect-panel')?.textContent.includes('Résultats enregistrés.'));
+   const snapshot=(await request(pupil,'load',{clientSchema:2})).data;assert.ok(snapshot.state.decimal.recordsByMode[variant]>0);
+  }
+  const snapshot=(await request(pupil,'load',{clientSchema:2})).data;
+  assert.equal(snapshot.xp.remainingDecimal.one,0);assert.equal(snapshot.xp.remainingDecimal.three,0);assert.equal(snapshot.xp.remainingDecimal.five,0);
+  assert.equal(snapshot.xp.remainingDecimal.sudden,48);assert.equal(snapshot.xp.remainingDecimal.lives,48);
+  assert.ok(snapshot.trophies.includes('abaque:decimal:gold'));
  }finally{await mode('all_open',false);await h.context.close();}
 });
 
@@ -179,10 +225,7 @@ async function expectConnected(page){
  }
 }
 const game=config.static+'/apps/GRAN-abaque-m-1/?connect=1&class='+pilotClass;
-async function pending(page){return page.evaluate(()=>{
- const key=Object.keys(localStorage).find(key=>key.startsWith('mathas.abaque.connect.'));
- return key?JSON.parse(localStorage.getItem(key)).pending.length:0;
-});}
+async function pending(page){return page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('mathas.abaque.queue-item.')&&JSON.parse(localStorage.getItem(k)).status==='pending').length);}
 
 test('Auth + Edge Deno + PostgreSQL réels : approbation, JWT, identité liée, RPC privées et appareil révoqué',async()=>{
  const pupil=await anonymous('Fictif Auth Abaque');
@@ -241,7 +284,7 @@ test('Chromium + Auth/Edge réels : clavier, XP, trophées, réponse perdue/offl
   await page.waitForFunction(()=>!document.querySelector('#abaque-connect-panel button').disabled);
   if(await pending(page))await page.evaluate(()=>window.dispatchEvent(new Event('online')));
   await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('54 XP acquis'));
-  await page.waitForFunction(()=>{const key=Object.keys(localStorage).find(key=>key.startsWith('mathas.abaque.connect.'));return key&&JSON.parse(localStorage.getItem(key)).pending.length===0;});
+  await page.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.startsWith('mathas.abaque.queue-item.')&&JSON.parse(localStorage.getItem(k)).status==='pending'));
   assert.equal(await pending(page),0);
   assert.equal(await page.locator('#trophy-launchBtn').getAttribute('data-earned'),'false','deux séries parfaites exigées');
   assert.equal(await page.locator('#personalTrophyCount').textContent(),'0 / 6');

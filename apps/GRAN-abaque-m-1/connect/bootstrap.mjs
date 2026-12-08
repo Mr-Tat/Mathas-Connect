@@ -1,4 +1,4 @@
-import {createAbaqueQueue} from './offline-queue.mjs?v=20261208-decimal-v6-journal';
+import {createAbaqueQueue} from './offline-queue.mjs?v=20261208-decimal-v6-journal2';
 // La projection est facultative : son chargement ne doit JAMAIS bloquer l'Abaque.
 import {APP_KEY} from './completion-contract.mjs?v=20261208-decimal-v6';
 import {createXpHints} from '../xp-hints.mjs';
@@ -123,11 +123,11 @@ async function connect(){
  // Initialiser le jeu sans attendre les fichiers de la projection (CDN/cache/réseau scolaire).
  // Si ce module n'est pas accessible, les exercices, points et XP restent fonctionnels.
  let projectionShare={offer(){},ack(){},flush(){},discard(){}};
- const projectionReady=import('./projection-share.mjs?v=20261208-decimal-v6-relock')
+ const projectionReady=import('./projection-share.mjs?v=20261208-decimal-v6-journal2')
   .then(({createAbaqueProjectionShare})=>{
    projectionShare=createAbaqueProjectionShare({
     classId:CLASS,base:BASE,key:KEY,appKey:APP_KEY,
-    token:()=>token(),identity:()=>({subject,pupil,sessionActive}),status:details
+    token:()=>token(),identity:()=>({subject,pupil,sessionActive}),status:details,isPending:id=>queue?.hasPending(id)??true
    });
    if(sessionActive&&pupil)projectionShare.flush();
   })

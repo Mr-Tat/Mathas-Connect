@@ -53,7 +53,8 @@ test('V6 teacher revocation quarantines only the denied proof; classic queue con
  assert.equal(await queue.flush(),true);assert.deepEqual(sent,[id,other]);assert.equal(queue.pending(),0);assert.equal(queue.quarantined(),1);assert.equal(queue.version().revision,1);
  assert.ok(states.some(([s,p])=>s==='decimal-refused'&&p===id));
  assert.ok(states.some(([s,p])=>s==='saved'&&p===other));
- const persisted=JSON.parse(store.get(queue.key));assert.equal(persisted.quarantine[0].event.eventId,id);
+ const persisted=[...store.entries()].filter(([k])=>k.startsWith('mathas.abaque.queue-item.')).map(([,v])=>JSON.parse(v));
+ assert.ok(persisted.some(v=>v.status==='quarantine'&&v.item.event.eventId===id));
 });
 
 test('two stale tabs retain both offline proofs and rebase a stale revision without double credit',async()=>{
@@ -76,8 +77,11 @@ test('two stale tabs retain both offline proofs and rebase a stale revision with
  const a=createAbaqueQueue(options),b=createAbaqueQueue(options);a.initialize(0,0);b.initialize(0,0);
  assert.equal(b.enqueue(event({eventId:other})),true);
  assert.equal(a.pending(),2);assert.equal(b.pending(),2);
+ assert.equal(JSON.parse(storage.getItem(oldKey)).pending.length,1,'legacy queue is not rewritten by a V6 tab');
  assert.equal(await a.flush(),false);assert.equal(a.pending(),2);
  fail=false;assert.equal(await a.flush(),true);assert.equal(b.pending(),0);assert.equal(revision,2);
  const third='12345678-1234-4234-8234-123456789abe';assert.equal(b.enqueue(event({eventId:third})),true);
  assert.equal(await b.flush(),true);assert.equal(revision,3);assert.equal(a.pending(),0);assert.equal(receipts.size,3);
+ const restored=createAbaqueQueue(options);restored.initialize(3,0);assert.equal(restored.pending(),0,'ACK tombstone prevents reimport of the untouched legacy aggregate');
+ assert.equal(await restored.flush(),true);assert.equal(receipts.size,3);
 });

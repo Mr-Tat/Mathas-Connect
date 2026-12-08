@@ -1,7 +1,7 @@
 import {judgeCompletion} from './completion-contract.mjs?v=20261208-decimal-v6';
 // Publication uniquement volontaire et après confirmation du résultat par Connect.
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-export function createAbaqueProjectionShare({classId,base,key,appKey,token,identity,status}){
+export function createAbaqueProjectionShare({classId,base,key,appKey,token,identity,status,isPending=()=>false}){
  const css=document.createElement('style');
  css.textContent=`#abaque-projection-consent{box-sizing:border-box;border:3px solid #4ca79f;
  border-radius:27px;width:min(760px,95vw);max-width:95vw;max-height:90dvh;min-height:min(430px,68dvh);
@@ -50,7 +50,7 @@ export function createAbaqueProjectionShare({classId,base,key,appKey,token,ident
  dialog.addEventListener('cancel',event=>{event.preventDefault();close()});
  async function publish(id){
   if(!uuid.test(id)||sending.has(id)||!read().some(x=>x.eventId===id))return;
-  if(!identity().sessionActive||!navigator.onLine)return;
+  if(!identity().sessionActive||!navigator.onLine||!acked.has(id)&&isPending(id))return;
   sending.add(id);
   try{
    const bearer=await token();

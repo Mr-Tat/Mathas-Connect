@@ -7,7 +7,7 @@ export function createAbaqueQueue({storage,classId,authSubject,studentId,post,on
  const identity=[classId,authSubject,studentId].join('.');
  const key='mathas.abaque.connect.'+identity+'.v1';
  // An independent durable entry per event prevents stale tabs from overwriting
- // another tab's unsent work. The old aggregate remains a compatibility snapshot.
+ // another tab's unsent work. The old aggregate remains read-only for migration.
  const prefix='mathas.abaque.queue-item.'+identity+'.';
  const lockName='mathas-abaque-flush:'+identity;
  let pending=[],quarantine=[],revision=null,epoch=null,busy=null,blocked=null;
@@ -24,42 +24,42 @@ export function createAbaqueQueue({storage,classId,authSubject,studentId,post,on
   unpersisted.delete(id);
  }
  function refresh(){
-  const old=JSON.parse(storage.getItem(key)||'null');
-  if(old&&old.format!==2){
-   if(!Array.isArray(old.pending)||!Array.isArray(old.quarantine)||old.pending.length>100||old.quarantine.length>100)throw Error('corrupt_queue');
-   // Copy before marking migration complete; never discard old pending proofs.
-   for(const [status,items] of [['pending',old.pending],['quarantine',old.quarantine]]){
-    for(let i=0;i<items.length;i++){
-     const item=checked(items[i]),id=item.event.eventId;
-     if(!storage.getItem(prefix+id))put({status,item,at:i});
-    }
-   }
-   storage.setItem(key,JSON.stringify({format:2,pending:old.pending,quarantine:old.quarantine}));
-  }
   const records=new Map();
   for(let i=0;i<storage.length;i++){
    const k=storage.key(i);if(!k?.startsWith(prefix))continue;
    const value=storage.getItem(k);if(value===null)continue;
    const rec=JSON.parse(value);
-   if(!['pending','quarantine'].includes(rec?.status)||!index(rec.at)||k!==prefix+checked(rec.item).event.eventId)throw Error('corrupt_queue');
+   if(!['pending','quarantine','acked'].includes(rec?.status)||!index(rec.at)||k!==prefix+checked(rec.item).event.eventId)throw Error('corrupt_queue');
    records.set(rec.item.event.eventId,rec);
   }
   for(const [id,rec] of unpersisted)records.set(id,rec);
+  // Never write the historical aggregate: an old V1–V5 tab may still use it.
+  // Import without deleting, and retain an ACK tombstone for each legacy entry.
+  const legacyIds=new Set(),old=JSON.parse(storage.getItem(key)||'null');
+  if(old){
+   if(!Array.isArray(old.pending)||!Array.isArray(old.quarantine)||old.pending.length>100||old.quarantine.length>100)throw Error('corrupt_queue');
+   for(const [status,items] of [['pending',old.pending],['quarantine',old.quarantine]]){
+    for(let i=0;i<items.length;i++){
+     const item=checked(items[i]),id=item.event.eventId;legacyIds.add(id);
+     if(!records.has(id)){const rec={status,item,at:i};put(rec);records.set(id,rec);}
+    }
+   }
+  }
   const ordered=[...records.values()].sort((a,b)=>a.at-b.at||a.item.event.eventId.localeCompare(b.item.event.eventId));
   pending=ordered.filter(r=>r.status==='pending').map(r=>r.item);
   quarantine=ordered.filter(r=>r.status==='quarantine').map(r=>r.item);
-  return records;
+  return {records,legacyIds};
  }
- function snapshot(){storage.setItem(key,JSON.stringify({format:2,pending,quarantine:quarantine.slice(-100)}));}
  function storageFailure(error){blocked='storage';onState('storage-error',error);return Error('queue_storage_unavailable',{cause:error});}
  function sync(){
   try{
    for(const rec of [...unpersisted.values()])put(rec);
-   const records=refresh();
-   // Only archived local refusals are capped, never unsent work.
-   for(const item of quarantine.slice(0,Math.max(0,quarantine.length-100)))storage.removeItem(prefix+item.event.eventId);
-   if(quarantine.length>100)refresh();
-   snapshot();return records;
+   const {records,legacyIds}=refresh();
+   const prune=quarantine.filter(item=>!legacyIds.has(item.event.eventId)).slice(0,Math.max(0,quarantine.length-100));
+   for(const item of prune)storage.removeItem(prefix+item.event.eventId);
+   for(const [id,rec] of records)if(rec.status==='acked'&&!legacyIds.has(id))storage.removeItem(prefix+id);
+   if(prune.length)refresh();
+   return records;
   }catch(error){throw storageFailure(error);}
  }
  function isolate(item,records){
@@ -76,12 +76,12 @@ export function createAbaqueQueue({storage,classId,authSubject,studentId,post,on
    while(pending.length&&!blocked){
     const item=pending[0];
     try{
-     if(item.epoch!==epoch){isolate(item,refresh());sync();onState('quarantined');continue;}
+     if(item.epoch!==epoch){isolate(item,refresh().records);sync();onState('quarantined');continue;}
      const ack=await post({action:'record',appKey:APP_KEY,classId,expectedStudentId:studentId,revision,resetEpoch:epoch,event:item.event});
      if(ack?.ok!==true||ack.eventId!==item.event.eventId||ack.studentId!==studentId||ack.appKey!==APP_KEY||
       ack.authSubject!==authSubject||ack.resetEpoch!==epoch||!index(ack.revision)||ack.revision<revision||
       (!ack.duplicate&&ack.revision!==revision+1))throw Error('invalid_ack');
-     revision=ack.revision;storage.removeItem(prefix+item.event.eventId);sync();rebases=0;onState('saved',ack,item.event);
+     revision=ack.revision;put({status:'acked',item,at:Date.now()});sync();rebases=0;onState('saved',ack,item.event);
     }catch(error){
      // A different tab/device may have advanced the revision. Re-read the
      // authenticated snapshot, keep the same event/epoch, and let SQL revalidate.
@@ -95,7 +95,7 @@ export function createAbaqueQueue({storage,classId,authSubject,studentId,post,on
       }catch{/* Preserve the proof; explicit reconnect is still available. */}
      }
      if(item.event.version===6&&error.status===403&&['teacher_authorization_required','activity_locked'].includes(error.code)){
-      try{isolate(item,refresh());sync();}catch(e){if(blocked!=='storage')storageFailure(e);return false;}
+      try{isolate(item,refresh().records);sync();}catch(e){if(blocked!=='storage')storageFailure(e);return false;}
       rebases=0;onState('decimal-refused',error,item.event);continue;
      }
      if([401,403].includes(error.status)||error.code==='identity_binding_conflict')blocked='auth';
@@ -119,7 +119,7 @@ export function createAbaqueQueue({storage,classId,authSubject,studentId,post,on
   initialize(nextRevision,nextEpoch){
    if(!index(nextRevision)||!index(nextEpoch)||busy)throw Error('invalid_revision');
    revision=nextRevision;epoch=nextEpoch;blocked=null;
-   const records=refresh();
+   const {records}=refresh();
    if(pending.some(item=>item.epoch!==epoch)){
     try{for(const item of pending.filter(item=>item.epoch!==epoch))isolate(item,records);sync();onState('quarantined');}
     catch(error){throw storageFailure(error);}
@@ -139,6 +139,7 @@ export function createAbaqueQueue({storage,classId,authSubject,studentId,post,on
   flush,
   halt(){blocked='auth';},
   pending:()=>{try{refresh();}catch{}return pending.length;},
+  hasPending:id=>{try{refresh();}catch{return true;}return pending.some(item=>item.event.eventId===id);},
   quarantined:()=>{try{refresh();}catch{}return quarantine.length;},
   version:()=>({revision,resetEpoch:epoch}),
  });
