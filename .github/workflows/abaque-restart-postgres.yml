@@ -10,6 +10,8 @@ on:
       - 'supabase/release-candidates/20261130_mixed_replay_xp.sql'
       - 'tests/postgres/rejeu-xp-commun.sql'
       - 'tests/abaque-restart-scope.runtime.mjs'
+      - 'supabase/release-candidates/20261208_abaque_decimal_v6.sql'
+      - 'tests/abaque-decimal-postgres.runtime.mjs'
       - '.github/workflows/abaque-restart-postgres.yml'
   workflow_dispatch:
 permissions:
@@ -65,6 +67,9 @@ jobs:
       - run: npm install --no-save --no-package-lock pg@8.16.3 playwright@1.57.0
       - run: npx playwright install chromium --with-deps
       - run: node --test tests/abaque-restart-scope.runtime.mjs
+      - name: Appliquer le candidat V6 uniquement dans PostgreSQL jetable
+        run: psql -v ON_ERROR_STOP=1 -f supabase/release-candidates/20261208_abaque_decimal_v6.sql
+      - run: node --test tests/abaque-decimal-postgres.runtime.mjs
       - name: Rejeu CE et Mélange — tranches exactes sur profils fictifs
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/release-candidates/20261130_written_replay_xp.sql
