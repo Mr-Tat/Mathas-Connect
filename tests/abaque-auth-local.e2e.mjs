@@ -23,6 +23,42 @@ before(async()=>{
  }
  throw Error('actual_local_edge_did_not_start');
 });
+test('Chromium + Auth réels : autorisation décimale, saisie, ACK, bascule et retour classique',async()=>{
+ const teacher=await manager(),pupil=await anonymous('Fictif parcours décimal');
+ await pool.query("update connect_devices set state='approved' where auth_user_id=$1",[pupil.subject]);
+ const mode=async(value,decimalAllowed)=>{const r=await request(teacher,'teacher-mode-set',{mode:value,decimalAllowed,clientSchema:2});assert.equal(r.status,200,r.data.error);return r.data};
+ const h=await browserPage(pupil),{page}=h;
+ try{
+  await mode('all_open',false);
+  await page.goto(game);await expectConnected(page);
+  assert.equal(await page.locator('#decimalRouteToggle').isVisible(),false);
+  await mode('mastery_80',true);
+  await page.reload();await expectConnected(page);
+  assert.equal(await page.locator('#decimalRouteToggle').isVisible(),true);
+  assert.equal(await page.locator('#decimalRouteToggle').isDisabled(),true);
+  await mode('all_open_decimal',true);
+  await page.reload();await expectConnected(page);
+  await page.locator('#decimalRouteToggle').click();
+  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('decimal-route')),true);
+  assert.equal(await page.locator('#personalTrophyCount').textContent(),'0 / 4');
+  assert.equal(await page.locator('#launchBtn').evaluate(el=>el.classList.contains('inactivePrerequisite')),true);
+  await page.addLocatorHandler(page.locator('#abaque-projection-consent[open]'),async()=>{await page.locator('#abaque-share-no').click()});
+  await page.locator('[data-mode="one"]').click();await inputConversion(page);await modal(page,'Accueil');
+  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('20 XP acquis'));
+  let snap=(await request(pupil,'load',{clientSchema:2})).data;
+  assert.equal(snap.xp.max,368);assert.equal(snap.state.decimal.modeScores.one,4);assert.equal(snap.state.modeScores?.one,undefined);
+  await page.locator('#decimalRouteToggle').click();assert.equal(await page.locator('#personalTrophyCount').textContent(),'0 / 6');
+  await page.locator('[data-mode="one"]').click();await inputConversion(page);await modal(page,'Accueil');
+  await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('40 XP acquis'));
+  await mode('all_open',false);
+  await page.reload();await expectConnected(page);
+  assert.equal(await page.locator('#decimalRouteToggle').isVisible(),false);
+  snap=(await request(pupil,'load',{clientSchema:2})).data;
+  assert.equal(snap.state.decimal.modeScores.one,4);assert.equal(snap.state.modeScores.one,4);
+  const old=(await request(pupil,'load')).data;assert.equal(old.xp.max,204);assert.equal(old.activityAccess.decimalAllowed,false);
+ }finally{await mode('all_open',false);await h.context.close();}
+});
+
 after(async()=>{await browser?.close();await pool.end();});
 async function anonymous(name){
  const client=sdk(),{data,error}=await client.auth.signInAnonymously();assert.equal(error,null,'création Auth locale fictive');

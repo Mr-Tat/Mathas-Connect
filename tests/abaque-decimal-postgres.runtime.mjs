@@ -63,6 +63,27 @@ test('V6 SQL: droits professeur, seuils indépendants, 164 XP distincts, ACK, co
  assert.equal(s.state.decimal.recordsByMode.sudden,375);
  assert.equal(s.state.recordsByMode.sudden,undefined);
  assert.deepEqual(s.trophies.filter(k=>k.startsWith('abaque:decimal:')).sort(),['abaque:decimal:gold','abaque:decimal:sudden-bronze','abaque:decimal:sudden-gold','abaque:decimal:sudden-silver']);
+ // Le meilleur score d'un parcours ne peut bloquer le partage dans l'autre.
+ const classicEvent=classic('one',4);
+ await send(classicEvent);
+ const decimalEvent=decimal('one',1);
+ await send(decimalEvent);
+ const share=e=>scalar("select connect_projection_abaque_share_v1($1,$2,'abaque-longueurs',$3) v",[student,pilotClass,e.eventId]);
+ const history=route=>scalar("select connect_projection_abaque_summary_v2($1,$2,'abaque-longueurs',$3) v",[student,pilotClass,route]);
+ const board=route=>q("select * from connect_projection_best_scores_v2($1,$2) where student_id=$3 and app_key='abaque-longueurs'",[pilotClass,route,student]);
+ assert.equal((await board('classic')).rows.length,0);
+ assert.equal((await board('decimal')).rows.length,0);
+ assert.equal((await share(classicEvent)).ok,true);
+ assert.equal((await share(decimalEvent)).ok,true);
+ assert.equal((await share(decimalEvent)).duplicate,true);
+ assert.equal((await board('classic')).rows[0].best_score,judgeCompletion(classicEvent).points);
+ assert.equal((await board('decimal')).rows[0].best_score,judgeCompletion(decimalEvent).points);
+ assert.equal((await history('decimal')).boardBest,judgeCompletion(decimalEvent).points);
+ assert.equal((await history('classic')).boardBest,judgeCompletion(classicEvent).points);
+ assert.equal((await q("select * from connect_projection_best_scores_v1($1) where student_id=$2 and app_key='abaque-longueurs'",[pilotClass,student])).rows[0].best_score,judgeCompletion(classicEvent).points);
+ await q("insert into connect_projection_score_periods(class_id,app_key,score_since) values($1,'abaque-longueurs',now()+interval '1 second')",[pilotClass]);
+ assert.equal((await board('classic')).rows.length,0);assert.equal((await board('decimal')).rows.length,0);
+ s=await load();
  const beforeRestart=s;
  const restart=await scalar('select connect_abaque_restart_scope_v2($1,$2,$3,$4,$5::jsonb,true) v',[teacher,pilotClass,'student','activity3',JSON.stringify([{studentId:student,resetEpoch:s.resetEpoch}])]);
  assert.equal(restart.ok,true);
