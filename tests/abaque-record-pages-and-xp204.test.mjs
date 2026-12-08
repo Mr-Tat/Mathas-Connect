@@ -11,14 +11,15 @@ const code=html.slice(a,b);
 
 function simulate(variant){
  const build=new Function('variant',`
- let locked=false,selectedMode='sudden',recordStep=0,runCorrect=0,runQuestions=0,suddenStreak=0,runScore=0,runFinished=false,lives=3,pageNumber=0,recordVariant=variant,runUsedHelp=false;
+ let locked=false,selectedMode='sudden',recordStep=0,runCorrect=0,runQuestions=0,suddenStreak=0,runScore=0,runRawScore=0,runFinished=false,lives=3,pageNumber=0,recordVariant=variant,runUsedHelp=false;
  const nodes=new Map(), $=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',classList:{add(){},remove(){}}});return nodes.get(id)};
  const proof={first:[],page:[],complete:0};
  let series=Array.from({length:5},()=>({answer:'',result:10,status:'pending',usedManip:false,usedUnits:false,earnedPoints:null}));
  const window={MATHAS_ABAQUE_PROOF:{first:tasks=>proof.first.push(tasks.map(t=>t.answer)),page:tasks=>proof.page.push(tasks.map(t=>t.answer)),complete:()=>{proof.complete++}},
-  MATHAS_PROGRESS:{recordSudden:()=>{},recordScore:()=>({})},MATHAS_CELEBRATE:{toast:()=>{},modal:()=>{}}};
+  MATHAS_PROGRESS:{decimalRoute:false,recordSudden:()=>{},recordScore:()=>({})},MATHAS_CELEBRATE:{toast:()=>{},modal:()=>{}}};
  const calcPoints=()=>variant==='sudden'?2:1,recordMode=()=>variant;
  const scoreView=()=>{},renderLives=()=>{},renderOne=()=>{},updateKeypadAction=()=>{},setActive=()=>{},startMode=()=>{};
+ ${html.match(/const answerIsCorrect=[^\n]+/)[0]}
  ${code}
  return {answer(value){series[recordStep].answer=String(value);finishRecordAnswer()},
   state(){return {locked,recordStep,runCorrect,runQuestions,suddenStreak,runScore,runFinished,lives,proof}}};
