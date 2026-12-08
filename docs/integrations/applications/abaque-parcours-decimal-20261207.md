@@ -1,6 +1,6 @@
 # Abaque — parcours décimal (07/12/2026)
 
-**Statut : candidat non publiable en l'état.** Le professeur a indiqué que l'élève a terminé sa partie : la publication devient possible après recette complète, pas avant.
+**Statut au 08/12/2026 : V6 LIVE, recette technique validée ; recette authentifiée hébergée et PC physique NON EXÉCUTÉS.** Les sections candidat ci-dessous sont historiques.
 
 ## Décisions pédagogiques
 - Un seul app_key, `abaque-longueurs`. Deux parcours : entiers (inchangé), décimaux (violet).
@@ -57,3 +57,8 @@ Les six scénarios historiques Auth locale sont verts (48046471285) ; le nouveau
 - La PR a intégré les changements Milieu déjà présents sur main sans les écraser. Documentation et manifeste actualisés après vérification HTTP ; seul le statut de publication du manifeste change, pas le moteur.
 
 - Dernier relevé CI du candidat de fusion d25bd3c : 21/22 SUCCESS; Calculs melanges - local integration and release checks (48080901631) : in_progress. Recontrôle HTTP du manifeste final [48082434881](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/48082434881) SUCCESS après actualisation du statut LIVE.
+
+### Clôture technique — 08/12/2026, contrôle complémentaire
+- GitHub : main Connect b0293b7d avant cette mise à jour, source 131d3c8f ; aucune PR ouverte relative à l'abaque. Les 22 workflows du candidat 6c9e16fe7521d1a1bfd1c78ad831aec96163f43f sont tous SUCCESS (relecture Actions). Les jobs finaux [Auth locale](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/48080901461), [Calculs mélangés](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/48080901631), [HTTP 20/20](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/48082023711) et [HTTP manifeste final](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/48082434881) sont SUCCESS. Aucun test local relancé inutilement.
+- Supabase LIVE relu : projet actif, migrations 20261208141225/20261208141230 présentes, Edge Abaque v16 et Projection v15 actives, JWT true. SQL lecture seule : decimal_allowed NOT NULL DEFAULT false, 0/6 classes autorisées ; RPC restart_scope_v2, class_mode_set_v2 et projection_abaque_summary_v2 non exécutables par anon/authenticated, exécutables par service_role. Aucun résultat réel consulté ou modifié, aucun réglage changé.
+- Recette hébergée NON EXÉCUTÉE : le banc Auth existant impose une base locale jetable et refuse les identifiants hébergés. Le laboratoire nécessite une session professeur réelle, puis connexion et approbation native du navigateur élève fictif ; aucun outil navigateur authentifié ni session fictive disponible dans cette intervention. Ne pas substituer SQL ou JWT fabriqué à cette recette. Prochaine action : ouvrir laboratoire.html sous professeur, confirmer profil fictif TEST, connecter/approuver dans navigateur élève séparé, tester droits professeur/élève, bascule/reverrouillage, preuve/ACK, projection consentie et PC physique. Les tests locaux ne prouvent pas ces interactions hébergées. Aucun défaut nouveau constaté ; risque résiduel Auth/appareil/catalogue et comportement navigateur réel. Clôture du développement, validation terrain encore ouverte.
