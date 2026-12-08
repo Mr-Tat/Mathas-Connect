@@ -1,4 +1,4 @@
-import {createAbaqueQueue} from './offline-queue.mjs?v=20261108-classic-two';
+import {createAbaqueQueue} from './offline-queue.mjs?v=20261208-decimal-v6';
 // La projection est facultative : son chargement ne doit JAMAIS bloquer l'Abaque.
 import {APP_KEY} from './completion-contract.mjs?v=20261208-decimal-v6';
 import {createXpHints} from '../xp-hints.mjs';

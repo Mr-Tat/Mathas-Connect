@@ -1,4 +1,4 @@
-import {judgeCompletion} from './completion-contract.mjs';
+import {judgeCompletion} from './completion-contract.mjs?v=20261208-decimal-v6';
 // Publication uniquement volontaire et après confirmation du résultat par Connect.
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function createAbaqueProjectionShare({classId,base,key,appKey,token,identity,status}){
