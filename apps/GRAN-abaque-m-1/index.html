@@ -1762,7 +1762,7 @@ window.MATHAS_ITEMS = [
   }
 ];
 
-</script><script src="./connect/native-bridge.js?v=abaque-hints-v5-20261201"></script><script>
+</script><script src="./connect/native-bridge.js?v=20261208-decimal-v6"></script><script>
 /* Progression uniquement locale et conservée sur cet appareil ; aucune requête réseau. */
 (()=>{'use strict';
  const isolatedDemo=window.MATHAS_ABAQUE_ENV?.laboratory===true||new URLSearchParams(location.search).get('demo')==='1';
@@ -1888,7 +1888,7 @@ window.MATHAS_ITEMS = [
   }
  };
  function decimalAllowed(){
-  return !guestMode&&!demoPreviewActive&&(!connectBinding||classActivityAccess.teacherFree||classActivityAccess.decimalAllowed===true||classActivityAccess.unlockMode==='all_open_decimal');
+  return !guestMode&&!demoPreviewActive&&(!connectBinding||latestRouteSnapshot?.xp?.baseMax===368&&(classActivityAccess.teacherFree||classActivityAccess.decimalAllowed===true||classActivityAccess.unlockMode==='all_open_decimal'));
  }
  function routeEntryAllowed(){
   if(!decimalAllowed())return false;
@@ -1926,6 +1926,11 @@ window.MATHAS_ITEMS = [
   window.dispatchEvent(new Event('abaque-route-change'));
  }
  $('decimalRouteToggle').addEventListener('click',switchRoute);
+ // Ne pas basculer le moteur pendant un exercice dont la preuve a déjà été ouverte.
+ // Si le droit est retiré, le retour à l'accueil revient au classique, sans effacer les acquis.
+ $('homeBtn').addEventListener('click',()=>queueMicrotask(()=>{
+  if(decimalRoute&&!routeEntryAllowed()){save();decimalRoute=false;loadSelectedRoute();render();window.dispatchEvent(new Event('abaque-route-change'));}
+ }));
  // Master autorise les essais, mais leurs résultats n'avancent pas les déblocages des élèves.
  const recordStage=(key,correct,total)=>{
   if(!canRecord())return {grade:color(correct,total),count:passes(key)};
@@ -2014,7 +2019,7 @@ window.MATHAS_ITEMS = [
   $('scorePanel').classList.toggle('hidden',!unlocked('stage3'));
   $('scoreHistory').textContent=r.allBest?`${r.allBest} pts`:'—';
   $('scoreHistoryMode').textContent=r.allBest?`Obtenu en ${modeName[r.allMode]||'conversion'}`:'À battre !';
-  $('moveLaunchBtn').classList.toggle('lockedCard',!unlocked('stage2'));
+  $('moveLaunchBtn').classList.toggle('lockedCard',!decimalRoute&&!unlocked('stage2'));
   $('moveLaunchBtn').setAttribute('aria-disabled',String(!unlocked('stage2')));
   $('moveLock').classList.toggle('hidden',unlocked('stage2'));
   $('moveLock').textContent=connectBinding&&!classActivityAccess.teacherFree&&classActivityAccess.unlockMode==='stage1_only'?'🔒 Ton professeur a limité la classe à l’activité 1':'🔒 Activité 1 · '+passes('stage1')+'/2 réussites';
@@ -2158,7 +2163,7 @@ function drawRound(){// Toujours 8 images : le plus souvent 2 par unité, parfoi
  let selection=[];for(const u of TARGET){const candidates=shuffle(items.filter(a=>a.unit===u));const fresh=candidates.filter(a=>!history.includes(a.id)),old=candidates.filter(a=>history.includes(a.id));selection.push(...[...fresh,...old].slice(0,counts[u]));}history=[...new Set([...selection.map(x=>x.id),...history])].slice(0,14);return shuffle(selection);
 }
 function say(t,cl=''){$('feedback').textContent=t;$('feedback').className='feedback '+cl;}
-async function start(){if(window.MATHAS_ABAQUE_SCHOOL_GATE&&!await window.MATHAS_ABAQUE_SCHOOL_GATE('stage1'))return;window.MATHAS_PROGRESS.beginRun();window.MATHAS_ABAQUE_PROOF.start('build');round=drawRound();unitPosition={};imgPosition={};stage=1;verified=false;chosen=null;showUnitErrors=false;unitFirstScore=0;unitScored=false;$('homeScreen').classList.add('hidden');$('moveScreen').classList.add('hidden');$('convertScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');$('homeBtn').classList.remove('hidden');$('helpBtn').classList.remove('hidden');$('help').classList.add('hidden');say('');render();}
+async function start(){if(!window.MATHAS_PROGRESS.unlocked('stage1'))return;if(window.MATHAS_ABAQUE_SCHOOL_GATE&&!await window.MATHAS_ABAQUE_SCHOOL_GATE('stage1'))return;if(!window.MATHAS_PROGRESS.unlocked('stage1'))return;window.MATHAS_PROGRESS.beginRun();window.MATHAS_ABAQUE_PROOF.start('build');round=drawRound();unitPosition={};imgPosition={};stage=1;verified=false;chosen=null;showUnitErrors=false;unitFirstScore=0;unitScored=false;$('homeScreen').classList.add('hidden');$('moveScreen').classList.add('hidden');$('convertScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');$('homeBtn').classList.remove('hidden');$('helpBtn').classList.remove('hidden');$('help').classList.add('hidden');say('');render();}
 function home(){$('homeScreen').classList.remove('hidden');$('gameScreen').classList.add('hidden');$('convertScreen').classList.add('hidden');$('moveScreen').classList.add('hidden');$('homeBtn').classList.add('hidden');$('helpBtn').classList.add('hidden');stage=0;}
 function mapForStage(){return stage===1?unitPosition:imgPosition;}
 function itemFor(id){return items.find(a=>a.id===id);}
@@ -2635,9 +2640,10 @@ function makeSeries(){
  scoreView();renderAll();
 }
 async function startMode(mode,variant="sudden"){
+ const requestedRoute=window.MATHAS_PROGRESS.decimalRoute;
  if(!window.MATHAS_PROGRESS.unlocked(mode))return;
  if(window.MATHAS_ABAQUE_SCHOOL_GATE&&!await window.MATHAS_ABAQUE_SCHOOL_GATE('stage3'))return;
- if(!window.MATHAS_PROGRESS.unlocked(mode))return;
+ if(requestedRoute!==window.MATHAS_PROGRESS.decimalRoute||!window.MATHAS_PROGRESS.unlocked(mode))return;
  window.MATHAS_PROGRESS.beginRun();
  $('homeScreen').classList.add('hidden');$('moveScreen').classList.add('hidden');$('gameScreen').classList.add('hidden');
  $('convertScreen').classList.remove('hidden');$('homeBtn').classList.remove('hidden');$('helpBtn').classList.add('hidden');
@@ -3189,5 +3195,5 @@ if(new URLSearchParams(location.search).get('connect')==='1'){
  document.documentElement.dataset.abaquePending='true';
  for(const element of document.body.children)if(element.tagName!=='SCRIPT')element.inert=true;
 }
-</script><script type="module" src="./connect/bootstrap.mjs?v=20261201-school-aides-v5"></script>
+</script><script type="module" src="./connect/bootstrap.mjs?v=20261208-decimal-v6"></script>
 <script type="module" src="./demo-controls.mjs"></script></body></html>

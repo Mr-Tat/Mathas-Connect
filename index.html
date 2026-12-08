@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./style.css?v=20261126-progression-milieu-v3-deux-etapes-20261201-apps-compact-v2-20261204-abaque-modes">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://awmhpfofacaglewammxt.supabase.co" crossorigin>
-  <script type="module" src="./app.js?v=20261205-mixed-operations-v1"></script>
+  <script type="module" src="./app.js?v=20261208-abaque-decimal-v6"></script>
 <link rel="stylesheet" href="./join-avatar.css?v=20261103-cadres-v4">
 <link rel="stylesheet" href="./student-entry-dark.css?v=20261026go2">
 <script type="module" src="./join-avatar.js?v=20261103-profile-rewards-v1"></script>
@@ -159,11 +159,13 @@
               <label class="authorization-radio"><input type="radio" name="abaque-unlock-mode" value="stage1_only" disabled><span><strong>Bloqué à la 1</strong><small>Activité 1 uniquement.</small></span></label>
               <label class="authorization-radio"><input type="radio" name="abaque-unlock-mode" value="through_2" disabled><span><strong>Bloqué à la 2</strong><small>Activité 2 après 2 séries à 80 %.</small></span></label>
               <label class="authorization-radio"><input type="radio" name="abaque-unlock-mode" value="mastery_80" disabled><span><strong>Tout débloqué (80 %)</strong><small>80 % entre activités ; 75 % dans la 3.</small></span></label>
-              <label class="authorization-radio abaque-free-mode"><input type="radio" name="abaque-unlock-mode" value="all_open" disabled><span><strong>Tout débloqué</strong><small>Tous les exercices, records inclus.</small></span></label>
+              <label class="authorization-radio abaque-free-mode"><input type="radio" name="abaque-unlock-mode" value="all_open" disabled><span><strong>Tout débloqué (classique)</strong><small>Tous les exercices classiques, records inclus.</small></span></label>
+              <label class="authorization-radio abaque-free-mode"><input type="radio" name="abaque-unlock-mode" value="all_open_decimal" disabled><span><strong>Tout débloqué, décimaux inclus</strong><small>Accès immédiat à tous les modes des deux parcours.</small></span></label>
             </div>
+            <label class="authorization-radio"><input type="checkbox" id="abaque-decimal-allowed" disabled><span><strong>Autoriser les décimaux en progression normale</strong><small>Après déblocage de Mort subite et 3 vies classiques ; progression décimale à 75 %. Sans effet dans les modes bloqués à la 1 ou à la 2.</small></span></label>
             <p class="teacher-context" id="abaque-class-gates-status" role="status" aria-live="polite">Choisis une classe pour charger le mode enregistré.</p>
           </section>
-          <section class="authorization-options" id="abaque-restart-settings" hidden><h3>Nouvelle progression · Abaque</h3><p class="hint">Pour un élève ou toute la classe : reprendre uniquement l’activité 3, ou tout le parcours. Les XP et trophées permanents sont conservés.</p><div class="authorization-actions"><button type="button" id="abaque-restart-open">↻ Préparer une nouvelle progression</button></div></section>
+          <section class="authorization-options" id="abaque-restart-settings" hidden><h3>Nouvelle progression · Abaque</h3><p class="hint">Pour un élève ou toute la classe : reprendre les activités 3 des deux parcours (classique et décimal), ou tout le parcours. Les XP et trophées permanents sont conservés.</p><div class="authorization-actions"><button type="button" id="abaque-restart-open">↻ Préparer une nouvelle progression</button></div></section>
         </div>
       </div>
       <div class="teacher-section" id="teacher-results" hidden>

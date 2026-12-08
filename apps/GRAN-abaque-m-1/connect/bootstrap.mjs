@@ -1,6 +1,6 @@
 import {createAbaqueQueue} from './offline-queue.mjs?v=20261108-classic-two';
 // La projection est facultative : son chargement ne doit JAMAIS bloquer l'Abaque.
-import {APP_KEY} from './completion-contract.mjs?v=20261108-classic-two';
+import {APP_KEY} from './completion-contract.mjs?v=20261208-decimal-v6';
 import {createXpHints} from '../xp-hints.mjs';
 import {paintConnectedAvatar} from '../../objective-record/profile-avatar-badge.mjs?v=20261107-v1';
 const BASE='https://awmhpfofacaglewammxt.supabase.co';
@@ -20,11 +20,14 @@ function setInert(value){
  for(const node of document.body.children)if(node.id!=='abaque-connect-panel'&&node.tagName!=='SCRIPT')node.inert=value;}
 function validSnapshot(value,subject,pupil=null){
  const caps={build:20,moves:20,one:20,three:32,five:40,lives:72,sudden:72};
+ const modern=value?.xp?.baseMax===368&&value.xp.decimalMax===164;
+ const decimalCaps={one:20,three:32,five:40,lives:72,sudden:72};
  return value?.ok===true&&value.status==='approved'&&value.ruleset===1&&value.appKey===APP_KEY&&value.classId===CLASS&&value.authSubject===subject&&
   uuid.test(value.studentId)&&(!pupil||value.studentId===pupil)&&integer(value.revision)&&integer(value.resetEpoch)&&
   value.state&&typeof value.state==='object'&&!Array.isArray(value.state)&&Array.isArray(value.trophies)&&
-  value.activityAccess&&typeof value.activityAccess.activity2==='boolean'&&typeof value.activityAccess.activity3==='boolean'&&typeof value.activityAccess.teacherFree==='boolean'&&['stage1_only','through_2','all_open','mastery_80'].includes(value.activityAccess.unlockMode)&&
-  value.xp?.max===204&&integer(value.xp.appXp)&&integer(value.xp.total)&&
+  value.activityAccess&&typeof value.activityAccess.activity2==='boolean'&&typeof value.activityAccess.activity3==='boolean'&&typeof value.activityAccess.teacherFree==='boolean'&&['stage1_only','through_2','all_open','mastery_80',...(modern?['all_open_decimal']:[])].includes(value.activityAccess.unlockMode)&&
+  (!modern||typeof value.activityAccess.decimalAllowed==='boolean'&&Object.entries(decimalCaps).every(([kind,cap])=>integer(value.xp.remainingDecimal?.[kind])&&value.xp.remainingDecimal[kind]<=cap))&&
+  (value.xp?.max===204||modern&&value.xp?.max===368)&&integer(value.xp.appXp)&&integer(value.xp.total)&&
   Object.entries(caps).every(([kind,cap])=>integer(value.xp.remaining?.[kind])&&value.xp.remaining[kind]<=cap);
 }
 async function connect(){
@@ -133,6 +136,15 @@ async function connect(){
   });
  void projectionReady;
  function hideRemaining(){delete document.documentElement.dataset.abaqueXpApproved;hints.hide();}
+ function drawRouteRewards(snapshot,showRemaining,online){
+  const decimal=window.MATHAS_PROGRESS.decimalRoute===true;
+  const count=snapshot.trophies.filter(k=>decimal?k.startsWith('abaque:decimal:'):!k.startsWith('abaque:decimal:')).length;
+  xp.textContent=online?snapshot.xp.appXp+' XP acquis · '+count+' / '+(decimal?4:6)+' trophées '+(decimal?'décimaux':'classiques'):'Connexion à confirmer';
+  hints.render(decimal?snapshot.xp.remainingDecimal:snapshot.xp.remaining,showRemaining);
+ }
+ window.addEventListener('abaque-route-change',()=>{
+  if(latest)drawRouteRewards(latest,sessionActive&&navigator.onLine&&document.documentElement.dataset.abaqueXpApproved==='true',sessionActive&&navigator.onLine);
+ });
  function draw(snapshot,online){
   latest=snapshot;
   const showRemaining=online&&sessionActive&&navigator.onLine;
@@ -149,8 +161,7 @@ async function connect(){
   document.querySelector('.demo-notice').textContent=online?(snapshot.activityAccess.teacherFree?'Compte Monsieur T · toutes les activités accessibles · XP et trophées à gagner':CLASS===PILOT?'Laboratoire connecté · résultats liés à ton compte':'Mode Connect · résultats liés à ton compte'):'Hors connexion · résultats conservés en attente de synchronisation';
   label.textContent=snapshot.displayName||'Compte Connect';
   dot.hidden=false;face.hidden=false;paintConnectedAvatar(face,chosenAvatar,snapshot.displayName);face.style.display='inline-grid';
-  xp.textContent=online?snapshot.xp.appXp+' XP acquis · '+snapshot.trophies.length+' / 6 trophées':'Connexion à confirmer';
-  hints.render(snapshot.xp.remaining,showRemaining);
+  drawRouteRewards(snapshot,showRemaining,online);
   if(online){
    try{localStorage.setItem(cacheKey,JSON.stringify(snapshot));localStorage.setItem(cachedBindingKey+subject,JSON.stringify({studentId:pupil}));}
    catch{details.textContent='Stockage local indisponible. Garde cette page ouverte et réessaie.';}
@@ -168,7 +179,7 @@ async function connect(){
    const bearer=await token();
    const response=await fetch(BASE+'/functions/v1/connect-abaque',{method:'POST',signal:controller.signal,
     headers:{apikey:KEY,authorization:'Bearer '+bearer,'content-type':'application/json'},
-    body:JSON.stringify({...body,...(pupil?{expectedStudentId:pupil}:{}),appKey:APP_KEY,classId:CLASS})});
+    body:JSON.stringify({...body,...(pupil?{expectedStudentId:pupil}:{}),appKey:APP_KEY,classId:CLASS,clientSchema:2})});
    const value=await response.json().catch(()=>null);
    if(requestSessionVersion!==sessionVersion||!sessionActive)throw Object.assign(Error('identity_changed'),{status:401});
    await token();
@@ -217,7 +228,7 @@ async function connect(){
   if(previousEpoch===null||previousEpoch!==snapshot.resetEpoch)window.MATHAS_PROGRESS.bindConnect({classId:CLASS,authSubject:subject,studentId:pupil},snapshot);
   else window.MATHAS_PROGRESS.applyServer(snapshot);
   window.MATHAS_ABAQUE_PROOF.configure(event=>{
-   try{if(queue.enqueue(event)){projectionShare.offer(event);void queue.flush();}}
+   try{if(queue.enqueue(event)){if(event.version!==6)projectionShare.offer(event);void queue.flush();}}
    catch(error){handleState(error.message==='invalid_completion'?'rejected':'storage-error');}
   },()=>queue.version().resetEpoch);
   draw(snapshot,online);delete document.documentElement.dataset.abaquePending;

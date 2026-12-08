@@ -48,8 +48,15 @@ export function createAbaqueHandler({auth,db,access='closed'}){
     if(body.action==='teacher-mode-get'||body.action==='teacher-mode-set'){
      if(body.action==='teacher-mode-get')routine='connect_abaque_class_mode_get_v1';
      else{
-      if(!['stage1_only','through_2','all_open','mastery_80'].includes(body.mode))return deny('invalid_request');
-      routine='connect_abaque_class_mode_set_v1';args.p_mode=body.mode;
+      if(!['stage1_only','through_2','all_open','mastery_80','all_open_decimal'].includes(body.mode))return deny('invalid_request');
+      if(body.decimalAllowed!==undefined){
+       if(typeof body.decimalAllowed!=='boolean'||(body.decimalAllowed&&!['all_open','mastery_80','all_open_decimal'].includes(body.mode)))return deny('invalid_request');
+       routine='connect_abaque_class_mode_set_v2';args.p_decimal=body.decimalAllowed;
+      }else{
+       if(body.mode==='all_open_decimal')return deny('invalid_request');
+       routine='connect_abaque_class_mode_set_v1';
+      }
+      args.p_mode=body.mode;
      }
     }else if(body.action==='teacher-activity-get'||body.action==='teacher-activity-set'){
      if(body.action==='teacher-activity-get')routine='connect_abaque_class_gates_get_v1';
@@ -83,7 +90,18 @@ export function createAbaqueHandler({auth,db,access='closed'}){
     return deny(code,status);
    }
    if(!data||data.ok!==true)return deny('db_error',503);
-   return reply({...data,authSubject:user.id,classId:body.classId,status:'approved'});
+   // The additive SQL snapshot keeps xp.max=204 for pre-V6 clients.
+   // Only the explicit V2 consumer receives the combined maximum.
+   const modern=body.clientSchema===2||body.event?.version===6;
+   let responseData=data;
+   if(['load','record'].includes(body.action)&&data.xp?.baseMax===368){
+    if(modern)responseData={...data,xp:{...data.xp,max:368}};
+    else responseData={...data,
+     activityAccess:{...data.activityAccess,unlockMode:data.activityAccess.unlockMode==='all_open_decimal'?'all_open':data.activityAccess.unlockMode,decimalAllowed:false},
+     trophies:data.trophies.filter(k=>!k.startsWith('abaque:decimal:'))};
+   }
+   if(!modern&&body.action==='teacher-mode-get'&&data.mode==='all_open_decimal')responseData={...data,mode:'all_open',decimalAllowed:false};
+   return reply({...responseData,authSubject:user.id,classId:body.classId,status:'approved'});
   }catch{return deny('service_unavailable',503);}
  };
 }

@@ -1059,21 +1059,26 @@ $('auth-aid-save').onclick=()=>{
 $('auth-aid-clear').onclick=()=>void authSave('teacher-table-aid-set',{allowed:null});
 
 // The Abaque uses one exclusive per-class teaching mode, independent of multiplication.
-let abaqueModeBusy=false,abaqueModeSequence=0,abaqueCommittedMode=null;
+let abaqueModeBusy=false,abaqueModeSequence=0,abaqueCommittedMode=null,abaqueCommittedDecimal=false,abaqueDecimalSupported=false;
 const abaqueModeClass=$('auth-class');
 const abaqueModeInputs=[...document.querySelectorAll('input[name="abaque-unlock-mode"]')];
 const abaqueModeStatus=$('abaque-class-gates-status');
-const abaqueModeValues=['stage1_only','through_2','all_open','mastery_80'];
-const abaqueModeEnabled=value=>abaqueModeInputs.forEach(input=>{input.disabled=!value;});
-function abaqueModePaint(mode){
+const abaqueModeValues=['stage1_only','through_2','all_open','mastery_80','all_open_decimal'];
+const abaqueDecimalInput=$('abaque-decimal-allowed');
+const abaqueModeEnabled=value=>{
+ abaqueModeInputs.forEach(input=>{input.disabled=!value||input.value==='all_open_decimal'&&!abaqueDecimalSupported;});
+ if(abaqueDecimalInput)abaqueDecimalInput.disabled=!value||!abaqueDecimalSupported||!['mastery_80','all_open'].includes(abaqueCommittedMode);
+};
+function abaqueModePaint(mode,decimal=false){
  abaqueModeInputs.forEach(input=>{input.checked=input.value===mode;});
+ if(abaqueDecimalInput)abaqueDecimalInput.checked=mode==='all_open_decimal'||decimal;
 }
 async function abaqueTeacherRequest(action,classId,extra={}){
  const {data:{session}}=await sb.auth.getSession();
  if(!session?.access_token||session.user?.is_anonymous!==false)throw Error('Connexion professeur requise.');
  const response=await fetch(url+'/functions/v1/connect-abaque',{method:'POST',cache:'no-store',
   headers:{apikey:key,authorization:'Bearer '+session.access_token,'content-type':'application/json'},
-  body:JSON.stringify({appKey:'abaque-longueurs',classId,action,...extra})});
+  body:JSON.stringify({appKey:'abaque-longueurs',classId,action,clientSchema:2,...extra})});
  const value=await response.json().catch(()=>null);
  if(!response.ok||value?.ok!==true)throw Error(value?.error||'Mode de déblocage indisponible.');
  if(value.authSubject!==session.user.id||value.classId!==classId||(['teacher-summary','teacher-parcours-restart'].includes(action)&&value.appKey!=null&&value.appKey!=='abaque-longueurs'))throw Error('Réponse invalide ou session modifiée.');
@@ -1087,31 +1092,31 @@ async function abaqueModeRequest(action,classId,extra={}){
 async function abaqueModeLoad(){
  if($('auth-app').value!=='abaque-longueurs')return;
  const classId=abaqueModeClass.value,sequence=++abaqueModeSequence;
- abaqueCommittedMode=null;abaqueModePaint(null);abaqueModeEnabled(false);
+ abaqueCommittedMode=null;abaqueCommittedDecimal=false;abaqueDecimalSupported=false;abaqueModePaint(null);abaqueModeEnabled(false);
  if(!classId){abaqueModeStatus.textContent='Choisis une classe.';return;}
  abaqueModeStatus.textContent='Lecture du mode de déblocage…';
  try{
   const data=await abaqueModeRequest('teacher-mode-get',classId);
   if(sequence!==abaqueModeSequence||abaqueModeClass.value!==classId||$('auth-app').value!=='abaque-longueurs')return;
-  abaqueCommittedMode=data.mode;abaqueModePaint(data.mode);abaqueModeEnabled(true);
+  abaqueDecimalSupported=typeof data.decimalAllowed==='boolean';abaqueCommittedMode=data.mode;abaqueCommittedDecimal=data.decimalAllowed===true;abaqueModePaint(data.mode,abaqueCommittedDecimal);abaqueModeEnabled(true);
   abaqueModeStatus.textContent='✓ Mode enregistré sur Supabase. Les élèves peuvent actualiser leurs autorisations depuis le jeu.';
  }catch(error){
   if(sequence!==abaqueModeSequence)return;
   abaqueModeStatus.textContent='Lecture impossible : '+error.message;
  }
 }
-async function abaqueModeSave(mode){
+async function abaqueModeSave(mode,decimal=mode==='all_open_decimal'||(['mastery_80','all_open'].includes(mode)&&abaqueCommittedMode!=='all_open_decimal'&&abaqueDecimalInput?.checked===true)){
  if(abaqueModeBusy||$('auth-app').value!=='abaque-longueurs'||!abaqueModeValues.includes(mode))return;
- const classId=abaqueModeClass.value,sequence=++abaqueModeSequence,previous=abaqueCommittedMode;
+ const classId=abaqueModeClass.value,sequence=++abaqueModeSequence,previous=abaqueCommittedMode,previousDecimal=abaqueCommittedDecimal;
  abaqueModeBusy=true;abaqueModeEnabled(false);abaqueModeClass.disabled=true;$('auth-app').disabled=true;
  abaqueModeStatus.textContent='Enregistrement…';
  try{
-  const data=await abaqueModeRequest('teacher-mode-set',classId,{mode});
+  const data=await abaqueModeRequest('teacher-mode-set',classId,abaqueDecimalSupported?{mode,decimalAllowed:decimal}:{mode});
   if(sequence!==abaqueModeSequence||classId!==abaqueModeClass.value)return;
-  abaqueCommittedMode=data.mode;abaqueModePaint(data.mode);
+  abaqueCommittedMode=data.mode;abaqueCommittedDecimal=data.decimalAllowed===true;abaqueModePaint(data.mode,abaqueCommittedDecimal);
   abaqueModeStatus.textContent='✓ '+$('auth-class').selectedOptions[0]?.textContent+' : mode enregistré sur Supabase.';
  }catch(error){
-  abaqueModePaint(previous);
+  abaqueModePaint(previous,previousDecimal);
   abaqueModeStatus.textContent='Enregistrement refusé : '+error.message;
  }finally{
   abaqueModeBusy=false;abaqueModeClass.disabled=false;$('auth-app').disabled=false;
@@ -1119,6 +1124,7 @@ async function abaqueModeSave(mode){
  }
 }
 abaqueModeInputs.forEach(input=>input.onchange=()=>{if(input.checked)void abaqueModeSave(input.value);});
+if(abaqueDecimalInput)abaqueDecimalInput.onchange=()=>{if(!abaqueDecimalInput.disabled)void abaqueModeSave(abaqueCommittedMode,abaqueDecimalInput.checked);};
 
 
 // Nouvelle progression Abaque : lecture du roster seulement sur action explicite.
