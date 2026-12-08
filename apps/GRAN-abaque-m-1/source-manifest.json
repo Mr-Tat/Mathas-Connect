@@ -1,15 +1,15 @@
 {
   "sourceRepository": "Mr-Tat/abaque-m-1",
   "repositoryDisplayName": "GRAN-abaque-m-1",
-  "sourceCommit": "69ed04ece90faae317dee8a2ce2d6c4224d0d763",
-  "sourceSha256": "1d3c50dde603f872213750eafcdcb365815b5a6ae6ac538b8bdcee1372e06896",
+  "sourceCommit": "ed4112208d7d00389b7643a3c3295e0f53ae52c2",
+  "sourceSha256": "273778728fc5d0b298c42581fb17bf7ba4095ba5eadcce1a10c86098239acaac",
   "baselineSourceCommit": "7dc9dc00e87302d5aafa1c9d131e500a57419c1d",
   "baselineSourceSha256": "6af3f61d544dbd473db8a506d5340b304b39b78a3c747fd7a709dfae5244803f",
   "appKey": "abaque-longueurs",
-  "status": "candidate-connect-closed",
+  "status": "v6-backend-live-pages-pending",
   "connectEnabled": true,
   "sourceFiles": {
-    "index.html": "1d3c50dde603f872213750eafcdcb365815b5a6ae6ac538b8bdcee1372e06896",
+    "index.html": "273778728fc5d0b298c42581fb17bf7ba4095ba5eadcce1a10c86098239acaac",
     "abaque.css": "d499f2618c664d1d9788ce64c924e1ed6aa81fbb36e16bc9e5300bfed5716b97",
     "demo-controls.mjs": "f0bf3f2ce1de07942dc63329ae3c9eda9f322c5540ec2e714b6fff835e696207",
     "xp-hints.mjs": "a933389a1d7c81f71414c574fd11d2ea791717920edf78a5519cbbf9406769d3",
@@ -37,18 +37,29 @@
     "assets/images/mm_epaisseur_piece.webp": "7998d810b23959e01aeb3cae17536ff069bea806bbe57368eefc7d1e1673aa9c",
     "assets/images/mm_fourmi.webp": "8a990f6e586877e345607582e68242897030ca0c70e83fff6816f44be06efcb4",
     "assets/images/mm_grain_riz.webp": "a8c15045202f01e0630e9db9966227a49e5e09b6fa2a75d57fb607dbf12298e0",
-    "assets/images/mm_pointe_crayon.webp": "fb20125d145ab1de53a3a3d1cb25beb481ef31fc72ff5aa201c0634b009cdd9f"
+    "assets/images/mm_pointe_crayon.webp": "fb20125d145ab1de53a3a3d1cb25beb481ef31fc72ff5aa201c0634b009cdd9f",
+    "decimal-conversions.mjs": "af448f9bbcf641c6561acbd95905c1d2757700772c218221281f98e0e8d9e581"
   },
   "changes": [
     "Versioned copy of the standalone GRAN-abaque-m-1 application",
     "Laboratory environment adapter; historical app_key and demo storage preserved",
     "Optional authenticated adapter and native proof hooks; standalone source remains separate",
-    "Server-only XP and permanent trophy acknowledgements"
+    "Server-only XP and permanent trophy acknowledgements",
+    "Decimal engine identical to standalone candidate PR #9 (shared module); native Connect hooks, permissions, certified scoring and distinct classic/decimal XP retained."
   ],
   "license": "Copied with repository owner authorization in this task",
   "adapterFiles": [
     "index.html",
     "abaque.css",
-    "environment.js"
-  ]
+    "environment.js",
+    "connect/bootstrap.mjs",
+    "connect/completion-contract.mjs",
+    "connect/native-bridge.js",
+    "connect/professeur.mjs",
+    "connect/projection-share.mjs",
+    "connect/offline-queue.mjs"
+  ],
+  "gameOriginalSourceCommit": "69ed04ece90faae317dee8a2ce2d6c4224d0d763",
+  "gameOriginalSourceSha256": "1d3c50dde603f872213750eafcdcb365815b5a6ae6ac538b8bdcee1372e06896",
+  "sourcePublishedCommit": "131d3c8f7a17261679abf3ca2c18fb286d39336e"
 }

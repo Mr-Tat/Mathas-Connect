@@ -15,7 +15,7 @@ async function call(action,fields={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
  try{
   const response=await fetch(BASE+'/functions/v1/connect-abaque',{method:'POST',signal:controller.signal,headers:{apikey:KEY,authorization:'Bearer '+session.access_token,'content-type':'application/json'},
-   body:JSON.stringify({action,appKey:'abaque-longueurs',classId:CLASS,...fields})});
+   body:JSON.stringify({action,appKey:'abaque-longueurs',classId:CLASS,clientSchema:2,...fields})});
   const value=await response.json().catch(()=>null);
   if(!response.ok||!value?.ok)throw Error(value?.error||'Résultats indisponibles.');
   if(value.authSubject!==session.user.id||value.classId!==CLASS)throw Error('La session a changé.');
@@ -33,10 +33,13 @@ async function refresh(){
   const cell=text=>{const td=document.createElement('td');td.textContent=text;row.append(td);return td};
   cell(student.displayName);cell((native.stage1?.passes?.length||0)+'/2 · meilleur '+(native.stage1?.best||0)+'/12');
   cell((native.stage2?.passes?.length||0)+'/2 · meilleur '+(native.stage2?.best||0)+'/8');
-  cell('1 page : '+(native.modeScores?.one||0)+'/4\n3 pages : '+(native.modeScores?.three||0)+'/12\n5 pages : '+(native.modeScores?.five||0)+'/20');
-  cell('Meilleur : '+(native.scoreRecords?.allBest||0)+' pts\n3 vies : '+(native.recordsByMode?.lives||0)+' pts\nMort subite : '+(native.recordsByMode?.sudden||0)+' pts\nSérie : '+(native.suddenBest||0));
-  cell(Number.isSafeInteger(result.xp?.appXp)?result.xp.appXp+' XP acquis':'—');
-  cell([['Parcours',''],['Mort subite','sudden-']].map(([label,prefix])=>label+' : '+[['bronze','bronze'],['silver','argent'],['gold','or']].map(([key,name])=>result.trophies.includes('abaque:'+prefix+key)?name:'—').join(' · ')).join('\n'));
+  const progression=n=>'1 page : '+(n.modeScores?.one||0)+'/4\n3 pages : '+(n.modeScores?.three||0)+'/12\n5 pages : '+(n.modeScores?.five||0)+'/20';
+  const records=n=>'Meilleur : '+(n.scoreRecords?.allBest||0)+' pts\n3 vies : '+(n.recordsByMode?.lives||0)+' pts\nMort subite : '+(n.recordsByMode?.sudden||0)+' pts\nSérie : '+(n.suddenBest||0);
+  cell('Classique\n'+progression(native)+(result.xp?.baseMax===368?'\n\nDécimal\n'+progression(native.decimal||{}):''));
+  cell('Classique\n'+records(native)+(result.xp?.baseMax===368?'\n\nDécimal\n'+records(native.decimal||{}):''));
+  cell(Number.isSafeInteger(result.xp?.appXp)?result.xp.appXp+' XP acquis · plafond de base '+(result.xp.baseMax||result.xp.max):'—');
+  cell([['Parcours',''],['Mort subite','sudden-']].map(([label,prefix])=>label+' : '+[['bronze','bronze'],['silver','argent'],['gold','or']].map(([key,name])=>result.trophies.includes('abaque:'+prefix+key)?name:'—').join(' · ')).join('\n')+(result.xp?.baseMax===368?'\nDécimal : '+result.trophies.filter(k=>k.startsWith('abaque:decimal:')).length+' / 4':''));
+
   const action=cell(''),button=document.createElement('button');button.type='button';button.textContent='Nouveau parcours';const label=document.createElement('label'),replay=document.createElement('input');replay.type='checkbox';replay.checked=true;label.append(replay,' Regagner les XP');action.append(label,button);
   button.onclick=()=>run(async()=>{
    if(!confirm('Remettre à zéro le seul parcours Abaque de '+(CLASS===PILOT?'ce profil fictif':'cet élève')+' ? XP historiques et trophées conservés.'))return;

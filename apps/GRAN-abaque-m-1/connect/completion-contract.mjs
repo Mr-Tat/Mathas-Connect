@@ -1,5 +1,7 @@
 // Shared proof validation, executed by the server before its atomic RPC.
 // No XP amount, trophy flag or native local-storage snapshot is accepted.
+import {parseLength} from '../decimal-conversions.mjs';
+export const DECIMAL_VERSION=6;
 export const APP_KEY='abaque-longueurs';
 export const VERSION=5; // V1 à V4 restent immuables pour les reçus et preuves en attente.
 export const MAX_TASKS=20;
@@ -7,12 +9,12 @@ export const MAX_TASKS=20;
 // successes cannot earn any extra XP; run-length segments keep their native
 // points/records exact without growing a proof array or imposing a game cap.
 export function recordPoints(kind,count,version=VERSION){
- if(!Number.isSafeInteger(count)||count<0||![1,2,3,4,5].includes(version)||!['lives','sudden'].includes(kind))fail();
+ if(!Number.isSafeInteger(count)||count<0||![1,2,3,4,5,DECIMAL_VERSION].includes(version)||!['lives','sudden'].includes(kind))fail();
  // Après 10 réussites, toutes les aides sont désactivées : pas de preuve détaillée supplémentaire.
  return count*(version===1?(kind==='sudden'?2:1):(kind==='sudden'?6:3));
 }
 export function conversionPoints(kind,{manip=false,units=false}={},version=VERSION){
- if(!['one','three','five','lives','sudden'].includes(kind)||![2,3,4,5].includes(version))fail();
+ if(!['one','three','five','lives','sudden'].includes(kind)||![2,3,4,5,DECIMAL_VERSION].includes(version))fail();
  // V3 : en 1 page, la manipulation de la virgule est automatique et gratuite.
  // Seul l'abaque coûte 1 point (3 -> 2), les autres modes conservent 3/2/1.
  if(version>=4){
@@ -31,6 +33,18 @@ const integer=(value,min,max)=>Number.isSafeInteger(value)&&value>=min&&value<=m
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
 const fail=()=>{throw Error('invalid_completion')};
 function conversion(task,version){
+ if(version===DECIMAL_VERSION){
+  if(!object(task)||!choices.includes(task.from)||!choices.includes(task.to)||task.from===task.to||
+    typeof task.source!=='string'||typeof task.answer!=='string'||task.source.length>40||task.answer.length>40||
+    typeof task.manip!=='boolean'||typeof task.units!=='boolean'||
+    (task.correctedAnswer!=null&&(typeof task.correctedAnswer!=='string'||task.correctedAnswer.length>40)))fail();
+  const expected=parseLength(task.source,task.from);
+  if(expected===null)fail();
+  // Invalid or out-of-range pupil input counts as an incorrect answer, not as a transport failure.
+  if(!/^\d+(?:[,.]\d*)?$/.test(task.answer)||
+     (task.correctedAnswer!=null&&!/^\d+(?:[,.]\d*)?$/.test(task.correctedAnswer)))fail();
+  return {good:parseLength(task.answer,task.to)===expected,corrected:task.correctedAnswer!=null&&parseLength(task.correctedAnswer,task.to)===expected,manip:task.manip,units:task.units};
+ }
  if(!object(task)||!choices.includes(task.from)||!choices.includes(task.to)||task.from===task.to||
   !integer(task.source,1,9999999)||!integer(task.answer,0,9999999999999)||
   typeof task.manip!=='boolean'||typeof task.units!=='boolean'||(version<4&&task.units&&!task.manip))fail();
@@ -42,9 +56,12 @@ function conversion(task,version){
  return {good:task.answer===expected,corrected:task.correctedAnswer===expected,manip:task.manip,units:task.units};
 }
 export function judgeCompletion(raw){
- if(!object(raw)||![1,2,3,4,VERSION].includes(raw.version)||!UUID.test(raw.eventId)||!integer(raw.expectedResetEpoch,0,Number.MAX_SAFE_INTEGER)||!((raw.completed===true&&raw.abandoned!==true)||(raw.completed===false&&raw.abandoned===true))||raw.master!==false||
+ if(!object(raw)||![1,2,3,4,VERSION,DECIMAL_VERSION].includes(raw.version)||!UUID.test(raw.eventId)||!integer(raw.expectedResetEpoch,0,Number.MAX_SAFE_INTEGER)||!((raw.completed===true&&raw.abandoned!==true)||(raw.completed===false&&raw.abandoned===true))||raw.master!==false||
   ['xp','trophies','state','studentId','points','firstTry','assisted'].some(key=>Object.hasOwn(raw,key)))fail();
  const kind=raw.kind;
+ const decimal=raw.version===DECIMAL_VERSION;
+ if(decimal&&(!['one','three','five','lives','sudden'].includes(kind)||raw.route!=='decimal'))fail();
+ if(!decimal&&raw.route!==undefined&&raw.route!=='classic')fail();
  if(raw.completed===false&&!['lives','sudden'].includes(kind))fail();
  let firstTry=0,points=0,total=0,successes=0,errors=0,assisted=false;
  const resultDots=[];
@@ -99,9 +116,10 @@ export function judgeCompletion(raw){
   }
   total=record?successes+errors:expectedCount;
  }else fail();
+ if(decimal)points=Math.round(points*1.25);
  if(!integer(points,0,Number.MAX_SAFE_INTEGER))fail();
  // Préserver exactement le jugement V1 pour les preuves anciennes en attente et les accusés idempotents.
- return Object.freeze({eventId:raw.eventId.toLowerCase(),kind,firstTry,total,points,successes,errors,eligible:raw.completed,ruleset:raw.version,
+ return Object.freeze({eventId:raw.eventId.toLowerCase(),kind,firstTry,total,points,successes,errors,eligible:raw.completed,ruleset:raw.version,...(decimal?{route:'decimal'}:{}),
   ...(raw.version>=2?{assisted,...(resultDots.length?{resultDots}:{} )}:{} ),
   ...(raw.version>=3?{cleanPerfect:!assisted&&['one','three','five'].includes(kind)&&firstTry===total,
     cleanRecord:!assisted&&kind==='sudden'}:{})});

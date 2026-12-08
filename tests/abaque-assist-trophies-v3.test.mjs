@@ -1,3 +1,4 @@
+import {spawnSync} from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -64,7 +65,7 @@ test('Aucune coupe supplémentaire à partir des XP ou de l’ancien score ; acq
  assert.match(html,/recordMode\(selectedMode,runCorrect,total,runDots,!runUsedHelp\)/);
  assert.match(html,/recordSudden\(suddenStreak,!runUsedHelp\)/);
  const bridge=r('apps/GRAN-abaque-m-1/connect/native-bridge.js');
- assert.match(bridge,/version:5/);
+ assert.match(bridge,/version:decimal\?6:5/);
 });
 test('L’aide a une confirmation annulable, deux zones séparées et disparaît à la validation',()=>{
  const h=r('apps/GRAN-abaque-m-1/index.html');
@@ -78,9 +79,9 @@ test('L’aide a une confirmation annulable, deux zones séparées et disparaît
 
 test('Les scripts intégrés à la page sont syntaxiquement valides avant publication',()=>{
  const html=r('apps/GRAN-abaque-m-1/index.html');
- const scripts=[...html.matchAll(new RegExp('<script[^>]*>([^]*?)</script>','g'))].map(m=>m[1].trim()).filter(Boolean);
+ const scripts=[...html.matchAll(new RegExp('<script([^>]*)>([^]*?)</script>','g'))].map(m=>({module:/type=["']module["']/.test(m[1]),script:m[2].trim()})).filter(m=>m.script);
  assert.ok(scripts.length>=2);
- for(const [index,script] of scripts.entries())assert.doesNotThrow(()=>new Function(script),'script '+index);
+ for(const [index,{module,script}] of scripts.entries()){if(module){const checked=spawnSync(process.execPath,['--input-type=module','--check'],{input:script,encoding:'utf8'});assert.equal(checked.status,0,checked.stderr);}else assert.doesNotThrow(()=>new Function(script),'script '+index);}
 });
 
 test('Les arcs sont liés à la virgule, les unités de l’abaque restent fixes et les grandes flèches peuvent être réactivées',()=>{

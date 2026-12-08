@@ -20,20 +20,23 @@ test('Abaque démo : source traçable intacte, pas de réseau/identité Connect 
  const upstreamTitle="<title>Math'as — Abaque des longueurs v1.0.0</title>";
  assert.equal(copiedSource.split(title).length,2,'titre d’onglet approuvé présent une seule fois');
  const unchangedSource=copiedSource.replace('\n'+favicon,'').replace(title,upstreamTitle);
- assert.equal(createHash('sha256').update(unchangedSource).digest('hex'),manifest.sourceSha256);
+ assert.equal(createHash('sha256').update(unchangedSource).digest('hex'),manifest.gameOriginalSourceSha256??manifest.sourceSha256);
  assert.equal(manifest.repositoryDisplayName,'GRAN-abaque-m-1');
  assert.match(manifest.sourceCommit,/^[a-f0-9]{40}$/);
  for(const [file,expected] of Object.entries(manifest.sourceFiles)){
   assert.equal(file.includes('..'),false);
-  assert.match(file,/^(?:index\.html|abaque\.css|demo-controls\.mjs|xp-hints\.mjs|assets\/[\w./-]+)$/);
+  assert.match(file,/^(?:index\.html|abaque\.css|demo-controls\.mjs|xp-hints\.mjs|decimal-conversions\.mjs|assets\/[\w./-]+)$/);
   if(manifest.connectEnabled&&['index.html','abaque.css'].includes(file))continue;
   const bytes=readFileSync(new URL('../'+base+file,import.meta.url));
   assert.equal(createHash('sha256').update(bytes).digest('hex'),expected,file+' provient du commit autonome annoncé');
  }
  const html=read(base+'index.html');
- if(manifest.status==='candidate-connect-closed'){
+ if(['candidate-connect-closed','v6-backend-live-pages-pending','v6-live-verified'].includes(manifest.status)){
   assert.equal(manifest.connectEnabled,true);
-  assert.deepEqual(manifest.adapterFiles,['index.html','abaque.css','environment.js']);
+  assert.deepEqual(manifest.adapterFiles,['index.html','abaque.css','environment.js','connect/bootstrap.mjs','connect/completion-contract.mjs','connect/native-bridge.js','connect/professeur.mjs','connect/projection-share.mjs',...(manifest.status==='candidate-connect-closed'?[]:['connect/offline-queue.mjs'])]);
+  if(manifest.status!=='candidate-connect-closed')assert.match(manifest.sourcePublishedCommit,/^[a-f0-9]{40}$/);
+  assert.match(manifest.gameOriginalSourceCommit,/^[a-f0-9]{40}$/);
+  assert.match(manifest.sourceFiles['decimal-conversions.mjs'],/^[a-f0-9]{64}$/);
   assert.match(html,/connect\/native-bridge\.js/);assert.match(html,/connect\/bootstrap\.mjs/);
  }else{assert.equal(manifest.status,'isolated-demo');assert.equal(manifest.connectEnabled,false);}
 

@@ -7,7 +7,7 @@ const migration=read('supabase/migrations/20261116190500_abaque_t3_internal_75_p
  .replaceAll("''","'");
 
 test('Les scores internes à 75 % restent nécessaires en mastery_80 uniquement',()=>{
- assert.match(html,/case 'all_open':return true/);
+ assert.match(html,/case 'all_open':case 'all_open_decimal':return true/);
  assert.match(html,/case 'mastery_80':return pedagogicalUnlock\(what\)/);
  for(const [kind,mode,total] of [['three','one',4],['five','three',12]]){
   assert.match(html,new RegExp("has75\\('"+mode+"',"+total+"\\)"),kind);

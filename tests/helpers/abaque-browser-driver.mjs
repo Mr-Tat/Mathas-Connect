@@ -10,13 +10,13 @@ export async function inputConversion(page,wrong=false,{expectModal=true}={}){
   const article=articles.nth(i),input=article.locator('input.t3Answer');
   if(await input.isDisabled())continue;
   const expression=await article.locator('.t3Expression').innerText();
-  const match=expression.match(/([\d\s]+)\s*(km|hm|dam|m|dm|cm|mm)\s*=[\s\S]*?(km|hm|dam|m|dm|cm|mm)\s*$/);
+  const match=expression.match(/([\d\s]+(?:[,.]\d+)?)\s*(km|hm|dam|m|dm|cm|mm)\s*=[\s\S]*?(km|hm|dam|m|dm|cm|mm)\s*$/);
   assert.ok(match,expression);
   const shift=units.indexOf(match[3])-units.indexOf(match[2]);
-  const source=Number(match[1].replace(/\s/g,''));
+  const source=Number(match[1].replace(/\s/g,'').replace(',','.'));
   const incorrect=typeof wrong==='function'?wrong(i):wrong;
   const value=incorrect?0:shift>=0?source*10**shift:source/10**(-shift);
-  await input.click();await page.keyboard.press('Delete');await page.keyboard.type(String(value));
+  await input.click();await page.keyboard.press('Delete');await page.keyboard.type(String(Number(value.toPrecision(13))).replace('.',','));
  }
  await page.locator('#t3Verify').click();
  assert.equal(await page.locator('#celebrateDialog').evaluate(el=>el.open),expectModal,
