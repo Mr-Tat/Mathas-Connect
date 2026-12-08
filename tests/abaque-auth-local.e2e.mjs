@@ -44,7 +44,23 @@ test('Chromium + Auth réels : autorisation décimale, saisie, ACK, bascule et r
   assert.equal(await page.locator('#personalTrophyCount').textContent(),'0 / 4');
   assert.equal(await page.locator('#launchBtn').evaluate(el=>el.classList.contains('inactivePrerequisite')),true);
   await page.addLocatorHandler(page.locator('#abaque-projection-consent[open]'),async()=>{await page.locator('#abaque-share-no').click()});
-  await page.locator('[data-mode="one"]').click();await inputConversion(page);await modal(page,'Accueil');
+  await page.locator('[data-mode="one"]').click();
+
+  // Décimal : même prise sur le repère épais et points nominaux majorés.
+  const firstConversion=page.locator('.t3Ex').first();
+  assert.equal(await firstConversion.locator('.t3PointBadge').textContent(),'3,75 pts');
+  if(!await firstConversion.locator('.t3Comma').isVisible())await firstConversion.locator('.t3Open').click();
+  const decimalComma=firstConversion.locator('.t3Comma');
+  const oldComma=Number(await decimalComma.getAttribute('aria-valuenow'));
+  const nextComma=oldComma<6?oldComma+1:oldComma-1;
+  await firstConversion.locator('.t3CommaGrip').scrollIntoViewIfNeeded();
+  const gripBounds=await firstConversion.locator('.t3CommaGrip').boundingBox();
+  const slotBounds=await firstConversion.locator('.t3CommaSlot').nth(nextComma).boundingBox();
+  assert.ok(gripBounds&&slotBounds);
+  await page.mouse.move(gripBounds.x+gripBounds.width/2,gripBounds.y+gripBounds.height/2);
+  await page.mouse.down();await page.mouse.move(slotBounds.x+slotBounds.width/2,slotBounds.y+slotBounds.height/2,{steps:8});await page.mouse.up();
+  assert.equal(Number(await decimalComma.getAttribute('aria-valuenow')),nextComma);
+  await inputConversion(page);await modal(page,'Accueil');
   await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('20 XP acquis'));
   let snap=(await request(pupil,'load',{clientSchema:2})).data;
   assert.equal(snap.xp.max,368);assert.equal(snap.state.decimal.modeScores.one,4);assert.equal(snap.state.modeScores?.one,undefined);
