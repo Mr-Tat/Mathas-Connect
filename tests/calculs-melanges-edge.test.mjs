@@ -6,7 +6,9 @@ import {stripTypeScriptTypes} from 'node:module';
 import {randomUUID} from 'node:crypto';
 const source=fs.readFileSync(new URL('../supabase/functions/connect-results/index.ts',import.meta.url),'utf8').replace(/^import .*;\n/,'');
 const classId=randomUUID(),studentId=randomUUID(),authId=randomUUID();
-function harness({enabled=true,approved=true,enrolled=true,anonymous=true,managed=true,player=true,locked=false,access,strict=false,visible=true,legacyUntil,receipts=[]}={}){
+// Explicit clock fixtures on either side of the production compatibility cutoff.
+const legacyTestNow=Date.parse('2026-12-08T11:00:00Z');
+function harness({enabled=true,approved=true,enrolled=true,anonymous=true,managed=true,player=true,locked=false,access,strict=false,visible=true,legacyUntil,receipts=[],now=legacyTestNow}={}){
  let handler,calls=[],tickets=new Map();
  const db={from(table){const filters={};const q={order(){return q},select(){return q},eq(k,v){filters[k]=v;return q},is(){return q},in(){return q},limit(){return q},insert(row){if(table==='connect_school_start_tickets')tickets.set(row.event_id,row);return q},async maybeSingle(){
   if(table==='connect_school_start_tickets'){
@@ -23,9 +25,10 @@ function harness({enabled=true,approved=true,enrolled=true,anonymous=true,manage
  // emergency-lock regression compiles a locked copy.
  assert.ok(source.includes('const MIXED_SERVER_READY=true;'));
  let code=locked?source.replace('const MIXED_SERVER_READY=true;','const MIXED_SERVER_READY=false;'):source;
- const transition=legacyUntil??(strict?'':new Date(Date.now()+3600000).toISOString());
+ const transition=legacyUntil??(strict?'':new Date(now+3600000).toISOString());
+ class FixtureDate extends Date {constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}
  const context={createClient:(_u,key)=>key==='private'?db:{auth:{getUser:async()=>({data:{user:{id:authId,is_anonymous:anonymous}},error:null})}},
- Deno:{env:{get:k=>k==='CONNECT_MIXED_ACCESS'?access:k==='CONNECT_MIXED_LEGACY_UNTIL'?transition:k==='SUPABASE_SERVICE_ROLE_KEY'?'private':'public'},serve:h=>handler=h},Response,Headers,Date,Intl,Number,Object,Array,Map,Set,JSON,Error,RegExp,structuredClone,crypto:{randomUUID},console};
+ Deno:{env:{get:k=>k==='CONNECT_MIXED_ACCESS'?access:k==='CONNECT_MIXED_LEGACY_UNTIL'?transition:k==='SUPABASE_SERVICE_ROLE_KEY'?'private':'public'},serve:h=>handler=h},Response,Headers,Date:FixtureDate,Intl,Number,Object,Array,Map,Set,JSON,Error,RegExp,structuredClone,crypto:{randomUUID},console};
  vm.runInNewContext(stripTypeScriptTypes(code,{mode:'strip'}),context);
  async function call(body={},token='FICTION'){
   const r=await handler(new Request('http://fiction.local',{method:'POST',headers:token?{authorization:'Bearer '+token}:{},body:JSON.stringify({classId,appKey:'melange-calculs-ecrits',action:'game-record',expectedStudentId:studentId,schemaVersion:1,eventId:randomUUID(),mode:'classic',level:1,score:4,total:4,points:0,expectedRevision:0,expectedResetEpoch:0,aidUsed:false,masterMode:false,operationsSelectedAtStart:['add','sub','mul'],operationsCompleted:['add','sub','add','sub'],firstTry:[true,true,true,true],...body})}));
@@ -104,7 +107,9 @@ test('legacy compatibility has an explicit deadline and strict mode permits only
  for(const legacyUntil of ['', 'invalid', '2020-01-01T00:00:00Z']){
   const h=harness({legacyUntil});assert.equal((await h.call()).body.error,'start_ticket_required');assert.equal(h.calls.length,0);
  }
- assert.equal((await harness({legacyUntil:new Date(Date.now()+60000).toISOString()}).call()).status,200);
+ assert.equal((await harness({legacyUntil:new Date(legacyTestNow+60000).toISOString()}).call()).status,200);
+ const after=harness({now:Date.parse('2026-12-08T12:00:00Z'),legacyUntil:'2026-12-09T12:00:00Z'});
+ assert.equal((await after.call()).body.error,'start_ticket_required','environment cannot extend the hard release deadline');assert.equal(after.calls.length,0);
  const eventId=randomUUID(),h=harness({strict:true,receipts:[{event_id:eventId,student_id:studentId,reset_epoch:0}]});
  assert.equal((await h.call({eventId})).status,200);assert.equal(h.calls.length,1);assert.equal(h.calls[0].args.p_event,eventId);
  assert.equal((await h.call({eventId,expectedResetEpoch:1})).body.error,'start_ticket_required');assert.equal(h.calls.length,1);
