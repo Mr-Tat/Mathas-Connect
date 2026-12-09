@@ -109,3 +109,20 @@ test('Chaque page décimale contient deux passages vers un entier et un passage 
   assert.equal(new Set(tasks.map(t=>t.from+'/'+t.to+'/'+t.mm)).size,4);
  }
 });
+
+test('V7/V8 : aides indépendantes, longues parties assistées et historique immuable',async()=>{
+ const {conversionPoints}=await import('../apps/GRAN-abaque-m-1/connect/completion-contract.mjs');
+ for(const v of [7,8])for(const [kind,expected] of [['one',[3,3,3,3]],['three',[3,3,2,2]],['five',[3,2,2,1]],['lives',[3,2,2,1]],['sudden',[6,5,5,4]]]){
+  assert.deepEqual([{}, {units:true},{manip:true},{units:true,manip:true}].map(h=>conversionPoints(kind,h,v)),expected);
+ }
+ assert.equal(conversionPoints('sudden',{units:true,manip:true},6),2);
+ const t={from:'m',to:'cm',source:'2,5',answer:'250',manip:false,units:false};
+ const long=event({version:8,kind:'sudden',tasks:Array.from({length:10},()=>({...t})),tailAidSegments:[{counts:[100,10,20,30],error:3},{counts:[0,0,0,0],error:null}]});
+ const j=judgeCompletion(long);assert.equal(j.firstTry,170);assert.equal(j.errors,1);assert.equal(j.points,Math.round((60+600+50+100+120)*1.25));assert.equal(j.assisted,true);assert.equal(j.cleanRecord,false);
+ assert.throws(()=>judgeCompletion({...long,tailSegments:[2,0]}),/invalid_completion/);
+ assert.throws(()=>judgeCompletion({...long,tailAidSegments:[{counts:[1,0,0,0],error:0},{counts:[1,0,0,0],error:null}]}),/invalid_completion/);
+ const classic={...long,version:7,route:undefined,tasks:Array.from({length:10},()=>({...t,source:2,answer:200}))};
+ assert.equal(judgeCompletion(classic).points,930);
+ const correction=event({version:8});correction.tasks[0].answer='0';correction.tasks[0].correctedAnswer='250';
+ assert.equal(judgeCompletion(correction).points,11);
+});

@@ -43,6 +43,7 @@ test('Chromium + Auth réels : autorisation décimale, saisie, ACK, bascule et r
   await page.waitForFunction(()=>document.body.classList.contains('decimal-route'));
   assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('decimal-route')),true);
   assert.equal(await page.locator('#personalTrophyCount').textContent(),'0 / 4');
+  assert.equal(await page.locator('[data-mode="three"]').getAttribute('aria-disabled'),'true');
   assert.equal(await page.locator('#launchBtn').evaluate(el=>el.classList.contains('inactivePrerequisite')),true);
   await page.addLocatorHandler(page.locator('#abaque-projection-consent[open]'),async()=>{await page.locator('#abaque-share-no').click()});
   await page.locator('[data-mode="one"]').click();
@@ -470,6 +471,11 @@ test('Quatre modes : autorisations SQL réelles, seuils 80/75 et Mort subite imm
   await denied(classic('five'),'activity_locked');await seed(pupil,classic('three',9));
   await denied(record('sudden',1),'activity_locked');await seed(pupil,classic('five',15));await seed(pupil,record('sudden',1));
   const free=await anonymous('Fictif libre sans acquis');await pool.query("update connect_devices set state='approved' where auth_user_id=$1",[free.subject]);
-  await mode('all_open');await seed(free,record('sudden',1));await seed(free,record('lives',1));
+  await mode('all_open');
+  const snap=(await request(free,'load')).data;
+  const refused=await request(free,'record',{expectedStudentId:free.studentId,revision:snap.revision,resetEpoch:snap.resetEpoch,event:{...record('sudden',1),expectedResetEpoch:snap.resetEpoch}});
+  assert.equal(refused.status,403);assert.equal(refused.data.error,'activity_locked');
+  for(const e of [classic('one',3),classic('three',9),classic('five',15)])await seed(free,e);
+  await seed(free,record('sudden',1));await seed(free,record('lives',1));
  }finally{await mode('all_open')}
 });
