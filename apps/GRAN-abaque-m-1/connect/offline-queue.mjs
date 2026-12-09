@@ -1,4 +1,4 @@
-import {APP_KEY,judgeCompletion} from './completion-contract.mjs?v=20261208-decimal-v6';
+import {APP_KEY,judgeCompletion} from './completion-contract.mjs?v=20261209-decimal-v8';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const index=value=>Number.isSafeInteger(value)&&value>=0;
 export function createAbaqueQueue({storage,classId,authSubject,studentId,post,onState=()=>{}}){
@@ -94,7 +94,7 @@ export function createAbaqueQueue({storage,classId,authSubject,studentId,post,on
        }
       }catch{/* Preserve the proof; explicit reconnect is still available. */}
      }
-     if(item.event.version===6&&error.status===403&&['teacher_authorization_required','activity_locked'].includes(error.code)){
+     if(error.status===403&&(['teacher_authorization_required','activity_locked'].includes(error.code)&&[6,8].includes(item.event.version)||error.code==='activity_locked'&&['one','three','five','sudden','lives'].includes(item.event.kind))){
       try{isolate(item,refresh().records);sync();}catch(e){if(blocked!=='storage')storageFailure(e);return false;}
       rebases=0;onState('decimal-refused',error,item.event);continue;
      }
