@@ -5,6 +5,7 @@ on:
       - 'supabase/release-candidates/20261126_abaque_restart_scope_candidate.sql'
       - 'supabase/release-candidates/20261130_abaque_replay_xp.sql'
       - 'supabase/migrations/20261201080000_abaque_free_hints_v5.sql'
+      - 'supabase/migrations/20261209155727_abaque_ergonomie_v8.sql'
       - 'apps/GRAN-abaque-m-1/connect/completion-contract.mjs'
       - 'supabase/release-candidates/20261130_written_replay_xp.sql'
       - 'supabase/release-candidates/20261130_mixed_replay_xp.sql'
@@ -58,7 +59,7 @@ jobs:
           SQL
           psql -v ON_ERROR_STOP=1 -f supabase/release-candidates/20261102_abaque_longueurs_v1.sql
           for migration in supabase/migrations/*abaque*.sql; do
-            case "$migration" in *projection*|*decimal_v6*) continue;; esac
+            case "$migration" in *projection*|*decimal_v6*|*ergonomie_v8*) continue;; esac
             psql -v ON_ERROR_STOP=1 -f "$migration"
           done
           psql -v ON_ERROR_STOP=1 -f supabase/release-candidates/20261126_abaque_restart_scope_candidate.sql
@@ -73,6 +74,7 @@ jobs:
         run: |
           cmp supabase/release-candidates/20261208_abaque_decimal_v6.sql supabase/migrations/20261208141225_abaque_decimal_v6.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208141225_abaque_decimal_v6.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261209155727_abaque_ergonomie_v8.sql
       - name: Projection V6 dans la base jetable
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/postgres/calculs-melanges-projection-fixture.sql

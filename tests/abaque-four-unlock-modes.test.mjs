@@ -34,7 +34,7 @@ test('Quatre modes uniques par classe avec choix 80 % restaurable et aucun effac
 test('Mode professeur autorise les activités, sous-niveaux progressifs, Master Connect interdit aux élèves',()=>{
  assert.match(html,/case 'stage1_only':return what==='stage1'/);
  assert.match(html,/case 'through_2':return what==='stage1'\|\|what==='stage2'&&passes\('stage1'\)>=2/);
- assert.match(html,/case 'all_open':case 'all_open_decimal':return true/);
+ assert.match(html,/case 'all_open':case 'all_open_decimal':return \['stage1','stage2','stage3'\]\.includes\(what\)\|\|progressiveUnlocked\(what\)/);
  assert.match(html,/case 'mastery_80':return pedagogicalUnlock\(what\)/);
   assert.match(html,/progressiveUnlocked\(what\)/);
  assert.match(sql,/definition:=replace\(definition,original_fragment,new_fragment\)/);
@@ -55,7 +55,7 @@ test('Droits connectés : validation stricte des modes et sélection par classe'
  assert.match(html,/snapshot\.activityAccess\.unlockMode/);
  assert.match(frontend,/abaqueModeRequest\('teacher-mode-get',classId\)/);
  assert.match(frontend,/abaqueModeRequest\('teacher-mode-set',classId,abaqueDecimalSupported\?\{mode,decimalAllowed:decimal\}:\{mode\}\)/);
- assert.match(html,/connect\/bootstrap\.mjs\?v=20261208-decimal-v6/);
+ assert.match(html,/connect\/bootstrap\.mjs\?v=20261209-decimal-v8/);
 });
 
 test('Le professeur peut lire et enregistrer les 4 modes ; un élève ou mode inconnu est refusé',async()=>{
@@ -94,7 +94,7 @@ test('Mode de défi et mode libre gardent la même logique XP, coupes et reçus'
 });
 
 import {runInNewContext} from 'node:vm';
-test('Matrice des quatre modes : prérequis, profil professeur et libre intégral',()=>{
+test('Matrice des modes : prérequis, profil professeur et progression interne',()=>{
  const code=html.slice(html.indexOf(' const has75='),html.indexOf(' function loadSelectedRoute()'));
  assert.ok(code.includes('const unlocked='));
  const keys=['stage1','stage2','stage3','one','three','five','sudden','lives'];
@@ -105,7 +105,9 @@ test('Matrice des quatre modes : prérequis, profil professeur et libre intégra
  assert.equal(allowed('mastery_80',2,1),'true,true,false,false,false,false,false,false');
  assert.equal(allowed('mastery_80',2,2),'true,true,true,true,false,false,false,false');
  assert.equal(allowed('mastery_80',2,2,{one:3,three:9,five:15}),'true,true,true,true,true,true,true,true');
- assert.equal(allowed('all_open'),'true,true,true,true,true,true,true,true');
+ assert.equal(allowed('all_open'),'true,true,true,true,false,false,false,false');
+ assert.equal(allowed('all_open',0,0,{one:3,three:9,five:15}),'true,true,true,true,true,true,true,true');
+ assert.equal(allowed('all_open_decimal'),'true,true,true,true,false,false,false,false');
  assert.equal(allowed('stage1_only',0,0,{},true),'true,true,true,true,true,true,true,true');
 });
 
@@ -118,6 +120,7 @@ test('Matrice décimale : droits indépendants et maîtrise classique',()=>{
  assert.equal(allowed('mastery_80',true,false,{}),'false,false,false,false,false,false,false,false');
  assert.equal(allowed('mastery_80',true),'false,false,true,true,false,false,false,false');
  assert.equal(allowed('mastery_80',true,false,classic,{one:3,three:9,five:15}),'false,false,true,true,true,true,true,true');
- assert.equal(allowed('all_open_decimal',true),'false,false,true,true,true,true,true,true');
+ assert.equal(allowed('all_open_decimal',true),'false,false,true,true,false,false,false,false');
+ assert.equal(allowed('all_open_decimal',true,false,classic,{one:3,three:9,five:15}),'false,false,true,true,true,true,true,true');
  assert.equal(allowed('stage1_only',false,true,{}),'false,false,true,true,true,true,true,true');
 });

@@ -1,4 +1,4 @@
-import {judgeCompletion} from './completion-contract.mjs?v=20261208-decimal-v6';
+import {judgeCompletion} from './completion-contract.mjs?v=20261209-decimal-v8';
 // Publication uniquement volontaire et après confirmation du résultat par Connect.
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function createAbaqueProjectionShare({classId,base,key,appKey,token,identity,status,isPending=()=>false}){
@@ -85,7 +85,7 @@ export function createAbaqueProjectionShare({classId,base,key,appKey,token,ident
    let result;try{result=judgeCompletion(event)}catch{return;}
    if(result.points<=0)return;
    offered={eventId:event.eventId};
-   intro.textContent=(event.version===6?'Parcours décimal · ':'')+result.points+' points · C’est toi qui décides de partager ce score avec ta classe.';
+   intro.textContent=([6,8].includes(event.version)?'Parcours décimal · ':'')+result.points+' points · C’est toi qui décides de partager ce score avec ta classe.';
    queueMicrotask(()=>{if(offered?.eventId===event.eventId&&!dialog.open
      &&!document.documentElement.dataset.abaqueBlocked){dialog.showModal();title.focus({preventScroll:true});}});
   },

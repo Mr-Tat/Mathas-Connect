@@ -1,6 +1,6 @@
-import {createAbaqueQueue} from './offline-queue.mjs?v=20261208-decimal-v6-journal2';
+import {createAbaqueQueue} from './offline-queue.mjs?v=20261209-decimal-v8';
 // La projection est facultative : son chargement ne doit JAMAIS bloquer l'Abaque.
-import {APP_KEY} from './completion-contract.mjs?v=20261208-decimal-v6';
+import {APP_KEY} from './completion-contract.mjs?v=20261209-decimal-v8';
 import {createXpHints} from '../xp-hints.mjs';
 import {paintConnectedAvatar} from '../../objective-record/profile-avatar-badge.mjs?v=20261107-v1';
 const BASE='https://awmhpfofacaglewammxt.supabase.co';
@@ -123,7 +123,7 @@ async function connect(){
  // Initialiser le jeu sans attendre les fichiers de la projection (CDN/cache/réseau scolaire).
  // Si ce module n'est pas accessible, les exercices, points et XP restent fonctionnels.
  let projectionShare={offer(){},ack(){},flush(){},discard(){}};
- const projectionReady=import('./projection-share.mjs?v=20261208-decimal-v6-journal2')
+ const projectionReady=import('./projection-share.mjs?v=20261209-decimal-v8')
   .then(({createAbaqueProjectionShare})=>{
    projectionShare=createAbaqueProjectionShare({
     classId:CLASS,base:BASE,key:KEY,appKey:APP_KEY,
@@ -211,7 +211,7 @@ async function connect(){
   }else if(state==='pending'){details.textContent='Résultat conservé en attente de synchronisation.';if(queue.pending()>=100){setInert(true);details.textContent='100 résultats en attente. Reconnecte-toi avant une nouvelle partie.';}}
   else if(state==='offline'){document.documentElement.dataset.abaqueOnline='false';hideRemaining();details.textContent='Hors connexion : résultats conservés sur cet appareil.';}
   else if(state==='decimal-refused'){
-   hideRemaining();projectionShare.discard(event);details.textContent='Ce résultat décimal a été refusé après modification des autorisations. Il reste conservé sur cet appareil, sans XP ni projection. Le parcours classique reste disponible.';
+   hideRemaining();projectionShare.discard(event);details.textContent='Ce résultat a été refusé car les droits ou prérequis ont changé. Il reste conservé sur cet appareil, sans XP ni projection. Les exercices autorisés restent disponibles.';
   }
   else if(state==='quarantined')details.textContent='Les résultats antérieurs à la remise à zéro restent archivés et ne seront pas recrédités.';
   else if(state==='conflict'){hideRemaining();setInert(true);details.textContent='Le parcours a changé sur le serveur. Réessaie la connexion avant de continuer.';}

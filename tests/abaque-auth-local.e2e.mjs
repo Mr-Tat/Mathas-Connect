@@ -38,13 +38,31 @@ test('Chromium + Auth réels : autorisation décimale, saisie, ACK, bascule et r
   assert.equal(await page.locator('#decimalRouteToggle').isDisabled(),true);
   await mode('all_open_decimal',true);
   await page.reload();await expectConnected(page);
+  assert.equal(await page.locator('#decimalRouteToggle').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(198, 40, 53)');
   await page.locator('#decimalRouteToggle').click();
   await page.waitForFunction(()=>document.body.classList.contains('decimal-route'));
   assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('decimal-route')),true);
   assert.equal(await page.locator('#personalTrophyCount').textContent(),'0 / 4');
+  assert.equal(await page.locator('[data-mode="three"]').getAttribute('aria-disabled'),'true');
   assert.equal(await page.locator('#launchBtn').evaluate(el=>el.classList.contains('inactivePrerequisite')),true);
   await page.addLocatorHandler(page.locator('#abaque-projection-consent[open]'),async()=>{await page.locator('#abaque-share-no').click()});
-  await page.locator('[data-mode="one"]').click();await inputConversion(page);await modal(page,'Accueil');
+  await page.locator('[data-mode="one"]').click();
+
+  // Décimal : même prise sur le repère épais et points nominaux majorés.
+  const firstConversion=page.locator('.t3Ex').first();
+  assert.equal(await firstConversion.locator('.t3PointBadge').textContent(),'3,75 pts');
+  if(!await firstConversion.locator('.t3Comma').isVisible())await firstConversion.locator('.t3Open').click();
+  const decimalComma=firstConversion.locator('.t3Comma');
+  const oldComma=Number(await decimalComma.getAttribute('aria-valuenow'));
+  const nextComma=oldComma<6?oldComma+1:oldComma-1;
+  await firstConversion.locator('.t3CommaGrip').scrollIntoViewIfNeeded();
+  const gripBounds=await firstConversion.locator('.t3CommaGrip').boundingBox();
+  const slotBounds=await firstConversion.locator('.t3CommaSlot').nth(nextComma).boundingBox();
+  assert.ok(gripBounds&&slotBounds);
+  await page.mouse.move(gripBounds.x+gripBounds.width/2,gripBounds.y+gripBounds.height/2);
+  await page.mouse.down();await page.mouse.move(slotBounds.x+slotBounds.width/2,slotBounds.y+slotBounds.height/2,{steps:8});await page.mouse.up();
+  assert.equal(Number(await decimalComma.getAttribute('aria-valuenow')),nextComma);
+  await inputConversion(page);await modal(page,'Accueil');
   await page.waitForFunction(()=>document.querySelector('.abaque-account-xp')?.textContent.includes('20 XP acquis'));
   let snap=(await request(pupil,'load',{clientSchema:2})).data;
   assert.equal(snap.xp.max,368);assert.equal(snap.state.decimal.modeScores.one,4);assert.equal(snap.state.modeScores?.one,undefined);
@@ -453,6 +471,11 @@ test('Quatre modes : autorisations SQL réelles, seuils 80/75 et Mort subite imm
   await denied(classic('five'),'activity_locked');await seed(pupil,classic('three',9));
   await denied(record('sudden',1),'activity_locked');await seed(pupil,classic('five',15));await seed(pupil,record('sudden',1));
   const free=await anonymous('Fictif libre sans acquis');await pool.query("update connect_devices set state='approved' where auth_user_id=$1",[free.subject]);
-  await mode('all_open');await seed(free,record('sudden',1));await seed(free,record('lives',1));
+  await mode('all_open');
+  const snap=(await request(free,'load')).data;
+  const refused=await request(free,'record',{expectedStudentId:free.studentId,revision:snap.revision,resetEpoch:snap.resetEpoch,event:{...record('sudden',1),expectedResetEpoch:snap.resetEpoch}});
+  assert.equal(refused.status,403);assert.equal(refused.data.error,'activity_locked');
+  for(const e of [classic('one',3),classic('three',9),classic('five',15)])await seed(free,e);
+  await seed(free,record('sudden',1));await seed(free,record('lives',1));
  }finally{await mode('all_open')}
 });

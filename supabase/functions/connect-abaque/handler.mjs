@@ -92,7 +92,7 @@ export function createAbaqueHandler({auth,db,access='closed'}){
    if(!data||data.ok!==true)return deny('db_error',503);
    // The additive SQL snapshot keeps xp.max=204 for pre-V6 clients.
    // Only the explicit V2 consumer receives the combined maximum.
-   const modern=body.clientSchema===2||body.event?.version===6;
+   const modern=body.clientSchema===2||[6,8].includes(body.event?.version);
    let responseData=data;
    if(['load','record'].includes(body.action)&&data.xp?.baseMax===368){
     if(modern)responseData={...data,xp:{...data.xp,max:368}};

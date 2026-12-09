@@ -75,8 +75,9 @@ test('XP : pourcentages validés, compléments récupérables et aucun effacemen
  assert.match(sql,/aucun UPDATE|Aucun UPDATE/);
  assert.match(read('supabase/migrations/20261107223500_abaque_204xp_5perpage_records.sql'),/greatest\(r.amount,excluded.amount\)/);
  const bridge=read('apps/GRAN-abaque-m-1/connect/native-bridge.js');
- assert.match(bridge,/version:decimal\?6:5/);
- assert.match(bridge,/page\[i\]\.manip \|\|=/);
+ assert.match(bridge,/version:decimal\?8:conversion\?7:5/);
+ assert.ok(bridge.includes('manip:task.usedManip,units:task.usedUnits'));
+ assert.ok(!bridge.includes('page[i].manip ||='));
  const html=read('apps/GRAN-abaque-m-1/index.html');
- assert.match(html,/selectedMode==='one'\?3/);
+ assert.ok(html.includes("return base-Number(!!ex.usedUnits&&!freeHelp('units'))-Number(!!ex.usedManip&&!freeHelp('manip'))"));
 });

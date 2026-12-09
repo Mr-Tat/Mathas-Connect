@@ -92,9 +92,12 @@ test('V6 SQL: droits professeur, seuils indépendants, 164 XP distincts, ACK, co
  assert.equal(s.xp.remainingDecimal.one,20);
  await assert.rejects(send(event,{epoch:beforeRestart.resetEpoch}),/stale_reset_epoch/);
  await mode('all_open_decimal',false);
- const first=await send(decimal('five'));assert.equal(first.state.decimal.modeScores.five,20);assert.equal(first.xp.delta,40);
+ await assert.rejects(send(decimal('five')),/activity_locked/);
+ await assert.rejects(send(classic('three')),/activity_locked/);
+ await send({...decimal('one'),version:8});await send({...decimal('three'),version:8});
+ const first=await send({...decimal('five'),version:8});assert.equal(first.state.decimal.modeScores.five,20);assert.equal(first.xp.delta,40);
  assert.equal((await send(decimal('five'))).xp.delta,0);
- assert.equal((await load()).xp.appXp,beforeRestart.xp.appXp+40);
+ assert.equal((await load()).xp.appXp,beforeRestart.xp.appXp+92);
  const archived=await q("select state_data,archived_xp from connect_parcours_history where student_id=$1 and app_key='abaque-longueurs' order by parcours_number desc limit 1",[student]);
  assert.deepEqual(archived.rows[0].state_data.decimal,beforeRestart.state.decimal);
  const conn=await pool.connect();try{await conn.query('begin');await conn.query('set local role authenticated');await assert.rejects(conn.query('select connect_abaque_class_mode_set_v2($1,$2,$3,true)',[teacher,pilotClass,'all_open_decimal']),/permission denied/);}finally{await conn.query('rollback');conn.release();}

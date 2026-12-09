@@ -6,8 +6,8 @@ const html=read('apps/GRAN-abaque-m-1/index.html');
 const migration=read('supabase/migrations/20261116190500_abaque_t3_internal_75_percent_gates.sql')
  .replaceAll("''","'");
 
-test('Les scores internes à 75 % restent nécessaires en mastery_80 uniquement',()=>{
- assert.match(html,/case 'all_open':case 'all_open_decimal':return true/);
+test('Les scores internes à 75 % restent nécessaires même en ouverture intégrale',()=>{
+ assert.match(html,/case 'all_open':case 'all_open_decimal':return \['stage1','stage2','stage3'\]\.includes\(what\)\|\|progressiveUnlocked\(what\)/);
  assert.match(html,/case 'mastery_80':return pedagogicalUnlock\(what\)/);
  for(const [kind,mode,total] of [['three','one',4],['five','three',12]]){
   assert.match(html,new RegExp("has75\\('"+mode+"',"+total+"\\)"),kind);

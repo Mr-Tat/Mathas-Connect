@@ -134,7 +134,7 @@ test('Abaque : 3 vies, réponse incomplète, cœur perdu permanent ; Mort subite
    assert.equal(await page.locator('#t3ScoreNow').textContent(),3*i+' points');
    if(i===5)await modal(page,'Page suivante');
   }
-  assert.equal(await page.locator('.t3Ex:not(:has(input:disabled)) .t3Open').isDisabled(),true,'manipulation verrouillée après 3 réussites');
+  assert.equal(await page.locator('.t3Ex:not(:has(input:disabled)) .t3Open').isDisabled(),false,'manipulation toujours disponible après 3 réussites');
   await inputConversion(page,true,{expectModal:false});
   assert.equal(await page.locator('#recordLives').getAttribute('aria-label'),'2 vies restantes');
   assert.equal(await page.locator('.t3retry').count(),0);
@@ -153,7 +153,7 @@ test('Abaque : 3 vies, réponse incomplète, cœur perdu permanent ; Mort subite
   for(let i=1;i<=5;i++){
    await inputConversion(page,false,{expectModal:i===5});
    assert.equal(await page.locator('#t3ScoreNow').textContent(),6*i+' points');
-   if(i===1)assert.equal(await page.locator('.t3Ex:not(:has(input:disabled)) .t3UnitsBtn').isDisabled(),true);
+   if(i===1)assert.equal(await page.locator('.t3Ex:not(:has(input:disabled)) .t3UnitsBtn').isDisabled(),false);
    if(i===5)await modal(page,'Page suivante');
   }
   await inputConversion(page,true);await modal(page,'Accueil');
@@ -588,7 +588,7 @@ test('Abaque V3 : points des aides réellement affichés en classique, 3 vies et
   assert.match(await page.locator('#t3Summary').textContent(),/4\/4.*12 points/);
   await modal(page,'Accueil');
 
-  for(const [variant,points] of [['lives',1],['sudden',2]]){
+  for(const [variant,points] of [['lives',1],['sudden',4]]){
    await page.locator('[data-variant="'+variant+'"]').click();
    await page.locator('.t3Ex').first().locator('.t3Open').click();
    await page.locator('.t3Ex').first().locator('.t3ConfirmOk').click();
@@ -596,7 +596,7 @@ test('Abaque V3 : points des aides réellement affichés en classique, 3 vies et
    await page.locator('.t3Ex').first().locator('.t3ConfirmOk').click();
    await inputConversion(page,false,{expectModal:false});
    assert.equal(await page.locator('#t3ScoreNow').textContent(),points+' '+(points===1?'point':'points'));
-   assert.equal(await page.locator('.t3Ex').nth(1).locator('.t3UnitsBtn').isDisabled(),true);
+   assert.equal(await page.locator('.t3Ex').nth(1).locator('.t3UnitsBtn').isDisabled(),false);
    await inputConversion(page,false,{expectModal:false});
    assert.equal(await page.locator('#t3ScoreNow').textContent(),(points+(variant==='lives'?3:6))+' points');
    await page.locator('#homeBtn').click();
@@ -913,6 +913,9 @@ test('Abaque : prof all_open intégral et mastery_80 progressif',async()=>{
   await setProgress({stage1:{passes:[]},stage2:{passes:[]},modeScores:{}},{activity2:true,activity3:false,teacherFree:false,unlockMode:'through_2'});
   assert.equal(await page.evaluate(()=>window.MATHAS_PROGRESS.unlocked('stage2')),false);
   await setProgress({stage1:{passes:[]},stage2:{passes:[]},modeScores:{}},{activity2:true,activity3:true,teacherFree:false,unlockMode:'all_open'});
+  assert.equal(await permitted('one'),true);
+  assert.equal(await permitted('three'),false);assert.equal(await permitted('five'),false);assert.equal(await records(),false);
+  await setProgress({modeScores:{one:3,three:9,five:15}},{activity2:true,activity3:true,teacherFree:false,unlockMode:'all_open'});
   for(const mode of ['one','three','five'])assert.equal(await permitted(mode),true,mode);
   assert.equal(await records(),true);
   assert.equal(await page.locator('[data-variant="lives"]').getAttribute('aria-disabled'),'false');
@@ -980,7 +983,7 @@ test('Abaque V4 : 3 pages abaque gratuit, manipulation payante, coupe sans aide'
   assert.equal(await page.locator('#trophy-convertLaunchCard').getAttribute('data-earned'),'true');
   await page.locator('[data-variant="sudden"]').click();
   await page.locator('.t3Ex').first().locator('.t3Open').click();
-  assert.match(await page.locator('.t3Ex').first().locator('.t3HelpConfirm').textContent(),/2 points de moins/);
+  assert.match(await page.locator('.t3Ex').first().locator('.t3HelpConfirm').textContent(),/1 point de moins/);
   await page.locator('.t3Ex').first().locator('.t3ConfirmCancel').click();
   assert.deepEqual(h.errors,[]);assert.deepEqual(h.external,[]);
  }finally{await h.close();}
@@ -1264,4 +1267,45 @@ test('Virgule : automatique par défaut, traces des zéros dans les deux modes e
   assert.equal(await page.locator('.zero-added,.zero-removed').count(),0);
   assert.deepEqual(h.errors,[]);
  }finally{await h.close()}
+});
+
+
+test('Abaque : prise de la barre de virgule et compteur de points par conversion',async()=>{
+ const h=await setup(),{page}=h;
+ try{
+  await page.goto(h.url);await fixture(page,{modeScores:{one:4,three:12,five:20}});
+  await page.locator('.homeModeBtn[data-mode="five"]').click();
+  const ex=page.locator('.t3Ex').first(),badge=ex.locator('.t3PointBadge');
+  assert.equal(await badge.getAttribute('data-state'),'possible');
+  assert.equal(await badge.textContent(),'3 pts');
+  await ex.locator('.t3Open').click();await ex.locator('.t3ConfirmOk').click();
+  assert.equal(await badge.textContent(),'2 pts');
+  const comma=ex.locator('.t3Comma'),at=Number(await comma.getAttribute('aria-valuenow'));
+  const dest=at<6?at+1:at-1;
+  const grip=ex.locator('.t3CommaGrip');
+  await grip.scrollIntoViewIfNeeded();
+  const a=await grip.boundingBox(),b=await ex.locator('.t3CommaSlot').nth(dest).boundingBox();
+  assert.ok(a&&b&&a.width>=18);
+  await page.mouse.move(a.x+a.width/2,a.y+a.height/2);
+  await page.mouse.down();await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:8});await page.mouse.up();
+  assert.equal(Number(await comma.getAttribute('aria-valuenow')),dest);
+  await comma.focus();await page.keyboard.press(dest>at?'ArrowLeft':'ArrowRight');
+  assert.equal(Number(await comma.getAttribute('aria-valuenow')),at);
+  const articles=page.locator('.t3Ex');
+  for(let i=0;i<await articles.count();i++){
+   const answer=articles.nth(i).locator('.t3Answer');
+   await answer.click();await page.keyboard.type('0');
+  }
+  await page.locator('#t3Verify').click();
+  assert.equal(await badge.getAttribute('data-state'),'lost');
+  assert.equal(await badge.textContent(),'0 pts');
+  const second=articles.nth(1);
+  assert.match(await second.locator('.t3Open').textContent(),/Gratuit/);
+  assert.match(await second.locator('.t3UnitsBtn').textContent(),/Gratuit/);
+  await second.locator('.t3Open').click();
+  await second.locator('.t3UnitsBtn').click();
+  assert.equal(await second.locator('.t3HelpConfirm').isVisible(),false);
+  assert.equal(await second.locator('.t3PointBadge').textContent(),'0 pts');
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.close();}
 });

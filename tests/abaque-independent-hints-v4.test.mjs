@@ -40,12 +40,12 @@ test('Connect : position, autonomie et verrous 75 % / professeur restent',()=>{
  assert.ok(j>=0);
  assert.ok(h.indexOf('class="btn t3HelpBtn t3UnitsBtn"',j)<h.indexOf('class="btn t3HelpBtn t3Open"',j));
  assert.match(h,/if\(ex\.open\|\|ex\.units\)renderBoard\(i\)/);
- assert.match(h,/const openAbacus=\(\)=>\{ex\.units=true;ex\.usedUnits=true;ex\.helpUsed=paidHelp\(ex\);runUsedHelp=runUsedHelp\|\|ex.helpUsed/);
+ assert.match(h,/const openAbacus=\(\)=>\{ex\.units=true;if\(ex\.status!=='retry'\)\{ex\.usedUnits=true;ex\.helpUsed=paidHelp\(ex\);runUsedHelp=runUsedHelp\|\|ex.helpUsed/);
  assert.match(h,/Les aides gratuites sont affichées/);
  assert.match(h,/recordMode\(selectedMode,runCorrect,total,runDots,!runUsedHelp\)/);
  assert.match(h,/case 'stage1_only':return what==='stage1'/);
  assert.match(h,/case 'through_2':return what==='stage1'\|\|what==='stage2'&&passes\('stage1'\)>=2/);
- assert.match(h,/case 'all_open':case 'all_open_decimal':return true/);
+ assert.match(h,/case 'all_open':case 'all_open_decimal':return \['stage1','stage2','stage3'\]\.includes\(what\)\|\|progressiveUnlocked\(what\)/);
  assert.match(h,/case 'mastery_80':return pedagogicalUnlock\(what\)/);
  assert.match(h,/best\*4>=total\*3/);
  assert.match(h,/&&progressiveUnlocked\(what\)/);
@@ -53,7 +53,7 @@ test('Connect : position, autonomie et verrous 75 % / professeur restent',()=>{
 test('Nouvelle preuve certifiée V4 et migration SQL sans réécriture des anciens scores',()=>{
  const bridge=read('apps/GRAN-abaque-m-1/connect/native-bridge.js');
  const sql=read('supabase/migrations/20261117110002_abaque_independent_hints_v4.sql');
- assert.match(bridge,/version:decimal\?6:5/);
+ assert.match(bridge,/version:decimal\?8:conversion\?7:5/);
  assert.match(sql,/NOT IN \(''1'',''2'',''3'',''4''\)/);
  assert.match(sql,/p_result->>''ruleset'' IN \(''3'',''4''\)/);
  assert.doesNotMatch(sql,/DELETE FROM|DROP TABLE|TRUNCATE TABLE/);
