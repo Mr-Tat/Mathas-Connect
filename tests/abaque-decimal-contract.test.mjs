@@ -85,3 +85,27 @@ test('two stale tabs retain both offline proofs and rebase a stale revision with
  const restored=createAbaqueQueue(options);restored.initialize(3,0);assert.equal(restored.pending(),0,'ACK tombstone prevents reimport of the untouched legacy aggregate');
  assert.equal(await restored.flush(),true);assert.equal(receipts.size,3);
 });
+
+test('Chaque page décimale contient deux passages vers un entier et un passage inverse',async()=>{
+ const {generateDecimalSeries,decimalShape,parseLength}=await import('../apps/GRAN-abaque-m-1/decimal-conversions.mjs');
+ for(const count of [4,5])for(let precision=1;precision<=6;precision++)for(const maxShift of [3,5,6]){
+  for(let page=0;page<25;page++){
+   const tasks=generateDecimalSeries({count,maxShift,maxDecimalPlaces:precision,offset:page});
+   const shapes=tasks.map(decimalShape);
+   assert.ok(shapes.filter(x=>x==='source').length>=2);
+   assert.ok(shapes.includes('result'));
+   assert.equal(new Set(tasks.map(t=>t.from+'/'+t.to+'/'+t.mm)).size,count);
+   for(const t of tasks){
+    assert.equal(parseLength(t.source,t.from),t.mm);
+    assert.equal(parseLength(t.result,t.to),t.mm);
+    assert.ok(Math.max((t.source.split(',')[1]||'').length,(t.result.split(',')[1]||'').length)<=precision);
+   }
+   if(precision>=3)assert.ok(shapes.includes('both'));
+  }
+ }
+ const history=[];
+ for(let page=0;page<10;page++){
+  const tasks=generateDecimalSeries({count:4,maxShift:3,maxDecimalPlaces:1,offset:page,history,random:()=>0});
+  assert.equal(new Set(tasks.map(t=>t.from+'/'+t.to+'/'+t.mm)).size,4);
+ }
+});
