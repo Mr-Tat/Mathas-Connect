@@ -2,6 +2,8 @@
 // No XP amount, trophy flag or native local-storage snapshot is accepted.
 import {parseLength} from '../decimal-conversions.mjs';
 export const DECIMAL_VERSION=6;
+export const CLASSIC_CURRENT=7,DECIMAL_CURRENT=8;
+export const isDecimalVersion=v=>v===DECIMAL_VERSION||v===DECIMAL_CURRENT;
 export const APP_KEY='abaque-longueurs';
 export const VERSION=5; // V1 à V4 restent immuables pour les reçus et preuves en attente.
 export const MAX_TASKS=20;
@@ -9,14 +11,18 @@ export const MAX_TASKS=20;
 // successes cannot earn any extra XP; run-length segments keep their native
 // points/records exact without growing a proof array or imposing a game cap.
 export function recordPoints(kind,count,version=VERSION){
- if(!Number.isSafeInteger(count)||count<0||![1,2,3,4,5,DECIMAL_VERSION].includes(version)||!['lives','sudden'].includes(kind))fail();
+ if(!Number.isSafeInteger(count)||count<0||![1,2,3,4,5,DECIMAL_VERSION,CLASSIC_CURRENT,DECIMAL_CURRENT].includes(version)||!['lives','sudden'].includes(kind))fail();
  // Après 10 réussites, toutes les aides sont désactivées : pas de preuve détaillée supplémentaire.
  return count*(version===1?(kind==='sudden'?2:1):(kind==='sudden'?6:3));
 }
 export function conversionPoints(kind,{manip=false,units=false}={},version=VERSION){
- if(!['one','three','five','lives','sudden'].includes(kind)||![2,3,4,5,DECIMAL_VERSION].includes(version))fail();
+ if(!['one','three','five','lives','sudden'].includes(kind)||![2,3,4,5,DECIMAL_VERSION,CLASSIC_CURRENT,DECIMAL_CURRENT].includes(version))fail();
  // V3 : en 1 page, la manipulation de la virgule est automatique et gratuite.
  // Seul l'abaque coûte 1 point (3 -> 2), les autres modes conservent 3/2/1.
+ if(version>=CLASSIC_CURRENT){
+  const base=kind==='sudden'?6:3;
+  return base-Number(units&&kind!=='one'&&kind!=='three')-Number(manip&&kind!=='one');
+ }
  if(version>=4){
   // V4 : prix progressifs, aides indépendantes. Les modes records conservent 3/2/1.
   const base=kind==='one'?3:kind==='three'?(manip?2:3):kind==='five'?
@@ -33,7 +39,7 @@ const integer=(value,min,max)=>Number.isSafeInteger(value)&&value>=min&&value<=m
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
 const fail=()=>{throw Error('invalid_completion')};
 function conversion(task,version){
- if(version===DECIMAL_VERSION){
+ if(isDecimalVersion(version)){
   if(!object(task)||!choices.includes(task.from)||!choices.includes(task.to)||task.from===task.to||
     typeof task.source!=='string'||typeof task.answer!=='string'||task.source.length>40||task.answer.length>40||
     typeof task.manip!=='boolean'||typeof task.units!=='boolean'||
@@ -56,10 +62,13 @@ function conversion(task,version){
  return {good:task.answer===expected,corrected:task.correctedAnswer===expected,manip:task.manip,units:task.units};
 }
 export function judgeCompletion(raw){
- if(!object(raw)||![1,2,3,4,VERSION,DECIMAL_VERSION].includes(raw.version)||!UUID.test(raw.eventId)||!integer(raw.expectedResetEpoch,0,Number.MAX_SAFE_INTEGER)||!((raw.completed===true&&raw.abandoned!==true)||(raw.completed===false&&raw.abandoned===true))||raw.master!==false||
+ if(!object(raw)||![1,2,3,4,VERSION,DECIMAL_VERSION,CLASSIC_CURRENT,DECIMAL_CURRENT].includes(raw.version)||!UUID.test(raw.eventId)||!integer(raw.expectedResetEpoch,0,Number.MAX_SAFE_INTEGER)||!((raw.completed===true&&raw.abandoned!==true)||(raw.completed===false&&raw.abandoned===true))||raw.master!==false||
   ['xp','trophies','state','studentId','points','firstTry','assisted'].some(key=>Object.hasOwn(raw,key)))fail();
  const kind=raw.kind;
- const decimal=raw.version===DECIMAL_VERSION;
+ const decimal=isDecimalVersion(raw.version),modern=raw.version>=CLASSIC_CURRENT;
+ if(modern&&(!['one','three','five','lives','sudden'].includes(kind)||raw.tailSegments!=null))fail();
+ if(!modern&&raw.tailAidSegments!=null)fail();
+ if(raw.tailAidSegments!=null&&!['lives','sudden'].includes(kind))fail();
  if(decimal&&(!['one','three','five','lives','sudden'].includes(kind)||raw.route!=='decimal'))fail();
  if(!decimal&&raw.route!==undefined&&raw.route!=='classic')fail();
  if(raw.completed===false&&!['lives','sudden'].includes(kind))fail();
@@ -89,7 +98,7 @@ export function judgeCompletion(raw){
    if(raw.version>=2&&paid)assisted=true;
    if(record){
     if(errors===(kind==='lives'?3:1)||task.correctedAnswer!=null||
-     (successes>=1&&judged.units)||(successes>=3&&judged.manip))fail();
+     (!modern&&((successes>=1&&judged.units)||(successes>=3&&judged.manip))))fail();
     if(judged.good){
      points+=raw.version===1?(kind==='sudden'?2:1):conversionPoints(kind,judged,raw.version);
      successes++;
@@ -98,6 +107,24 @@ export function judgeCompletion(raw){
     // Les conversions corrigées rapportent 0 point ; les aides sont facturées au premier essai.
     if(judged.good){firstTry++;points+=raw.version===1?2:conversionPoints(kind,judged,raw.version);}
     if(raw.version>=2)resultDots.push(!judged.good?'red':judged.units?'purple':judged.manip?'blue':'green');
+   }
+  }
+  if(record&&modern&&raw.tailAidSegments!=null){
+   const segments=raw.tailAidSegments;
+   if(successes<10||!Array.isArray(segments)||segments.length<1||segments.length>4)fail();
+   for(const [index,segment] of segments.entries()){
+    if(!object(segment)||!Array.isArray(segment.counts)||segment.counts.length!==4||
+       segment.counts.some(n=>!integer(n,0,Number.MAX_SAFE_INTEGER))||
+       (index===segments.length-1?segment.error!==null:!integer(segment.error,0,3)))fail();
+    for(const [mask,count] of segment.counts.entries()){
+     successes+=count;points+=count*conversionPoints(kind,{manip:!!(mask&1),units:!!(mask&2)},raw.version);
+     if(mask&&count)assisted=true;
+     if(!integer(successes,0,Number.MAX_SAFE_INTEGER)||!integer(points,0,Number.MAX_SAFE_INTEGER))fail();
+    }
+    if(segment.error!==null){errors++;if(segment.error)assisted=true;}
+    if(errors>(kind==='lives'?3:1))fail();
+    if(errors===(kind==='lives'?3:1)&&index<segments.length-2)fail();
+    if(errors===(kind==='lives'?3:1)&&index===segments.length-1&&segment.counts.some(Boolean))fail();
    }
   }
   if(record&&raw.tailSegments!=null){
@@ -110,7 +137,7 @@ export function judgeCompletion(raw){
   }
   if(record){
    const limit=kind==='lives'?3:1;
-   const endsInError=raw.tailSegments!=null?raw.tailSegments.length>1&&raw.tailSegments.at(-1)===0:!conversion(raw.tasks.at(-1),raw.version).good;
+   const endsInError=modern&&raw.tailAidSegments!=null?raw.tailAidSegments.length>1&&raw.tailAidSegments.at(-1).counts.every(n=>n===0):raw.tailSegments!=null?raw.tailSegments.length>1&&raw.tailSegments.at(-1)===0:!conversion(raw.tasks.at(-1),raw.version).good;
    if(raw.completed?(errors!==limit||!endsInError):errors>=limit)fail();
    firstTry=successes;
   }
