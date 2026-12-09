@@ -31,7 +31,7 @@ test('Abaque démo : source traçable intacte, pas de réseau/identité Connect 
   assert.equal(createHash('sha256').update(bytes).digest('hex'),expected,file+' provient du commit autonome annoncé');
  }
  const html=read(base+'index.html');
- if(['candidate-connect-closed','v6-backend-live-pages-pending','v6-live-verified'].includes(manifest.status)){
+ if(['candidate-connect-closed','v6-backend-live-pages-pending','v6-live-verified','ergonomie-decimal-candidate','v8-live-verified'].includes(manifest.status)){
   assert.equal(manifest.connectEnabled,true);
   assert.deepEqual(manifest.adapterFiles,['index.html','abaque.css','environment.js','connect/bootstrap.mjs','connect/completion-contract.mjs','connect/native-bridge.js','connect/professeur.mjs','connect/projection-share.mjs',...(manifest.status==='candidate-connect-closed'?[]:['connect/offline-queue.mjs'])]);
   if(manifest.status!=='candidate-connect-closed')assert.match(manifest.sourcePublishedCommit,/^[a-f0-9]{40}$/);
