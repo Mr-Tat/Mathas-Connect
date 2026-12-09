@@ -40,7 +40,7 @@ test('Connect : position, autonomie et verrous 75 % / professeur restent',()=>{
  assert.ok(j>=0);
  assert.ok(h.indexOf('class="btn t3HelpBtn t3UnitsBtn"',j)<h.indexOf('class="btn t3HelpBtn t3Open"',j));
  assert.match(h,/if\(ex\.open\|\|ex\.units\)renderBoard\(i\)/);
- assert.match(h,/const openAbacus=\(\)=>\{ex\.units=true;ex\.usedUnits=true;ex\.helpUsed=paidHelp\(ex\);runUsedHelp=runUsedHelp\|\|ex.helpUsed/);
+ assert.match(h,/const openAbacus=\(\)=>\{ex\.units=true;if\(ex\.status!=='retry'\)\{ex\.usedUnits=true;ex\.helpUsed=paidHelp\(ex\);runUsedHelp=runUsedHelp\|\|ex.helpUsed/);
  assert.match(h,/Les aides gratuites sont affichées/);
  assert.match(h,/recordMode\(selectedMode,runCorrect,total,runDots,!runUsedHelp\)/);
  assert.match(h,/case 'stage1_only':return what==='stage1'/);
