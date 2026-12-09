@@ -24,3 +24,5 @@
 
 
 **Exception de dernier recours (05/12/2026) :** si la lisibilité ou l'espace du pictogramme pédagogique l'exige, les deux jambes extérieures du mini M peuvent être raccourcies uniquement par le bas d'un pixel à 16 × 16 px (4 unités SVG sur viewBox 64, soit 2 px à 32 × 32). Le modèle complet reste préférable ; préserver le haut, la largeur, la position, la couleur, l'épaisseur des traits et le V central. Documenter et faire valider cette exception au cas par cas ; ne pas modifier les favicons existants sans demande.
+
+**Exception Abaque — décision du 09/12/2026 :** les modes professeur « Tout débloqué (classique) » et « Tout débloqué, décimaux inclus » ouvrent les activités/parcours autorisés mais conservent les prérequis internes de l'activité 3 (3/4, 9/12 et 15/20 au premier essai) dans chaque parcours, y compris les modes records. Monsieur T joueur authentifié conserve son accès intégral. Aucun autre jeu n'est concerné par cette exception. Les scores et trophées historiques restent acquis ; une preuve non acquittée désormais interdite reste locale, sans crédit ni projection.

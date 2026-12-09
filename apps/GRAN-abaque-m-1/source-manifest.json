@@ -46,7 +46,8 @@
     "Optional authenticated adapter and native proof hooks; standalone source remains separate",
     "Server-only XP and permanent trophy acknowledgements",
     "Decimal engine identical to standalone candidate PR #9 (shared module); native Connect hooks, permissions, certified scoring and distinct classic/decimal XP retained.",
-    "Ergonomie et génération équilibrée des transitions décimales (source PR #10)."
+    "Ergonomie et génération équilibrée des transitions décimales (source PR #10).",
+    "V7/V8 candidate: balanced decimal transitions, independent aid costs, accessible record aids, 75% internal progression and per-conversion point display."
   ],
   "license": "Copied with repository owner authorization in this task",
   "adapterFiles": [
@@ -62,7 +63,7 @@
   ],
   "gameOriginalSourceCommit": "69ed04ece90faae317dee8a2ce2d6c4224d0d763",
   "gameOriginalSourceSha256": "1d3c50dde603f872213750eafcdcb365815b5a6ae6ac538b8bdcee1372e06896",
-  "sourcePublishedCommit": "131d3c8f7a17261679abf3ca2c18fb286d39336e",
+  "sourcePublishedCommit": "16eb215b423a485012e7708e740064265fb4ea37",
   "connectPublishedCommit": "c91114b20bcd21ee050d963bc419ae75f79ea416",
   "pagesVerificationRun": 48082023711
 }

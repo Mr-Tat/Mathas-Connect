@@ -211,7 +211,7 @@ async function connect(){
   }else if(state==='pending'){details.textContent='Résultat conservé en attente de synchronisation.';if(queue.pending()>=100){setInert(true);details.textContent='100 résultats en attente. Reconnecte-toi avant une nouvelle partie.';}}
   else if(state==='offline'){document.documentElement.dataset.abaqueOnline='false';hideRemaining();details.textContent='Hors connexion : résultats conservés sur cet appareil.';}
   else if(state==='decimal-refused'){
-   hideRemaining();projectionShare.discard(event);details.textContent='Ce résultat décimal a été refusé après modification des autorisations. Il reste conservé sur cet appareil, sans XP ni projection. Le parcours classique reste disponible.';
+   hideRemaining();projectionShare.discard(event);details.textContent='Ce résultat a été refusé car les droits ou prérequis ont changé. Il reste conservé sur cet appareil, sans XP ni projection. Les exercices autorisés restent disponibles.';
   }
   else if(state==='quarantined')details.textContent='Les résultats antérieurs à la remise à zéro restent archivés et ne seront pas recrédités.';
   else if(state==='conflict'){hideRemaining();setInert(true);details.textContent='Le parcours a changé sur le serveur. Réessaie la connexion avant de continuer.';}
