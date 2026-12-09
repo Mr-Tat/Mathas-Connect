@@ -1,15 +1,15 @@
 {
   "sourceRepository": "Mr-Tat/abaque-m-1",
   "repositoryDisplayName": "GRAN-abaque-m-1",
-  "sourceCommit": "ed4112208d7d00389b7643a3c3295e0f53ae52c2",
-  "sourceSha256": "273778728fc5d0b298c42581fb17bf7ba4095ba5eadcce1a10c86098239acaac",
+  "sourceCommit": "590ffb3001ab29826aee25671f59ede76c9caa51",
+  "sourceSha256": "089cc9caf5fefeec079a32efb18bc0e25c170867904a1c09669861fc00afb25f",
   "baselineSourceCommit": "7dc9dc00e87302d5aafa1c9d131e500a57419c1d",
   "baselineSourceSha256": "6af3f61d544dbd473db8a506d5340b304b39b78a3c747fd7a709dfae5244803f",
   "appKey": "abaque-longueurs",
-  "status": "v6-live-verified",
+  "status": "ergonomie-decimal-candidate",
   "connectEnabled": true,
   "sourceFiles": {
-    "index.html": "273778728fc5d0b298c42581fb17bf7ba4095ba5eadcce1a10c86098239acaac",
+    "index.html": "089cc9caf5fefeec079a32efb18bc0e25c170867904a1c09669861fc00afb25f",
     "abaque.css": "d499f2618c664d1d9788ce64c924e1ed6aa81fbb36e16bc9e5300bfed5716b97",
     "demo-controls.mjs": "f0bf3f2ce1de07942dc63329ae3c9eda9f322c5540ec2e714b6fff835e696207",
     "xp-hints.mjs": "a933389a1d7c81f71414c574fd11d2ea791717920edf78a5519cbbf9406769d3",
@@ -38,14 +38,15 @@
     "assets/images/mm_fourmi.webp": "8a990f6e586877e345607582e68242897030ca0c70e83fff6816f44be06efcb4",
     "assets/images/mm_grain_riz.webp": "a8c15045202f01e0630e9db9966227a49e5e09b6fa2a75d57fb607dbf12298e0",
     "assets/images/mm_pointe_crayon.webp": "fb20125d145ab1de53a3a3d1cb25beb481ef31fc72ff5aa201c0634b009cdd9f",
-    "decimal-conversions.mjs": "af448f9bbcf641c6561acbd95905c1d2757700772c218221281f98e0e8d9e581"
+    "decimal-conversions.mjs": "db4b4297e08b85fa9cc5aae74d0431eab8c616e29a8a5fa3cbc854254f524786"
   },
   "changes": [
     "Versioned copy of the standalone GRAN-abaque-m-1 application",
     "Laboratory environment adapter; historical app_key and demo storage preserved",
     "Optional authenticated adapter and native proof hooks; standalone source remains separate",
     "Server-only XP and permanent trophy acknowledgements",
-    "Decimal engine identical to standalone candidate PR #9 (shared module); native Connect hooks, permissions, certified scoring and distinct classic/decimal XP retained."
+    "Decimal engine identical to standalone candidate PR #9 (shared module); native Connect hooks, permissions, certified scoring and distinct classic/decimal XP retained.",
+    "Ergonomie et génération équilibrée des transitions décimales (source PR #10)."
   ],
   "license": "Copied with repository owner authorization in this task",
   "adapterFiles": [
