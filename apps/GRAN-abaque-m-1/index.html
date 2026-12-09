@@ -1776,7 +1776,7 @@ window.MATHAS_ITEMS = [
   }
 ];
 
-</script><script src="./connect/native-bridge.js?v=20261208-decimal-v6"></script><script>
+</script><script src="./connect/native-bridge.js?v=20261209-decimal-v8"></script><script>
 /* Progression uniquement locale et conservée sur cet appareil ; aucune requête réseau. */
 (()=>{'use strict';
  const isolatedDemo=window.MATHAS_ABAQUE_ENV?.laboratory===true||new URLSearchParams(location.search).get('demo')==='1';
@@ -1896,7 +1896,7 @@ window.MATHAS_ITEMS = [
   switch(classActivityAccess.unlockMode){
    case 'stage1_only':return what==='stage1';
    case 'through_2':return what==='stage1'||what==='stage2'&&passes('stage1')>=2;
-   case 'all_open':case 'all_open_decimal':return true;
+   case 'all_open':case 'all_open_decimal':return ['stage1','stage2','stage3'].includes(what)||progressiveUnlocked(what);
    case 'mastery_80':return pedagogicalUnlock(what);
    default:return what==='stage1';
   }
@@ -1916,7 +1916,7 @@ window.MATHAS_ITEMS = [
   if(!decimalRoute)return unlockedClassic(what);
   if(['stage1','stage2'].includes(what)||!routeEntryAllowed())return false;
   if(what==='stage3'||what==='one')return true;
-  if((master&&!connectBinding)||classActivityAccess.teacherFree||classActivityAccess.unlockMode==='all_open_decimal')return true;
+  if((master&&!connectBinding)||classActivityAccess.teacherFree)return true;
   return progressiveUnlocked(what);
  };
  function loadSelectedRoute(){
@@ -2463,7 +2463,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('moveAbacus').cl
 })();
 </script>
 <script type="module">
-import {generateDecimalConversion,generateDecimalSeries,correctDecimalAnswer,abacusDigits} from './decimal-conversions.mjs';
+import {generateDecimalConversion,generateDecimalSeries,correctDecimalAnswer,abacusDigits} from './decimal-conversions.mjs?v=20261209-transitions';
 /* Activité 3 — conversions d'entiers et de décimaux. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
@@ -2492,19 +2492,16 @@ function renderLives(){
 }
 $('homeBtn').addEventListener('click',()=>$('recordLives').classList.add('hidden'));
 let selectedMode=null, pageNumber=0, recordStep=0, totalPages=1, runCorrect=0, runQuestions=0, suddenStreak=0, runFinished=false, runScore=0,runRawScore=0, runDots=[],runUsedHelp=false;
-const helpRestricted=()=>selectedMode==='sudden'&&suddenStreak>=3;
-const unitsRestricted=()=>selectedMode==='sudden'&&suddenStreak>=1;
+const helpRestricted=()=>false;
+const unitsRestricted=()=>false;
 const calcPoints=ex=>{
  if(Number.isInteger(ex.earnedPoints))return ex.earnedPoints;
  if(ex.status==='badFinal')return 0;
  if(ex.status==='corrected')return 0;
  if(ex.status!=='good')return 0;
- // Connect V4 : 1 page tout gratuit ; 3 pages abaque gratuit ; 5 pages 3/2/1/0.
- // Mort subite et 3 vies préservent leur grille 3/2/1 et le coefficient x2.
- const helpPoints=selectedMode==='one'?3:selectedMode==='three'?(ex.usedManip?2:3):
-  selectedMode==='five'?3-Number(!!ex.usedUnits)-2*Number(!!ex.usedManip):
-  ex.usedUnits?1:ex.usedManip?2:3;
- return helpPoints*(selectedMode==='sudden'&&recordVariant==='sudden'?2:1);
+ // V7/V8 : chaque aide payante réduit le gain d'un point avant le bonus décimal.
+ const base=selectedMode==='sudden'&&recordVariant==='sudden'?6:3;
+ return base-Number(!!ex.usedUnits&&!freeHelp('units'))-Number(!!ex.usedManip&&!freeHelp('manip'));
 };
 function hintCost(ex,kind){
  if(ex.status==='retry')return 0;
@@ -2655,7 +2652,7 @@ function makeSeries(){
  activeIndex=0;recordStep=0;locked=false;correctionMode=false;
  $('t3Summary').textContent='';$('t3Progress').textContent='';$('t3Progress').classList.add('hidden');$('t3Verify').textContent=selectedMode==='sudden'?'✓ Valider cet exercice':'✓ Vérifier les 4 réponses';
  $('t3PageLabel').textContent=selectedMode==='sudden'?`${recordVariant==='lives'?'3 vies':'Mort subite'} · Page ${pageNumber+1} · Exercice 1/5`:`Page ${pageNumber+1} / ${totalPages}`;
- $('t3Instructions').textContent=selectedMode==='sudden'&&recordVariant==='lives'?'3 vies : une erreur retire un cœur. Sans aide : 3 pts · Virgule : 2 pts · Unités : 1 pt.':selectedMode!=='sudden'?(selectedMode==='one'?'1 page : abaque et virgule gratuits ; les trophées restent accessibles.':selectedMode==='three'?'3 pages : abaque gratuit, virgule −1 point (trophée sans aide payante).':'5 pages : abaque −1, virgule −2, les deux −3 points ; trophée sans aide payante.'):suddenStreak===0?'Mort subite : une erreur termine la partie. Sans aide : 6 pts · Virgule : 4 pts · Unités : 2 pts.':suddenStreak<3?'Mort subite : unités verrouillées, manipulation encore autorisée.':'Mort subite : autonomie totale, aucune aide disponible.';
+ $('t3Instructions').textContent=selectedMode==='one'?'1 page : abaque et virgule gratuits ; les trophées restent accessibles.':selectedMode==='three'?'3 pages : abaque gratuit, virgule −1 point (trophée sans aide payante).':selectedMode==='five'?'5 pages : chaque aide coûte 1 point, les deux −2 points.':recordVariant==='lives'?'3 vies : une erreur retire un cœur. Sans aide : 3 pts · Chaque aide : −1 point.':'Mort subite : une erreur termine la partie. Sans aide : 6 pts · Chaque aide : −1 point.';
  $('t3Verify').classList.remove('hidden');$('t3New').classList.add('hidden');
  if(window.MATHAS_PROGRESS.decimalRoute)$('t3Instructions').textContent+=' · Bonus décimal +25 % sur les points.';
  scoreView();renderAll();
@@ -2706,7 +2703,7 @@ function renderOne(i){
  input.classList.toggle('t3LongAnswer',String(ex.answer||'').replace(/[^0-9]/g,'').length>=10);
  input.disabled=locked||(selectedMode==='sudden'&&i!==recordStep)||!['pending','retry'].includes(ex.status);input.classList.toggle('active',i===activeIndex&&!input.disabled);
  const manipulate=el.querySelector('.t3Open'),unitsBtn=el.querySelector('.t3UnitsBtn');
- manipulate.disabled=helpRestricted()||!!ex.helpValidated;unitsBtn.disabled=unitsRestricted()||!!ex.helpValidated;
+ manipulate.disabled=input.disabled||!!ex.helpValidated;unitsBtn.disabled=input.disabled||!!ex.helpValidated;
  manipulate.title=helpRestricted()?'Manipulation impossible dès la 4e question en Mort subite':'';
  unitsBtn.title=unitsRestricted()?'Unités indisponibles dès la 2e question en Mort subite':'';
  manipulate.setAttribute('aria-expanded',String(ex.open));
@@ -3228,5 +3225,5 @@ if(new URLSearchParams(location.search).get('connect')==='1'){
  document.documentElement.dataset.abaquePending='true';
  for(const element of document.body.children)if(element.tagName!=='SCRIPT')element.inert=true;
 }
-</script><script type="module" src="./connect/bootstrap.mjs?v=20261208-decimal-v6-journal2"></script>
+</script><script type="module" src="./connect/bootstrap.mjs?v=20261209-decimal-v8"></script>
 <script type="module" src="./demo-controls.mjs"></script></body></html>
