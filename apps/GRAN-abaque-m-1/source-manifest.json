@@ -6,7 +6,7 @@
   "baselineSourceCommit": "7dc9dc00e87302d5aafa1c9d131e500a57419c1d",
   "baselineSourceSha256": "6af3f61d544dbd473db8a506d5340b304b39b78a3c747fd7a709dfae5244803f",
   "appKey": "abaque-longueurs",
-  "status": "ergonomie-decimal-candidate",
+  "status": "v8-backend-live-pages-pending",
   "connectEnabled": true,
   "sourceFiles": {
     "index.html": "17f11d287e727de121d970b3fa2d5f6580fa4502c06aa30e6b1b21cdda403c7b",
@@ -65,5 +65,7 @@
   "gameOriginalSourceSha256": "1d3c50dde603f872213750eafcdcb365815b5a6ae6ac538b8bdcee1372e06896",
   "sourcePublishedCommit": "16eb215b423a485012e7708e740064265fb4ea37",
   "connectPublishedCommit": "c91114b20bcd21ee050d963bc419ae75f79ea416",
-  "pagesVerificationRun": 48082023711
+  "pagesVerificationRun": 48082023711,
+  "backendMigration": "20261209155727",
+  "edgeVersion": 17
 }
