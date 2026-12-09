@@ -38,6 +38,7 @@ test('Chromium + Auth réels : autorisation décimale, saisie, ACK, bascule et r
   assert.equal(await page.locator('#decimalRouteToggle').isDisabled(),true);
   await mode('all_open_decimal',true);
   await page.reload();await expectConnected(page);
+  assert.equal(await page.locator('#decimalRouteToggle').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(198, 40, 53)');
   await page.locator('#decimalRouteToggle').click();
   await page.waitForFunction(()=>document.body.classList.contains('decimal-route'));
   assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('decimal-route')),true);
