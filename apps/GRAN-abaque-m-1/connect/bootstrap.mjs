@@ -1,6 +1,6 @@
-import {createAbaqueQueue} from './offline-queue.mjs?v=20261208-decimal-v6-journal2';
+import {createAbaqueQueue} from './offline-queue.mjs?v=20261209-decimal-v8';
 // La projection est facultative : son chargement ne doit JAMAIS bloquer l'Abaque.
-import {APP_KEY} from './completion-contract.mjs?v=20261208-decimal-v6';
+import {APP_KEY} from './completion-contract.mjs?v=20261209-decimal-v8';
 import {createXpHints} from '../xp-hints.mjs';
 import {paintConnectedAvatar} from '../../objective-record/profile-avatar-badge.mjs?v=20261107-v1';
 const BASE='https://awmhpfofacaglewammxt.supabase.co';
@@ -123,7 +123,7 @@ async function connect(){
  // Initialiser le jeu sans attendre les fichiers de la projection (CDN/cache/réseau scolaire).
  // Si ce module n'est pas accessible, les exercices, points et XP restent fonctionnels.
  let projectionShare={offer(){},ack(){},flush(){},discard(){}};
- const projectionReady=import('./projection-share.mjs?v=20261208-decimal-v6-journal2')
+ const projectionReady=import('./projection-share.mjs?v=20261209-decimal-v8')
   .then(({createAbaqueProjectionShare})=>{
    projectionShare=createAbaqueProjectionShare({
     classId:CLASS,base:BASE,key:KEY,appKey:APP_KEY,
