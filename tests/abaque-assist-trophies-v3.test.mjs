@@ -72,7 +72,7 @@ test('L’aide a une confirmation annulable, deux zones séparées et disparaît
  for(const s of ['t3HelpConfirm','t3ConfirmCancel','t3ConfirmOk','t3AbacusZone','Afficher l’abaque',
   't3UnitLabels','t3Movement','unitPromptActive','t3HelpFinished','helpValidated=true'])
   assert.ok(h.includes(s),s);
- assert.match(h,/ex\.units=true;ex\.usedUnits=true/);
+ assert.match(h,/ex\.units=true;if\(ex\.status!=='retry'\)\{ex\.usedUnits=true/);
  assert.match(h,/runUsedHelp=runUsedHelp\|\|ex.helpUsed/);
  assert.match(h,/width:172px/);
 });
