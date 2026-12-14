@@ -1,16 +1,16 @@
 {
   "sourceRepository": "Mr-Tat/abaque-m-1",
   "repositoryDisplayName": "GRAN-abaque-m-1",
-  "sourceCommit": "c96e25beb3de087f719fb4e4cb855dc4ee4d0782",
-  "sourceSha256": "990c02a483cc097408b45d2dfec8e6b898b4ab01237745b2bf0e9392f2fef13b",
+  "sourceCommit": "59b14f2b1c40daf759bc2bcd5d9317a20b544c27",
+  "sourceSha256": "4efa02ad8c1a6b3f0e317535e3e2a0b651f74f3771bf9f972645a44dd42b8cc6",
   "baselineSourceCommit": "7dc9dc00e87302d5aafa1c9d131e500a57419c1d",
   "baselineSourceSha256": "6af3f61d544dbd473db8a506d5340b304b39b78a3c747fd7a709dfae5244803f",
   "appKey": "abaque-longueurs",
   "status": "ergonomie-decimal-candidate",
   "connectEnabled": true,
   "sourceFiles": {
-    "index.html": "990c02a483cc097408b45d2dfec8e6b898b4ab01237745b2bf0e9392f2fef13b",
-    "abaque.css": "645bf01c4522d841c551680ef7620e69f4c6c9659658b132ece46db66505e705",
+    "index.html": "4efa02ad8c1a6b3f0e317535e3e2a0b651f74f3771bf9f972645a44dd42b8cc6",
+    "abaque.css": "3a66d78c406f4f8e9f6f998c69b8a4c5be0d6bf6cf101819c92697da836c9c3e",
     "demo-controls.mjs": "f0bf3f2ce1de07942dc63329ae3c9eda9f322c5540ec2e714b6fff835e696207",
     "xp-hints.mjs": "a933389a1d7c81f71414c574fd11d2ea791717920edf78a5519cbbf9406769d3",
     "assets/images/README.txt": "9adbe2f7051a92252a022d4a76e90dddfd92e10a84162bd92829d7d449fedc59",
@@ -49,7 +49,8 @@
     "Ergonomie et génération équilibrée des transitions décimales (source PR #10).",
     "V7/V8 candidate: balanced decimal transitions, independent aid costs, accessible record aids, 75% internal progression and per-conversion point display.",
     "14/12 : thème décimal distinct, bouton pilule, cartes de conversion élargies, zéros ajoutés à gauche rouges (source #11).",
-    "14/12 : bouton disque 164 px à relief rouge, retour turquoise ; colonnes selon largeur réellement disponible."
+    "14/12 : bouton disque 164 px à relief rouge, retour turquoise ; colonnes selon largeur réellement disponible.",
+    "14/12 : deux meilleurs scores alignés à droite du compteur de réussites, cartes d'activités moins hautes, exercices de conversion remontés."
   ],
   "license": "Copied with repository owner authorization in this task",
   "adapterFiles": [
@@ -65,9 +66,9 @@
   ],
   "gameOriginalSourceCommit": "69ed04ece90faae317dee8a2ce2d6c4224d0d763",
   "gameOriginalSourceSha256": "1d3c50dde603f872213750eafcdcb365815b5a6ae6ac538b8bdcee1372e06896",
-  "sourcePublishedCommit": "16eb215b423a485012e7708e740064265fb4ea37",
-  "connectPublishedCommit": "353de82189d06e5432faf45c92d7a63300bb05b3",
-  "pagesVerificationRun": 48343179220,
+  "sourcePublishedCommit": "499b9e69dd07d95490164bc559f8ef8ddc71580f",
+  "connectPublishedCommit": "8e6b1044f7c8bcbcd88a36a63d02b59c6896ed4f",
+  "pagesVerificationRun": 49250400880,
   "backendMigration": "20261209155727",
   "edgeVersion": 17
 }

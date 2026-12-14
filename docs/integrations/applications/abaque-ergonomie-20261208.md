@@ -43,3 +43,7 @@
 - Tests Chromium ajoutés : 320 à 1440 px, bascule de thème, classification et remise à zéro. CI, fusion et Pages à vérifier. Supabase projet actif ; SQL/Edge sans changement (SANS OBJET). Recette Auth hébergée non exécutée.
 
 - Précision professeur : véritable disque rouge de 164 × 164 px, relief et texte centré ; retour turquoise circulaire. Candidat source c96e25beb3de087f719fb4e4cb855dc4ee4d0782. Les grilles utilisent la largeur réelle de la carte (1, 2 ou 3 colonnes), en préservant les cartes masquées par la progression. Premier test source en échec sur le contrôle des libellés ; correction et nouvelle CI à vérifier.
+
+## 14/12 — cartes d'activités compactes
+- Correctif précédent #419 fusionné (`8e6b1044`), CI 10/10 et Pages/HTTP [49250400880](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/49250400880) SUCCESS ; source #11 fusionnée (`499b9e69`).
+- Professeur : les deux meilleurs scores doivent être côte à côte à droite de « X/2 réussites » ; compacter les trois cartes et supprimer le grand vide avant les trois exercices de conversion. Source [#12](https://github.com/Mr-Tat/abaque-m-1/pull/12), candidat `59b14f2b1c40daf759bc2bcd5d9317a20b544c27`. CSS seul, marge du CTA et du bloc conversions réduite, pied des cartes compact ; scores, XP, trophées et progression préservés. Tests 320 à 1440 px, 0 et 100 %, vide au-dessus des conversions. CI et publication à vérifier. Supabase actif, aucune modification SQL/Edge.
