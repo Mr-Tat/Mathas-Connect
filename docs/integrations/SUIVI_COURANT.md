@@ -75,4 +75,4 @@
 
 - Abaque — 09/12 : **V8 LIVE, Pages vérifiées** — [#418](https://github.com/Mr-Tat/Mathas-Connect/pull/418) et [source #10](https://github.com/Mr-Tat/abaque-m-1/pull/10) fusionnées ; 12/12 puis 14/14 CI fonctionnelles SUCCESS, [Auth locale](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/48342344716), [HTTP 20/20](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/48343179220), migration 20261209155727, Edge v17 JWT. Générateur décimal équilibré, points par conversion, aides −1 et verrous internes 75 %. Réglages/acquis préservés ; Auth hébergée et PC physique non exécutés. [Fiche](applications/abaque-ergonomie-20261208.md).
 
-- Abaque — 14/12 : #419 fusionnée et Pages/HTTP vérifiées ; nouveau candidat cartes compactes (source [#12](https://github.com/Mr-Tat/abaque-m-1/pull/12)), CI et publication à vérifier. [Fiche](applications/abaque-ergonomie-20261208.md).
+- Abaque — 14/12 : #419 et #420 fusionnées, nouvelle candidature titre/colonne fixe/points entiers (source [#13](https://github.com/Mr-Tat/abaque-m-1/pull/13)), CI et publication à vérifier. [Fiche](applications/abaque-ergonomie-20261208.md).

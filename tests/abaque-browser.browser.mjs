@@ -1339,9 +1339,11 @@ test('Accueil : libellés conversions sur une ligne et thème décimal distinct'
   };
   await check();
   await toggle.click();await page.waitForFunction(()=>document.body.classList.contains('decimal-route'));
+  assert.equal(await page.locator('.integerOnlyNote:visible').count(),2);
   assert.notEqual(await main.evaluate(el=>getComputedStyle(el).backgroundImage),before);
   await check();
   await toggle.click();await page.waitForFunction(()=>!document.body.classList.contains('decimal-route'));
+  assert.equal(await page.locator('.integerOnlyNote:visible').count(),0);
   assert.equal(await main.evaluate(el=>getComputedStyle(el).backgroundImage),before);
   assert.deepEqual(h.errors,[]);
  }finally{await h.close()}
@@ -1370,6 +1372,23 @@ test('Accueil : deux meilleurs scores sur la même rangée, sans grand vide dans
    const p=el.querySelector('p').getBoundingClientRect(),grid=el.querySelector('.homeModeGrid').getBoundingClientRect();
    return grid.top-p.bottom<=30&&grid.top>=p.bottom-1;
   }),'pas de grand vide au-dessus des exercices');
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.close()}
+});
+
+test('Accueil : colonne des résultats persistante au défilement PC',async()=>{
+ const h=await setup(),{page}=h;
+ try{
+  await page.setViewportSize({width:1280,height:600});
+  await page.goto(h.url);await fixture(page,{modeScores:{one:4,three:12,five:20}});
+  assert.equal(await page.locator('header .brand').textContent(),'L’abaque des longueurs, étape par étape.');
+  const side=page.locator('.home-sidebar');
+  assert.equal(await side.evaluate(el=>getComputedStyle(el).position),'sticky');
+  await page.evaluate(()=>window.scrollTo(0,200));
+  const pos=await side.evaluate(el=>({top:el.getBoundingClientRect().top,scroll:window.scrollY}));
+  assert.ok(pos.scroll>=100&&pos.top>=-1&&pos.top<=25,JSON.stringify(pos));
+  await page.setViewportSize({width:390,height:700});
+  assert.equal(await side.evaluate(el=>getComputedStyle(el).position),'static');
   assert.deepEqual(h.errors,[]);
  }finally{await h.close()}
 });
