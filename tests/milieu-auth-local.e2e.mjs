@@ -84,8 +84,32 @@ test('La moitié : GoTrue, Deno, PostgREST et Chromium réels, uniquement base j
  });
  try{
   const game=c.static+'/apps/DIV-Milieu-de-segment-1/index.html?requireConnect=1&class='+cls;
+  await ok(t.session,'teacher-cap-set',{maxActivity:4});
   await page.goto(game);
-  await page.locator('#connectAccount').waitFor();
+  await page.locator('[data-start="even"]').waitFor();
+  assert.equal(await page.locator('#decimalRouteToggle').count(),0,'étape 1 : bouton absent');
+  assert.equal(await page.locator('.decimals').count(),0);
+  await ok(t.session,'teacher-cap-set',{maxActivity:6});
+  await page.locator('#refreshProgress').click();
+  await page.locator('#decimalRouteToggle').waitFor();
+  await page.locator('#decimalRouteToggle').click();
+  await page.locator('[data-start="decimal1"]').waitFor();
+  assert.equal(await page.locator('[data-start="decimal1"]').isDisabled(),true,'prérequis conservé');
+  assert.equal(await page.locator('.integers').count(),0);
+  await ok(t.session,'teacher-cap-set',{maxActivity:4});
+  await page.locator('#refreshProgress').click();
+  await page.locator('[data-start="even"]').waitFor();
+  assert.equal(await page.locator('#decimalRouteToggle').count(),0,'fermeture répercutée au retour');
+  await ok(t.session,'teacher-cap-set',{maxActivity:6});
+  await page.locator('#refreshProgress').click();
+  await page.locator('#decimalRouteToggle').waitFor();
+  await ok(t.session,'teacher-cap-set',{maxActivity:4});
+  await page.locator('#decimalRouteToggle').click();
+  await page.locator('#decimalRouteToggle').waitFor({state:'detached'});
+  assert.equal(await page.locator('.decimals').count(),0,'ouverture obsolète refusée');
+  await ok(t.session,'teacher-cap-set',{maxActivity:6});
+  await page.locator('#refreshProgress').click();
+  await page.locator('#decimalRouteToggle').waitFor();
   await page.locator('[data-start="even"]').click();
   await page.locator('input[data-field="answer"]').first().waitFor();
   for(let n=0;n<2;n++){
