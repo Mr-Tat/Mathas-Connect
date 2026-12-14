@@ -68,3 +68,12 @@ test('Abaque officiel : Toutes TEST et profils scolaires avec droits serveur',()
  assert.match(panel,/mountAbaqueAllHubControls/);
  assert.doesNotMatch(hub,/connect_hub_preset_entries/);
 });
+
+test('Catalogue référence élève vérifié, sans délégation du rôle professeur',()=>{
+ const edge=read('supabase/functions/connect-lab-catalog/index.ts'),hub=read('hub.js'),app=read('app.js');
+ const pupil=edge.slice(edge.indexOf("if(body.action==='reference-all')"),edge.indexOf("if(error||!user||user.is_anonymous)"));
+ for(const term of ['connect_devices','approved','connect_students','archived_at','connect_enrollments','TEST_CLASS','left_at','allCatalogue'])assert.ok(pupil.includes(term),term);
+ assert.match(hub,/action='reference-all'/);
+ assert.match(hub,/toutesReturn=1/);
+ assert.match(app,/cls===labTestClass&&params.get\('toutesReturn'\)==='1'/);
+});

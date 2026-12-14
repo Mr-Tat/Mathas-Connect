@@ -32,7 +32,7 @@ function getTeacherSupabase(){
 const $ = id => document.getElementById(id);
 const FREE_KEY = 'mathas.connect.mode-libre.v1';
 const schoolHub = Boolean(classId) || allMode;
-const schoolLoginHref=()=>allMode?loginUrl(LAB_CLASS,'Classe démo - TEST'):loginUrl();
+const schoolLoginHref=()=>allMode?loginUrl(LAB_CLASS,'Toutes')+'&toutesReturn=1':loginUrl();
 // Keep context-menu/new-tab targets locked until a validated school identity.
 function syncSchoolAppLinks(){
  if(!schoolHub)return;
@@ -132,7 +132,7 @@ function card(app) {
       event.stopImmediatePropagation();
       if(refreshingIdentity){alert('Vérification de la connexion en cours. Réessaie.');return;}
       if(!navigator.onLine){alert('Connexion Internet nécessaire pour lancer une application scolaire.');return;}
-      location.href=allMode?loginUrl(LAB_CLASS,'Classe démo - TEST'):loginUrl();
+      location.href=schoolLoginHref();
     };
     node.addEventListener('click',guard,true);
     node.addEventListener('auxclick',guard,true);
@@ -274,11 +274,21 @@ async function showCatalog() {
   try {
     let apps=[];
     if(allMode){
-      // Accès professeur vérifié côté serveur, sans secours catalogue élève.
-      const sb=await getTeacherSupabase();
-      const {data:{session}}=await sb.auth.getSession();
-      if(!session?.access_token||session.user?.is_anonymous)throw Error('professor_session_required');
-      const response=await fetch(url+'/functions/v1/connect-lab-catalog',{method:'POST',cache:'no-store',headers:{apikey:key,authorization:'Bearer '+session.access_token,'content-type':'application/json'},body:JSON.stringify({action:'all',classId:LAB_CLASS})});
+      // Catalogue propre à l'élève approuvé, sans session professeur sur son appareil.
+      // L'accès est vérifié côté serveur, y compris l'inscription active à TEST.
+      let session=null,action='all';
+      if(!playingAsTeacher){
+        const pupil=await getSupabase();
+        session=(await pupil.auth.getSession()).data.session;
+        if(session?.user?.is_anonymous)action='reference-all';
+      }
+      if(action==='all'){
+        const sb=await getTeacherSupabase();
+        session=(await sb.auth.getSession()).data.session;
+        if(!session?.access_token||session.user?.is_anonymous)throw Error('professor_session_required');
+      }
+      if(!session?.access_token)throw Error('reference_session_required');
+      const response=await fetch(url+'/functions/v1/connect-lab-catalog',{method:'POST',cache:'no-store',headers:{apikey:key,authorization:'Bearer '+session.access_token,'content-type':'application/json'},body:JSON.stringify({action,classId:LAB_CLASS})});
       if(!response.ok)throw Error('all_catalog_unavailable');
       const data=await response.json();
       if(!data.ok||!Array.isArray(data.apps))throw Error('all_catalog_unavailable');
@@ -627,7 +637,7 @@ async function showIdentity(refresh=false) {
 window.addEventListener('focus',()=>{if(activeProfile)void showIdentity(true)});
 window.addEventListener('offline',syncSchoolAppLinks);
 window.addEventListener('online',()=>{if(schoolHub)void showIdentity(false)});
-if(allMode)import('./hub-toutes-auth.mjs?v=20261214-toutes-reference-v1')
+if(allMode)import('./hub-toutes-auth.mjs?v=20261214-toutes-reference-v2')
  .then(({mountHubToutesAuth})=>mountHubToutesAuth({
    teacherClient:getTeacherSupabase, studentClient:getSupabase, isTeacherMode:playingAsTeacher,
    testClass:LAB_CLASS,baseUrl:url,publicKey:key

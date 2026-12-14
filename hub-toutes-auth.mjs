@@ -139,19 +139,28 @@ export async function mountHubToutesAuth({teacherClient,studentClient,isTeacherM
      $('toutes-student-picker').hidden=true;
      $('toutes-connect-student').hidden=true;
      $('toutes-requests-open').hidden=true;
-     // Ne jamais demander ni conserver les noms, codes ou demandes professeur dans le DOM élève.
-     const professor=await teacherCall('teacher-player');
-     if(professor.status!=='approved'||professor.displayName!=='Monsieur T')throw Error('Profil Monsieur T indisponible.');
-     $('toutes-switch').disabled=false;
-     $('toutes-switch').textContent='Se connecter avec Monsieur T';
-     $('toutes-auth-current').textContent='👧 Session élève TEST';
+     // L'élève approuvé n'a pas besoin d'un JWT professeur sur cet appareil.
+     // Le raccourci Monsieur T est facultatif et vérifié séparément.
+     let pupilApproved=false;
      const sb=await studentClient();const {data:{session}}=await sb.auth.getSession();
      if(session?.user?.is_anonymous){
        const r=await fetch(baseUrl+'/functions/v1/connect-api',{method:'POST',
          headers:{apikey:publicKey,authorization:'Bearer '+session.access_token,'content-type':'application/json'},
          body:JSON.stringify({action:'student-me',classId:testClass})});
        const d=await r.json().catch(()=>({}));
-       if(r.ok&&d.ok&&d.status==='approved'&&d.classId===testClass)$('toutes-auth-current').textContent='👧 '+d.displayName+' · TEST';
+       if(r.ok&&d.ok&&d.status==='approved'&&d.classId===testClass){
+        pupilApproved=true;$('toutes-auth-current').textContent='👧 '+d.displayName+' · TEST';
+       }
+     }
+     try{
+       const professor=await teacherCall('teacher-player');
+       if(professor.status!=='approved'||professor.displayName!=='Monsieur T')throw Error('Profil Monsieur T indisponible.');
+       $('toutes-switch').disabled=false;
+       $('toutes-switch').textContent='Se connecter avec Monsieur T';
+       if(!pupilApproved)$('toutes-auth-current').textContent='👧 Session élève TEST';
+     }catch(e){
+       if(!pupilApproved)throw e;
+       $('toutes-switch').hidden=true;
      }
    }else{
      await refresh();

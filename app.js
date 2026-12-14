@@ -23,7 +23,7 @@ const sb=createClient(url,key,{auth:{
  ...(teacherPortal?{storageKey:'mathas-connect-professor-auth-v1'}:{})
 }});
 const $=id=>document.getElementById(id);
-const hubLink=(cls===labTestClass&&params.get('lab')==='1'&&params.get('toutesReturn')==='1')?hubUrl(cls,'Toutes')+'&toutes=1':hubUrl();
+const hubLink=(cls===labTestClass&&params.get('toutesReturn')==='1')?hubUrl(cls,'Toutes')+'&toutes=1':hubUrl();
 // Les sections restent dans le DOM pour les événements, mais sont inaccessibles
 // via show() et invisibles dans le parcours élève. Aucun lien élève vers Professeur.
 if(!teacherPortal){document.getElementById('teacher-entry').hidden=true;}
