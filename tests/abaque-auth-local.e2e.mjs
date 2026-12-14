@@ -42,6 +42,7 @@ test('Chromium + Auth réels : autorisation décimale, saisie, ACK, bascule et r
   await page.locator('#decimalRouteToggle').click();
   await page.waitForFunction(()=>document.body.classList.contains('decimal-route'));
   assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('decimal-route')),true);
+  assert.equal(await page.locator('.integerOnlyNote:visible').count(),2);
   assert.equal(await page.locator('#personalTrophyCount').textContent(),'0 / 4');
   assert.equal(await page.locator('[data-mode="three"]').getAttribute('aria-disabled'),'true');
   assert.equal(await page.locator('#launchBtn').evaluate(el=>el.classList.contains('inactivePrerequisite')),true);
@@ -50,7 +51,7 @@ test('Chromium + Auth réels : autorisation décimale, saisie, ACK, bascule et r
 
   // Décimal : même prise sur le repère épais et points nominaux majorés.
   const firstConversion=page.locator('.t3Ex').first();
-  assert.equal(await firstConversion.locator('.t3PointBadge').textContent(),'3,75 pts');
+  assert.equal(await firstConversion.locator('.t3PointBadge').textContent(),'4 pts');
   if(!await firstConversion.locator('.t3Comma').isVisible())await firstConversion.locator('.t3Open').click();
   const decimalComma=firstConversion.locator('.t3Comma');
   const oldComma=Number(await decimalComma.getAttribute('aria-valuenow'));

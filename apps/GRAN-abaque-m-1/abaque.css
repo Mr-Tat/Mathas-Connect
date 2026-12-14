@@ -414,3 +414,23 @@ body.decimal-route #homeScreen #convertLaunchCard .homeModeBtn:not(.lockedMode)>
 @media(min-width:1191px){
  #homeScreen #launchBtn,#homeScreen #moveLaunchBtn{padding-inline:16px}
 }
+
+/* 14/12 — explication des activités réservées au parcours entier. */
+#homeScreen .integerOnlyNote{display:none}
+body.decimal-route #homeScreen .inactivePrerequisite .integerOnlyNote{
+ display:block;width:100%;margin-top:12px;padding:8px 9px;border:1px solid #aeb8bb;
+ border-radius:9px;background:#edf0f1;color:#374955;font-size:.81rem;font-weight:800;line-height:1.3;
+}
+body.decimal-route #homeScreen .inactivePrerequisite .homeCardCta{display:none}
+body.decimal-route #homeScreen .inactivePrerequisite{opacity:.82}
+
+/* La colonne de compte/récompenses reste à l'écran pendant le défilement de l'accueil. */
+#homeScreen .home-content{min-width:0}
+#homeScreen .home-content .decimalRouteArea{margin:20px auto 10px}
+@media(min-width:891px) and (min-height:480px){
+ .shell:has(#homeScreen:not(.hidden)){overflow:clip}
+ #homeScreen .home-sidebar{
+  position:sticky;top:12px;align-self:start;
+  max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;
+ }
+}
