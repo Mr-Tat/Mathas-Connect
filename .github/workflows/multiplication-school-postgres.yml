@@ -76,3 +76,8 @@ jobs:
           # les niveaux : les deux scénarios utilisent le même profil fictif.
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/postgres/multiplication-school-certified.test.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/postgres/multiplication-school-optional-carries.test.sql
+
+      - name: Toutes — mêmes verrous initiaux pour un profil fictif
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/postgres/toutes-reference-mul-candidate.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/postgres/toutes-reference-mul.test.sql

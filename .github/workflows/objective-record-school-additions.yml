@@ -80,3 +80,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/postgres/objective-record-school-additions.test.sql
       - name: All 24 normal and HARD mode variants, early-stop proof, XP and replay
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/postgres/objective-record-school-extended.test.sql
+
+      - name: Toutes — même contrat scolaire avec un profil fictif distinct
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/postgres/toutes-reference-eligibility-candidate.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/postgres/toutes-reference-additions.test.sql

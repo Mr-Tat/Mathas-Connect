@@ -3,7 +3,7 @@ import {PROFILE_REWARDS,AVATAR_LEVELS,officialInitial,unlockedProfileLevel,avata
 import {createProfileCelebrations} from './profile-celebration.mjs?v=20261104-levels-v2';
 import { classId, classLabel, loginUrl } from './connect-context.js';
 import {rememberRecentProfile,rememberRecentAvatar} from './recent-profiles.js?v=20261027avatars2';
-import {schoolRecordLaunch,schoolAdditionsLaunch,SCHOOL_RECORD_APPS,SCHOOL_RECORD_LAUNCHER,isSchoolClass} from './apps/objective-record/release-routing.mjs';
+import {schoolRecordLaunch,schoolAdditionsLaunch,SCHOOL_RECORD_APPS,SCHOOL_RECORD_LAUNCHER,isSchoolClass} from './apps/objective-record/release-routing.mjs?v=20261214-toutes-reference-v1';
 
 const url = 'https://awmhpfofacaglewammxt.supabase.co';
 const key = 'sb_publishable_oI2Pyl3kXzmLkK-CBnw9Nw_66a4fZgM';
@@ -626,7 +626,7 @@ async function showIdentity(refresh=false) {
 window.addEventListener('focus',()=>{if(activeProfile)void showIdentity(true)});
 window.addEventListener('offline',syncSchoolAppLinks);
 window.addEventListener('online',()=>{if(schoolHub)void showIdentity(false)});
-if(allMode)import('./hub-toutes-auth.mjs?v=20261107-abaque-toutes-v1')
+if(allMode)import('./hub-toutes-auth.mjs?v=20261214-toutes-reference-v1')
  .then(({mountHubToutesAuth})=>mountHubToutesAuth({
    teacherClient:getTeacherSupabase, studentClient:getSupabase, isTeacherMode:playingAsTeacher,
    testClass:LAB_CLASS,baseUrl:url,publicKey:key
