@@ -1236,6 +1236,13 @@ test('Virgule : automatique par défaut, traces des zéros dans les deux modes e
   // La première page comporte une conversion avec des zéros terminaux et au moins un déplacement vers la droite.
   const plus=cases.find(c=>c.pos<6),minus=cases.find(c=>c.initial[c.pos]==='0');
   assert.ok(plus&&minus,'la série contient des zéros à ajouter et retirer');
+  const left=cases.find(c=>c.initial[0]==='');
+  assert.ok(left,'une conversion comporte une colonne vide à gauche');
+  await left.comma.focus();await page.keyboard.press('Home');
+  assert.equal(await left.digits.nth(0).evaluate(el=>el.classList.contains('zero-added-left')),true);
+  assert.equal(await left.digits.nth(0).evaluate(el=>getComputedStyle(el).color),'rgb(180, 35, 54)');
+  await left.ex.locator('.t3ResetHelp').click();
+  assert.equal(await left.digits.nth(0).evaluate(el=>el.classList.contains('zero-added-left')),false);
   await plus.comma.focus();await page.keyboard.press('End');
   assert.equal((await plus.logical())[6],'0');
   assert.equal(await plus.digits.nth(6).evaluate(el=>el.classList.contains('zero-added')),true);
@@ -1308,4 +1315,31 @@ test('Abaque : prise de la barre de virgule et compteur de points par conversion
   assert.equal(await second.locator('.t3PointBadge').textContent(),'0 pts');
   assert.deepEqual(h.errors,[]);
  }finally{await h.close();}
+});
+
+test('Accueil : libellés conversions sur une ligne et thème décimal distinct',async()=>{
+ const h=await setup(),{page}=h;
+ try{
+  await page.goto(h.url);await fixture(page,{modeScores:{one:4,three:12,five:20}});
+  const toggle=page.locator('#decimalRouteToggle'),main=page.locator('.shell main');
+  const before=await main.evaluate(el=>getComputedStyle(el).backgroundImage);
+  assert.equal(await toggle.evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius)),999);
+  const check=async()=>{
+   for(const width of [1440,1280,1191,1024,600,390,320]){
+    await page.setViewportSize({width,height:900});
+    assert.ok(await page.locator('#convertLaunchCard .homeModeBtn>span:nth-child(2)').evaluateAll(els=>els.every(el=>{
+     const range=document.createRange();range.selectNodeContents(el);
+     const rects=range.getClientRects(),parent=el.closest('button').getBoundingClientRect();
+     return rects.length===1&&rects[0].left>=parent.left&&rects[0].right<=parent.right;
+    })),width+'px : conversions lisibles sur une ligne');
+   }
+  };
+  await check();
+  await toggle.click();await page.waitForFunction(()=>document.body.classList.contains('decimal-route'));
+  assert.notEqual(await main.evaluate(el=>getComputedStyle(el).backgroundImage),before);
+  await check();
+  await toggle.click();await page.waitForFunction(()=>!document.body.classList.contains('decimal-route'));
+  assert.equal(await main.evaluate(el=>getComputedStyle(el).backgroundImage),before);
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.close()}
 });
