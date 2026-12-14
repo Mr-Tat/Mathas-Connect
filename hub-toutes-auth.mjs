@@ -4,7 +4,7 @@ export async function mountHubToutesAuth({teacherClient,studentClient,isTeacherM
  const host=document.querySelector('main.page-shell');if(!host)return;
  const panel=document.createElement('section');panel.id='toutes-auth';panel.className='panel toutes-auth';
  panel.setAttribute('aria-labelledby','toutes-auth-title');
- panel.innerHTML='<div class="toutes-auth-heading"><div><h2 id="toutes-auth-title">🧪 Connexions de test</h2><p>Deux sessions indépendantes, classe fictive TEST. Les XP restent liés au profil approuvé.</p></div><span id="toutes-auth-current">Vérification…</span></div>'+
+ panel.innerHTML='<div class="toutes-auth-heading"><div><h2 id="toutes-auth-title">Connexions · profils fictifs</h2><p>Même connexion scolaire que les classes ordinaires. Profils fictifs de TEST isolés ; les XP restent liés au profil approuvé.</p></div><span id="toutes-auth-current">Vérification…</span></div>'+
  '<div class="toutes-auth-actions"><button id="toutes-switch" class="ghost-btn" type="button" disabled>Vérification…</button>'+
  '<label id="toutes-student-picker" for="toutes-student-select">Profil fictif <select id="toutes-student-select" disabled><option>Chargement…</option></select></label>'+
  '<button id="toutes-connect-student" class="ghost-btn" type="button" disabled>Se connecter avec ce profil</button>'+
@@ -15,6 +15,16 @@ export async function mountHubToutesAuth({teacherClient,studentClient,isTeacherM
  '<p>Vérifie le code de l’appareil avant d’approuver. Aucune autorisation automatique.</p>'+
  '<div id="toutes-pending-requests"></div><button id="toutes-requests-refresh" class="ghost-btn" type="button">Actualiser les demandes</button></section>';
  host.prepend(panel);
+ if(isTeacherMode){
+  const shortcuts=document.createElement('div');shortcuts.className='toutes-auth-actions';shortcuts.hidden=true;
+  shortcuts.id='toutes-class-shortcuts';
+  for(const [label,tab] of [['Autorisations de Toutes','authorizations'],['Résultats de Toutes','results']]){
+   const link=document.createElement('a');link.className='ghost-btn';link.textContent=label;
+   const dest=new URL('./index.html',location.href);dest.searchParams.set('portail','prof');dest.searchParams.set('profClass',testClass);dest.searchParams.set('profTab',tab);
+   link.href=dest.href;shortcuts.append(link);
+  }
+  panel.append(shortcuts);
+ }
  const $=id=>panel.querySelector('#'+id);
  const msg=(s,bad=false)=>{$('toutes-auth-feedback').textContent=s;$('toutes-auth-feedback').classList.toggle('is-error',bad)};
  const make=(tag,s,cls='')=>{const e=document.createElement(tag);e.textContent=s;if(cls)e.className=cls;return e};
@@ -99,6 +109,7 @@ export async function mountHubToutesAuth({teacherClient,studentClient,isTeacherM
    requests=Array.isArray(data.requests)?data.requests:[];
    drawProfiles();drawRequests();
    if(isTeacherMode){
+     if($('toutes-class-shortcuts'))$('toutes-class-shortcuts').hidden=false;
      if(!abaqueControl)abaqueControl=mountAbaqueAllHubControls({panel,teacherClient,getProfiles:()=>people,baseUrl,publicKey,testClass});
      await abaqueControl.refresh();
    }
