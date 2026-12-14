@@ -1,5 +1,5 @@
 // Real-school, JWT-bound, arithmetic-issued proof only. No browser score endpoint.
-// Does not modify the TEST pilot or legacy applications.
+// Toutes/TEST shares this contract; the separate pilot remains only for prepublication.
 // PostgreSQL service-role-only school_* RPCs perform the actual grading + XP.
 import {createClient} from 'npm:@supabase/supabase-js@2.95.0';
 const URL=Deno.env.get('SUPABASE_URL')!;
@@ -37,7 +37,7 @@ Deno.serve(async(req:Request)=>{
  let b:any;try{b=JSON.parse(raw)}catch{return deny('invalid_json');}
  const cls=typeof b?.classId==='string'?b.classId.toLowerCase():'';
  const contract=(map as Record<string,typeof map['addition-ecrite-simple']>)[b?.appKey];
- if(!valid(cls)||cls===TEST_CLASS||!contract)return deny('school_class_not_allowed',403);
+ if(!valid(cls)||!contract)return deny('school_class_not_allowed',403);
  const extendedStart=b.action==='start-extended-proof-v1';
  const extendedFinish=b.action==='finish-extended-proof-v1';
  const extendedResume=b.action==='resume-extended-proof-v1';
@@ -90,7 +90,9 @@ Deno.serve(async(req:Request)=>{
   if(app?.enabled!==true)return deny('app_disabled',403);
   // New official pupil starts respect the actual professor choice. Do not
   // strand already-issued proofs or deny the authenticated teacher preview.
-  if((start||extendedStart)&&user.is_anonymous===true){
+  // Toutes is the exhaustive catalogue: authenticated TEST pupils use the
+  // same proof without a school preset, but still must be enrolled and active.
+  if((start||extendedStart)&&user.is_anonymous===true&&cls!==TEST_CLASS){
    const entry=await one(db.from('connect_hub_preset_entries').select('visible')
     .eq('preset_slug',schoolPreset(cls)).eq('app_key',b.appKey));
    if(entry?.visible!==true)return deny('app_hidden_for_class',403);

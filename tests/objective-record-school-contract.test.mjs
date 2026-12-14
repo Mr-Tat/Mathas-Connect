@@ -10,13 +10,14 @@ const read=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
 const school='8fe170fa-9e8f-4e80-885a-b0ba68026f64';
 const pilot='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9';
 const release={enabled:true,proofRpcsReady:true,hostedJwtVerified:true,projectionVerified:true};
-test('The two additions ship independently; other 3 apps, TEST, and missing flags stay legacy',()=>{
+test('The two additions ship independently; other 3 apps, experimental TEST and missing flags stay legacy',()=>{
  assert.equal(SCHOOL_ADDITIONS_ROLLOUT.enabled,true);
  assert.deepEqual(SCHOOL_ADDITIONS_ROLLOUT,release);
  for(const appKey of ['addition-ecrite-simple','addition-ecrite-multiple']){
   assert.match(schoolAdditionsLaunch({classId:school,appKey,legacyUrl:'old'}),/objective-record\/eleve.html\?app=addition-/);
   assert.match(schoolAdditionsLaunch({classId:school,appKey,legacyUrl:'old',rollout:release}),/objective-record\/eleve.html\?app=addition-/);
   assert.equal(schoolAdditionsLaunch({classId:pilot,appKey,legacyUrl:'old',rollout:release}),'old');
+  assert.match(schoolAdditionsLaunch({classId:pilot,allHub:true,appKey,legacyUrl:'old',rollout:release}),/objective-record\/eleve.html\?app=addition-/);
   assert.match(schoolAdditionsLaunch({classId:'12345678-1234-4234-8234-123456789abc',appKey,legacyUrl:'old'}),/objective-record\/eleve.html\?app=addition-/);
   assert.equal(schoolAdditionsLaunch({classId:'invalid',appKey,legacyUrl:'old'}),'old');
   for(const key of Object.keys(release))
@@ -25,13 +26,13 @@ test('The two additions ship independently; other 3 apps, TEST, and missing flag
  for(const appKey of ['soustraction-ecrite-simple','multiplication-ecrite-simple','melange-calculs-ecrits'])
   assert.equal(schoolAdditionsLaunch({classId:school,appKey,legacyUrl:'old',rollout:release}),'old');
  const hub=read('hub.js');
- assert.match(hub,/schoolAdditionsLaunch\(\{classId,appKey:app\.app_key,legacyUrl:/);
+ assert.match(hub,/schoolAdditionsLaunch\(\{classId,allHub:allMode,appKey:app\.app_key,legacyUrl:/);
 });
 test('School Edge accepts only authenticated, enrolled, approved pupils or authorized teacher players',()=>{
  const s=read('supabase/functions/connect-objective-record-school/index.ts');
  for(const term of ['auth.getUser(token)','connect_devices','connect_enrollments','connect_class_permissions',
    'connect_teacher_players','connect_students','connect_apps','proof_only','valid(b.sessionId)'])assert.ok(s.includes(term),term);
- assert.ok(s.includes(pilot));assert.match(s,/cls===TEST_CLASS/);
+ assert.ok(s.includes(pilot));assert.match(s,/cls!==TEST_CLASS/);assert.doesNotMatch(s,/!valid\(cls\)\|\|cls===TEST_CLASS/);
  assert.ok(s.includes('connect_objective_record_school_class_allowed_v1'));
  assert.ok(!s.includes('b.score'));
  assert.ok(!s.includes('b.rewards'));
@@ -39,7 +40,8 @@ test('School Edge accepts only authenticated, enrolled, approved pupils or autho
  for(const fn of ['issue_add_v1','finish_add_v1','issue_multi_v1','finish_multi_v1'])
   assert.ok(s.includes('connect_objective_record_school_'+fn));
  const host=read('apps/objective-record/eleve.mjs');
- assert.match(host,/classId===CLASS_TEST\?'connect-objective-record-test':'connect-objective-record-school'/);
+ assert.match(host,/pilotHost\?'connect-objective-record-test':'connect-objective-record-school'/);
+ assert.match(host,/referenceHub&&\['finish-proof-v2','finish-proof-multi-v1'\]\.includes\(action\)&&error\.message==='proof_not_found'/);
  assert.match(host,/isSchoolClass\(classId\)/);
  assert.match(host,/nativeRecordAllowed=appKey=>isWritableTestApp\(appKey\)&&!SERVER_PROOF_ADDITIONS\.has\(appKey\)/);
 });
@@ -81,7 +83,7 @@ test('Legacy browser scores cannot bypass proof via a new class UUID',()=>{
 
 test('School additions check dynamic teacher visibility only for new pupil starts',()=>{
  const s=read('supabase/functions/connect-objective-record-school/index.ts');
- assert.ok(s.includes("if((start||extendedStart)&&user.is_anonymous===true)"));
+ assert.ok(s.includes("if((start||extendedStart)&&user.is_anonymous===true&&cls!==TEST_CLASS)"));
  assert.ok(s.includes("db.from('connect_hub_preset_entries').select('visible')"));
  assert.ok(s.includes("schoolPreset(cls)"));
  assert.ok(s.includes("deny('app_hidden_for_class',403)"));
