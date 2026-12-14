@@ -36,8 +36,8 @@ import {createSchoolScoreView} from '../objective-record/school-score-view.mjs?v
   if(!doc?.getElementById('menuScreen'))return;
   officialUi?.destroy();
   const returnTo=classId==='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9'
-   ?new URL('../../hub.html?toutes=1&class='+encodeURIComponent(classId),location.href).href
-   :new URL('../../hub.html'+(classId?'?class='+encodeURIComponent(classId):''),location.href).href;
+   ?new URL('../../hub.html?toutes=1&name=Toutes&class='+encodeURIComponent(classId)+(teacherPlayer?'&joueur=prof':''),location.href).href
+   :new URL('../../hub.html'+(classId?'?class='+encodeURIComponent(classId)+(teacherPlayer?'&joueur=prof':''):''),location.href).href;
   officialUi=installMixedOfficialUi(doc,{connected:!!connected,profile:host?.profile??null,returnHref:returnTo,
     className:classId==='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9'?'TEST':'Math’as Connect',
     state:activeState,xp:xpSnapshot,scoreView});

@@ -155,6 +155,18 @@ test('Edge réel raccordé à PostgreSQL : partie, idempotence, XP, prof et repr
   await db.query("INSERT INTO public.connect_enrollments(class_id,student_id) VALUES($1,$2)",[CLASS,STUDENT]);
   await db.query("INSERT INTO public.connect_devices(auth_user_id,student_id,state) VALUES($1,$2,'approved')",[AUTH,STUDENT]);
   const call=makeEdge(),proof=makeEdge('proof');
+  // Une URL directe TEST ne doit pas ouvrir une application désactivée.
+  // Cette transaction ne concerne que les fixtures jetables de la CI.
+  await db.query('BEGIN');
+  try{
+   await db.query("INSERT INTO public.connect_enrollments(class_id,student_id) VALUES($1,$2)",[SUBTRACTION_TEST_CLASS,STUDENT]);
+   await db.query("UPDATE public.connect_apps SET enabled=false WHERE app_key=$1",[SUB]);
+   for(const classId of [CLASS,SUBTRACTION_TEST_CLASS]){
+    const denied=await proof('start-classic-v1',{classId,level:1,total:4,method:'addBottom'});
+    assert.equal(denied.status,403,JSON.stringify(denied));
+    assert.equal(denied.body.error,'app_disabled');
+   }
+  }finally{await db.query('ROLLBACK');}
   const correct=q=>({id:q.id,answer:String(BigInt(q.a)-BigInt(q.b))});
   const issue=async(action,body)=>{const x=await proof(action,body);assert.equal(x.status,200,JSON.stringify(x));return x.body};
   const finish=async(action,body)=>{const x=await proof(action,body);assert.equal(x.status,200,JSON.stringify(x));assert.equal(x.body.proofVerified,true);return x};

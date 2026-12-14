@@ -95,6 +95,19 @@ Deno.serve(async(req:Request)=>{
   const enabled=await one(db.from('connect_apps').select('enabled').eq('app_key',b.appKey));
   if(enabled?.enabled!==true)return fail('app_disabled',403);
 
+  // A normal Toutes section is no longer an experimental award route.
+  // Already issued proofs can finish, and an acknowledged native event can
+  // be replayed idempotently; new unverified scores are never promoted.
+  if(proofStart||proofStartV2||multiStart||record){
+   const config=await one(db.from('connect_hub_all_settings').select('section').eq('app_key',b.appKey));
+   if(config?.section!=='test'){
+    if(!record)return fail('school_proof_required',403);
+    const receipt=await one(db.from('connect_objective_record_test_receipts').select('event_id')
+     .eq('student_id',studentId).eq('app_key',b.appKey).eq('event_id',b.eventId));
+    if(!receipt)return fail('school_proof_required',403);
+   }
+  }
+
   if(proofStart||proofFinish||proofStartV2||proofFinishV2||multiStart||multiFinish){
    const start=proofStart||proofStartV2||multiStart;
    const functionName=multiStart?'connect_objective_record_test_issue_multi_v1':

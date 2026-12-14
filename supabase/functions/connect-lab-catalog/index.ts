@@ -36,34 +36,7 @@ async function catalogue(includeHidden:boolean){
      enabled:app.enabled===true,visible:visibility.get(app.app_key)===true,featured:false,
    }));
 }
-Deno.serve(async(req:Request)=>{
- if(req.method==='OPTIONS')return new Response('',{headers});
- try{
-   if(req.method==='GET'){
-     const query=new URL(req.url).searchParams;
-     if(query.get('class')!==TEST_CLASS)return fail('invalid_test_class',403);
-     return respond({ok:true,apps:await catalogue(false)});
-   }
-   if(req.method!=='POST')return fail('method_not_allowed',405);
-   const raw=await req.text();
-   if(raw.length>2500)return fail('payload_too_large',413);
-   let body:any;
-   try{body=JSON.parse(raw)}catch{return fail('invalid_json')}
-   if(body?.classId!==TEST_CLASS||!['list','set','all','set-all'].includes(body.action))return fail('invalid_test_class',403);
-   const token=req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
-   if(!token)return fail('authentication_required',401);
-   const {data:{user},error}=await auth.auth.getUser(token);
-   if(error||!user||user.is_anonymous)return fail('professor_required',403);
-   const teacher=await db.from('connect_teachers').select('auth_user_id')
-     .eq('auth_user_id',user.id).maybeSingle();
-   if(teacher.error||!teacher.data)return fail('professor_required',403);
-   const p=await db.from('connect_class_permissions').select('class_id')
-     .eq('class_id',TEST_CLASS).eq('teacher_id',user.id).eq('can_manage',true).maybeSingle();
-   if(p.error||!p.data)return fail('class_permission_required',403);
-   if(body.action==='all'){
-     // Catalogue professeur uniquement : une seule fiche officielle par app_key.
-     // La distinction test/publié dépend des visibilités réelles des cinq presets,
-     // jamais de l'URL ou d'un choix effectué dans le navigateur.
+async function allCatalogue(){
      const [listed, presets, settings] = await Promise.all([
        catalogue(true),
        db.from('connect_hub_preset_entries').select('app_key,visible')
@@ -80,6 +53,48 @@ Deno.serve(async(req:Request)=>{
        section:(configuration.get(app.app_key) as any)?.section??(((configuration.get(app.app_key) as any)?.stage==='test')?'test':app.hub_section),
        all_section:(configuration.get(app.app_key) as any)?.section??(((configuration.get(app.app_key) as any)?.stage==='test')?'test':app.hub_section)
      }))});
+}
+Deno.serve(async(req:Request)=>{
+ if(req.method==='OPTIONS')return new Response('',{headers});
+ try{
+   if(req.method==='GET'){
+     const query=new URL(req.url).searchParams;
+     if(query.get('class')!==TEST_CLASS)return fail('invalid_test_class',403);
+     return respond({ok:true,apps:await catalogue(false)});
+   }
+   if(req.method!=='POST')return fail('method_not_allowed',405);
+   const raw=await req.text();
+   if(raw.length>2500)return fail('payload_too_large',413);
+   let body:any;
+   try{body=JSON.parse(raw)}catch{return fail('invalid_json')}
+   if(body?.classId!==TEST_CLASS||!['list','set','all','set-all','reference-all'].includes(body.action))return fail('invalid_test_class',403);
+   const token=req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
+   if(!token)return fail('authentication_required',401);
+   const {data:{user},error}=await auth.auth.getUser(token);
+   if(body.action==='reference-all'){
+     if(error||!user||user.is_anonymous!==true)return fail('approved_pupil_required',403);
+     const device=await db.from('connect_devices').select('student_id').eq('auth_user_id',user.id).eq('state','approved').maybeSingle();
+     if(device.error||!device.data)return fail('approved_pupil_required',403);
+     const studentId=device.data.student_id;
+     const [student,enrolled]=await Promise.all([
+       db.from('connect_students').select('id').eq('id',studentId).is('archived_at',null).maybeSingle(),
+       db.from('connect_enrollments').select('student_id').eq('student_id',studentId).eq('class_id',TEST_CLASS).is('left_at',null).maybeSingle()
+     ]);
+     if(student.error||enrolled.error||!student.data||!enrolled.data)return fail('approved_pupil_required',403);
+     return allCatalogue();
+   }
+   if(error||!user||user.is_anonymous)return fail('professor_required',403);
+   const teacher=await db.from('connect_teachers').select('auth_user_id')
+     .eq('auth_user_id',user.id).maybeSingle();
+   if(teacher.error||!teacher.data)return fail('professor_required',403);
+   const p=await db.from('connect_class_permissions').select('class_id')
+     .eq('class_id',TEST_CLASS).eq('teacher_id',user.id).eq('can_manage',true).maybeSingle();
+   if(p.error||!p.data)return fail('class_permission_required',403);
+   if(body.action==='all'){
+     // Catalogue professeur uniquement : une seule fiche officielle par app_key.
+     // La distinction test/publié dépend des visibilités réelles des cinq presets,
+     // jamais de l'URL ou d'un choix effectué dans le navigateur.
+     return allCatalogue();
    }
    if(body.action==='list')return respond({ok:true,apps:await catalogue(true)});
    if(body.action==='set-all'){

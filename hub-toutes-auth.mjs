@@ -4,7 +4,7 @@ export async function mountHubToutesAuth({teacherClient,studentClient,isTeacherM
  const host=document.querySelector('main.page-shell');if(!host)return;
  const panel=document.createElement('section');panel.id='toutes-auth';panel.className='panel toutes-auth';
  panel.setAttribute('aria-labelledby','toutes-auth-title');
- panel.innerHTML='<div class="toutes-auth-heading"><div><h2 id="toutes-auth-title">🧪 Connexions de test</h2><p>Deux sessions indépendantes, classe fictive TEST. Les XP restent liés au profil approuvé.</p></div><span id="toutes-auth-current">Vérification…</span></div>'+
+ panel.innerHTML='<div class="toutes-auth-heading"><div><h2 id="toutes-auth-title">Connexions · profils fictifs</h2><p>Même connexion scolaire que les classes ordinaires. Profils fictifs de TEST isolés ; les XP restent liés au profil approuvé.</p></div><span id="toutes-auth-current">Vérification…</span></div>'+
  '<div class="toutes-auth-actions"><button id="toutes-switch" class="ghost-btn" type="button" disabled>Vérification…</button>'+
  '<label id="toutes-student-picker" for="toutes-student-select">Profil fictif <select id="toutes-student-select" disabled><option>Chargement…</option></select></label>'+
  '<button id="toutes-connect-student" class="ghost-btn" type="button" disabled>Se connecter avec ce profil</button>'+
@@ -15,13 +15,29 @@ export async function mountHubToutesAuth({teacherClient,studentClient,isTeacherM
  '<p>Vérifie le code de l’appareil avant d’approuver. Aucune autorisation automatique.</p>'+
  '<div id="toutes-pending-requests"></div><button id="toutes-requests-refresh" class="ghost-btn" type="button">Actualiser les demandes</button></section>';
  host.prepend(panel);
+ if(isTeacherMode){
+  const shortcuts=document.createElement('div');shortcuts.className='toutes-auth-actions';shortcuts.hidden=true;
+  shortcuts.id='toutes-class-shortcuts';
+  for(const [label,tab] of [['Autorisations de Toutes','authorizations'],['Résultats de Toutes','results']]){
+   const link=document.createElement('a');link.className='ghost-btn';link.textContent=label;
+   const dest=new URL('./index.html',location.href);dest.searchParams.set('portail','prof');dest.searchParams.set('profClass',testClass);dest.searchParams.set('profTab',tab);
+   link.href=dest.href;shortcuts.append(link);
+  }
+  panel.append(shortcuts);
+ }
  const $=id=>panel.querySelector('#'+id);
  const msg=(s,bad=false)=>{$('toutes-auth-feedback').textContent=s;$('toutes-auth-feedback').classList.toggle('is-error',bad)};
  const make=(tag,s,cls='')=>{const e=document.createElement(tag);e.textContent=s;if(cls)e.className=cls;return e};
  const route=(teacher)=>{const u=new URL('./hub.html',location.href);u.searchParams.set('toutes','1');u.searchParams.set('class',testClass);u.searchParams.set('name','Toutes');if(teacher)u.searchParams.set('joueur','prof');else u.searchParams.delete('joueur');return u.href};
  const normalized=x=>String(x||'').normalize('NFC').toLocaleLowerCase('fr').replace(/[.\s]+/g,'');
  const parts=x=>String(x||'').trim().match(/^([\p{L}][\p{L} '-]{0,39})[.\s]+([\p{L}])$/u);
- let people=[],requests=[],busy=false,abaqueControl=null;
+ let people=[],requests=[],busy=false,abaqueControl=null,teacherAuthorized=false;
+ async function syncAbaquePilot(){
+  if(!isTeacherMode||!teacherAuthorized||document.documentElement.dataset.toutesAbaquePilot!=='1'){abaqueControl?.dispose();abaqueControl=null;return;}
+  if(!abaqueControl)abaqueControl=mountAbaqueAllHubControls({panel,teacherClient,getProfiles:()=>people,baseUrl,publicKey,testClass});
+  await abaqueControl.refresh();
+ }
+ document.addEventListener('mathas-toutes-catalog-ready',()=>{void syncAbaquePilot()});
  async function teacherCall(action,data={}){
    const sb=await teacherClient();const {data:{session}}=await sb.auth.getSession();
    if(!session?.access_token||session.user?.is_anonymous)throw Error('Connecte-toi d’abord comme professeur.');
@@ -99,8 +115,9 @@ export async function mountHubToutesAuth({teacherClient,studentClient,isTeacherM
    requests=Array.isArray(data.requests)?data.requests:[];
    drawProfiles();drawRequests();
    if(isTeacherMode){
-     if(!abaqueControl)abaqueControl=mountAbaqueAllHubControls({panel,teacherClient,getProfiles:()=>people,baseUrl,publicKey,testClass});
-     await abaqueControl.refresh();
+     if($('toutes-class-shortcuts'))$('toutes-class-shortcuts').hidden=false;
+     teacherAuthorized=true;
+     await syncAbaquePilot();
    }
  }
  $('toutes-fictive-confirm').onchange=()=>{for(const b of panel.querySelectorAll('[data-needs-consent]'))b.disabled=!$('toutes-fictive-confirm').checked};
@@ -122,19 +139,28 @@ export async function mountHubToutesAuth({teacherClient,studentClient,isTeacherM
      $('toutes-student-picker').hidden=true;
      $('toutes-connect-student').hidden=true;
      $('toutes-requests-open').hidden=true;
-     // Ne jamais demander ni conserver les noms, codes ou demandes professeur dans le DOM élève.
-     const professor=await teacherCall('teacher-player');
-     if(professor.status!=='approved'||professor.displayName!=='Monsieur T')throw Error('Profil Monsieur T indisponible.');
-     $('toutes-switch').disabled=false;
-     $('toutes-switch').textContent='Se connecter avec Monsieur T';
-     $('toutes-auth-current').textContent='👧 Session élève TEST';
+     // L'élève approuvé n'a pas besoin d'un JWT professeur sur cet appareil.
+     // Le raccourci Monsieur T est facultatif et vérifié séparément.
+     let pupilApproved=false;
      const sb=await studentClient();const {data:{session}}=await sb.auth.getSession();
      if(session?.user?.is_anonymous){
        const r=await fetch(baseUrl+'/functions/v1/connect-api',{method:'POST',
          headers:{apikey:publicKey,authorization:'Bearer '+session.access_token,'content-type':'application/json'},
          body:JSON.stringify({action:'student-me',classId:testClass})});
        const d=await r.json().catch(()=>({}));
-       if(r.ok&&d.ok&&d.status==='approved'&&d.classId===testClass)$('toutes-auth-current').textContent='👧 '+d.displayName+' · TEST';
+       if(r.ok&&d.ok&&d.status==='approved'&&d.classId===testClass){
+        pupilApproved=true;$('toutes-auth-current').textContent='👧 '+d.displayName+' · TEST';
+       }
+     }
+     try{
+       const professor=await teacherCall('teacher-player');
+       if(professor.status!=='approved'||professor.displayName!=='Monsieur T')throw Error('Profil Monsieur T indisponible.');
+       $('toutes-switch').disabled=false;
+       $('toutes-switch').textContent='Se connecter avec Monsieur T';
+       if(!pupilApproved)$('toutes-auth-current').textContent='👧 Session élève TEST';
+     }catch(e){
+       if(!pupilApproved)throw e;
+       $('toutes-switch').hidden=true;
      }
    }else{
      await refresh();

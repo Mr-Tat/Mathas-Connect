@@ -81,7 +81,7 @@ test('Retry queue is class-, pupil-, app- and mode-scoped',()=>{
  assert.equal(createExtendedQueue({...keys,mode:'three-lives'}).read(),null);
  q.clear();assert.equal(q.read(),null);
 });
-test('School Edge is proof-only, does not receive client score/XP or allow TEST',()=>{
+test('School Edge is proof-only, including enrolled TEST identities, without client score/XP',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
  const edge=read('supabase/functions/connect-objective-record-school/index.ts');
  for(const action of ['start-extended-proof-v1','finish-extended-proof-v1',
@@ -90,7 +90,7 @@ test('School Edge is proof-only, does not receive client score/XP or allow TEST'
  for(const forbidden of ['b.score','b.rewards','b.xp'])
   assert.equal(edge.includes(forbidden),false);
  assert.match(edge,/const TEST_CLASS='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9'/);
- assert.match(edge,/if\(!valid\(cls\)\|\|cls===TEST_CLASS\|\|!contract\)return deny\('school_class_not_allowed',403\)/);
+ assert.match(edge,/if\(!valid\(cls\)\|\|!contract\)return deny\('school_class_not_allowed',403\)/);
  assert.ok(edge.includes('connect_objective_record_school_class_allowed_v1'));
  const html=read('apps/objective-record/eleve.html');
  for(const mode of EXTENDED_MODES)assert.ok(html.includes('value="'+mode+'"'));

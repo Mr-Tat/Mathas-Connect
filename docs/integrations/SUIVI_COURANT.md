@@ -78,3 +78,5 @@
 - Abaque — 14/12 : #419, #420 et #421 fusionnées ; candidat boutons de lancement harmonisés (source [#14](https://github.com/Mr-Tat/abaque-m-1/pull/14)). CI et publication à vérifier. [Fiche](applications/abaque-ergonomie-20261208.md).
 
 - Milieu — 14/12 : candidat v1.0.0, parcours décimal séparé, bouton rouge piloté par l’autorisation existante, retour en haut et libellé simplifié. CI #423 avant résolution du conflit : 9/9 SUCCESS ; CI finale et publication à vérifier. [Fiche](applications/milieu-segment.md).
+
+- Toutes — 14/12 : décision professeur : classe de référence, catalogue complet, mêmes moteurs et autorisations que les classes ; Tests = prépublication, Laboratoire = expérimentation. Candidat d'harmonisation, non déployé. [Fiche](applications/toutes-classe-reference-20261214.md).

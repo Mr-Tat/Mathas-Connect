@@ -11,6 +11,7 @@ on:
       - 'supabase/release-candidates/20261127_soustraction_certified_live_snapshot.sql'
       - 'supabase/migrations/20261127124500_school_dynamic_class_eligibility.sql'
       - 'supabase/migrations/20261127132200_school_subtraction_finish_retention.sql'
+      - 'tests/postgres/toutes-reference-*.sql'
       - '.github/workflows/soustraction-postgres.yml'
   workflow_dispatch:
 permissions:
@@ -79,3 +80,8 @@ jobs:
           npx playwright install chromium --with-deps
       - name: 'Chromium vers Edge et PostgreSQL réel : XP et restauration'
         run: node --test tests/soustraction-edge-postgres.runtime.test.mjs
+      - name: Parité Toutes — progression et preuve scolaire
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/postgres/toutes-reference-eligibility-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/postgres/toutes-reference-sub-candidate.sql
+          psql -v ON_ERROR_STOP=1 -f tests/postgres/toutes-reference-sub.test.sql

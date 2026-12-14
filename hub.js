@@ -3,7 +3,7 @@ import {PROFILE_REWARDS,AVATAR_LEVELS,officialInitial,unlockedProfileLevel,avata
 import {createProfileCelebrations} from './profile-celebration.mjs?v=20261104-levels-v2';
 import { classId, classLabel, loginUrl } from './connect-context.js';
 import {rememberRecentProfile,rememberRecentAvatar} from './recent-profiles.js?v=20261027avatars2';
-import {schoolRecordLaunch,schoolAdditionsLaunch,SCHOOL_RECORD_APPS,SCHOOL_RECORD_LAUNCHER,isSchoolClass} from './apps/objective-record/release-routing.mjs';
+import {schoolRecordLaunch,schoolAdditionsLaunch,SCHOOL_RECORD_APPS,SCHOOL_RECORD_LAUNCHER,isSchoolClass} from './apps/objective-record/release-routing.mjs?v=20261214-toutes-reference-v1';
 
 const url = 'https://awmhpfofacaglewammxt.supabase.co';
 const key = 'sb_publishable_oI2Pyl3kXzmLkK-CBnw9Nw_66a4fZgM';
@@ -32,7 +32,7 @@ function getTeacherSupabase(){
 const $ = id => document.getElementById(id);
 const FREE_KEY = 'mathas.connect.mode-libre.v1';
 const schoolHub = Boolean(classId) || allMode;
-const schoolLoginHref=()=>allMode?loginUrl(LAB_CLASS,'Classe démo - TEST'):loginUrl();
+const schoolLoginHref=()=>allMode?loginUrl(LAB_CLASS,'Toutes')+'&toutesReturn=1':loginUrl();
 // Keep context-menu/new-tab targets locked until a validated school identity.
 function syncSchoolAppLinks(){
  if(!schoolHub)return;
@@ -88,14 +88,15 @@ function card(app) {
   // Addition engines are locally playable without the Supabase SDK; the
   // certified Objectif record launcher is intentionally not an offline guest UI.
   const freeAddition=inFreeMode()&&['addition-ecrite-simple','addition-ecrite-multiple'].includes(app.app_key);
-  const testSlug=classId===LAB_CLASS&&!testMultiplication&&!testMixed&&!freeAddition?recordSlugByApp[app.app_key]:null;
+  // Toutes utilise les mêmes moteurs scolaires. Le lanceur expérimental demeure réservé au Laboratoire historique.
+  const testSlug=classId===LAB_CLASS&&!allMode&&!testMultiplication&&!testMixed&&!freeAddition?recordSlugByApp[app.app_key]:null;
   const target = new URL(freeAddition?app.launch_url:
     testMixed?'./apps/calculs-melanges/':
     testMultiplication?'./apps/multiplication-simple/':
     schoolMultiplication?'./apps/multiplication-simple/':
     testSlug?SCHOOL_RECORD_LAUNCHER+'?app='+encodeURIComponent(testSlug):
-    schoolAdditionsLaunch({classId,appKey:app.app_key,legacyUrl:
-      schoolRecordLaunch({classId,appKey:app.app_key,legacyUrl:app.launch_url}),freeMode:freeAddition}),location.href);
+    schoolAdditionsLaunch({classId,allHub:allMode,appKey:app.app_key,legacyUrl:
+      schoolRecordLaunch({classId,allHub:allMode,appKey:app.app_key,legacyUrl:app.launch_url}),freeMode:freeAddition}),location.href);
   // Le HUB fournit la classe au jeu Connect ; les autorisations restent vérifiées côté serveur.
   if (classId && target.origin === location.origin) target.searchParams.set('class', classId);
   if((testMultiplication||testMixed) && target.origin===location.origin)target.searchParams.set('requireConnect','1');
@@ -115,6 +116,7 @@ function card(app) {
   if(playingAsTeacher&&connectedGameKeys.has(app.app_key)&&(!allMode||target.origin===location.origin||app.app_key==='abaque-longueurs'))
     target.searchParams.set('joueur','prof');
   if(schoolHub && (connectedGameKeys.has(app.app_key)||app.app_key==='milieu-segment')){
+    if(allMode&&target.origin===location.origin)target.searchParams.set('hub','toutes');
     target.searchParams.delete('libre');
     target.searchParams.set('requireConnect','1');
     target.searchParams.set('connect','1');
@@ -130,7 +132,7 @@ function card(app) {
       event.stopImmediatePropagation();
       if(refreshingIdentity){alert('Vérification de la connexion en cours. Réessaie.');return;}
       if(!navigator.onLine){alert('Connexion Internet nécessaire pour lancer une application scolaire.');return;}
-      location.href=allMode?loginUrl(LAB_CLASS,'Classe démo - TEST'):loginUrl();
+      location.href=schoolLoginHref();
     };
     node.addEventListener('click',guard,true);
     node.addEventListener('auxclick',guard,true);
@@ -272,11 +274,21 @@ async function showCatalog() {
   try {
     let apps=[];
     if(allMode){
-      // Accès professeur vérifié côté serveur, sans secours catalogue élève.
-      const sb=await getTeacherSupabase();
-      const {data:{session}}=await sb.auth.getSession();
-      if(!session?.access_token||session.user?.is_anonymous)throw Error('professor_session_required');
-      const response=await fetch(url+'/functions/v1/connect-lab-catalog',{method:'POST',cache:'no-store',headers:{apikey:key,authorization:'Bearer '+session.access_token,'content-type':'application/json'},body:JSON.stringify({action:'all',classId:LAB_CLASS})});
+      // Catalogue propre à l'élève approuvé, sans session professeur sur son appareil.
+      // L'accès est vérifié côté serveur, y compris l'inscription active à TEST.
+      let session=null,action='all';
+      if(!playingAsTeacher){
+        const pupil=await getSupabase();
+        session=(await pupil.auth.getSession()).data.session;
+        if(session?.user?.is_anonymous)action='reference-all';
+      }
+      if(action==='all'){
+        const sb=await getTeacherSupabase();
+        session=(await sb.auth.getSession()).data.session;
+        if(!session?.access_token||session.user?.is_anonymous)throw Error('professor_session_required');
+      }
+      if(!session?.access_token)throw Error('reference_session_required');
+      const response=await fetch(url+'/functions/v1/connect-lab-catalog',{method:'POST',cache:'no-store',headers:{apikey:key,authorization:'Bearer '+session.access_token,'content-type':'application/json'},body:JSON.stringify({action,classId:LAB_CLASS})});
       if(!response.ok)throw Error('all_catalog_unavailable');
       const data=await response.json();
       if(!data.ok||!Array.isArray(data.apps))throw Error('all_catalog_unavailable');
@@ -331,6 +343,7 @@ async function showCatalog() {
     }catch{ /* Le HUB reste utilisable avec le catalogue statique. */ }
     }
     apps=apps.filter(a=>a.enabled!==false).sort((a,b)=>((allMode?a.all_order:a.display_order)||0)-((allMode?b.all_order:b.display_order)||0));
+    if(allMode){document.documentElement.dataset.toutesAbaquePilot=apps.some(a=>a.app_key==='abaque-longueurs'&&(a.all_section||a.hub_section)==='test')?'1':'0';document.dispatchEvent(new Event('mathas-toutes-catalog-ready'));}
     const featured = allMode?[]:apps.filter(a => a.featured);
     $('dailyCount').textContent = featured.length + ' app' + (featured.length === 1 ? '' : 's');
     $('dailyApps').replaceChildren(...(featured.length ? featured.map(card) : [
@@ -354,7 +367,7 @@ async function showCatalog() {
   } catch {
     $('dailyApps').textContent = allMode?'Catalogue professeur indisponible. Vérifie ta connexion.':classId===LAB_CLASS?'Catalogue Connect du laboratoire indisponible. Aucun jeu Connect affiché.':'Le catalogue est momentanément indisponible.';
     // Même si l'Edge du catalogue tombe, seuls les essais statiques sans compte restent disponibles.
-    if(allMode)$('levels').replaceChildren();
+    if(allMode){$('levels').replaceChildren();document.documentElement.dataset.toutesAbaquePilot='0';document.dispatchEvent(new Event('mathas-toutes-catalog-ready'));}
 
 
   }
@@ -624,7 +637,7 @@ async function showIdentity(refresh=false) {
 window.addEventListener('focus',()=>{if(activeProfile)void showIdentity(true)});
 window.addEventListener('offline',syncSchoolAppLinks);
 window.addEventListener('online',()=>{if(schoolHub)void showIdentity(false)});
-if(allMode)import('./hub-toutes-auth.mjs?v=20261107-abaque-toutes-v1')
+if(allMode)import('./hub-toutes-auth.mjs?v=20261214-toutes-reference-v2')
  .then(({mountHubToutesAuth})=>mountHubToutesAuth({
    teacherClient:getTeacherSupabase, studentClient:getSupabase, isTeacherMode:playingAsTeacher,
    testClass:LAB_CLASS,baseUrl:url,publicKey:key

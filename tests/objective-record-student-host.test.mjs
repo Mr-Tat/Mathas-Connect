@@ -76,7 +76,7 @@ test('lancement TEST ou deux additions scolaires : JWT approuvé, classe stricte
   const routing=read('apps/objective-record/release-routing.mjs');
   assert.match(routing,/export function isSchoolClass\(classId\)/);
   assert.match(routing,/classId\.toLowerCase\(\)!==TEST_CLASS/);
-  assert.match(code,/classId===CLASS_TEST\?'connect-objective-record-test':'connect-objective-record-school'/);
+  assert.match(code,/pilotHost\?'connect-objective-record-test':'connect-objective-record-school'/);
  assert.doesNotMatch(code,/connect-record-pilot/);
  assert.doesNotMatch(code,/action:\s*['"](?:game-record|record|student-save)['"]/);
  assert.doesNotMatch(code,/\/functions\/v1\/connect-record-pilot/);

@@ -18,14 +18,15 @@ test('three independent conditions must be true before future student launch',()
  const a='addition-ecrite-simple';
  const all={enabled:true,atomicXpAndTrophiesVerified:true,hostedTestClassE2EVerified:true};
  assert.equal(schoolRecordLaunch({classId:c,appKey:a,legacyUrl:'old',rollout:all}),'./apps/objective-record/eleve.html?app=addition-simple');
+ assert.equal(schoolRecordLaunch({classId:'4bf3400d-a315-4ea4-a2f3-afaca24dc9b9',allHub:true,appKey:a,legacyUrl:'old',rollout:all}),'./apps/objective-record/eleve.html?app=addition-simple');
  for(const gate of Object.keys(all))
   assert.equal(schoolRecordLaunch({classId:c,appKey:a,legacyUrl:'old',rollout:{...all,[gate]:false}}),'old');
 });
-test('school HUB uses guarded links; TEST multiplication uses certified V7 while others keep common host',()=>{
+test('school HUB and Toutes use guarded school links; old pilot routing is restricted to laboratory',()=>{
  const hub=readFileSync(new URL('../hub.js',import.meta.url),'utf8');
- assert.match(hub,/schoolRecordLaunch\(\{classId,appKey:app\.app_key,legacyUrl:app\.launch_url\}\)/);
+ assert.match(hub,/schoolRecordLaunch\(\{classId,allHub:allMode,appKey:app\.app_key,legacyUrl:app\.launch_url\}\)/);
  assert.match(hub,/testMultiplication=classId===LAB_CLASS&&app\.app_key==='multiplication-ecrite-simple'/);
- assert.match(hub,/testSlug=classId===LAB_CLASS&&!testMultiplication&&!testMixed&&!freeAddition\?recordSlugByApp\[app\.app_key\]:null/);
+ assert.match(hub,/testSlug=classId===LAB_CLASS&&!allMode&&!testMultiplication&&!testMixed&&!freeAddition\?recordSlugByApp\[app\.app_key\]:null/);
  assert.match(hub,/testMultiplication\?'\.\/apps\/multiplication-simple\/'/);
  assert.match(hub,/target\.searchParams\.set\('requireConnect','1'\)/);
  assert.match(hub,/testSlug\?SCHOOL_RECORD_LAUNCHER/);

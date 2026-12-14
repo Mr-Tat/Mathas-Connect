@@ -23,7 +23,7 @@ const sb=createClient(url,key,{auth:{
  ...(teacherPortal?{storageKey:'mathas-connect-professor-auth-v1'}:{})
 }});
 const $=id=>document.getElementById(id);
-const hubLink=(cls===labTestClass&&params.get('lab')==='1'&&params.get('toutesReturn')==='1')?hubUrl(cls,'Toutes')+'&toutes=1':hubUrl();
+const hubLink=(cls===labTestClass&&params.get('toutesReturn')==='1')?hubUrl(cls,'Toutes')+'&toutes=1':hubUrl();
 // Les sections restent dans le DOM pour les événements, mais sont inaccessibles
 // via show() et invisibles dans le parcours élève. Aucun lien élève vers Professeur.
 if(!teacherPortal){document.getElementById('teacher-entry').hidden=true;}
@@ -109,9 +109,11 @@ async function call(action,data={}){const {data:{session}}=await sb.auth.getSess
 async function teacher(){
  const r=await call('teacher-dashboard');
  const box=$('class-selector');
- box.replaceChildren(...(r.classes||[]).filter(c=>!c.name.includes('TEST')).map(c=>new Option(c.name,c.id)));
+ const classes=(r.classes||[]).filter(c=>c.id!==labTestClass&&!c.name.includes('TEST')).concat((r.classes||[]).filter(c=>c.id===labTestClass));
+ const classOption=c=>new Option(c.id===labTestClass?'Toutes (TEST · profils fictifs)':c.name,c.id);
+ box.replaceChildren(...classes.map(classOption));
  const authBox=$('auth-class'),previousAuthClass=authBox.value;
- authBox.replaceChildren(...(r.classes||[]).map(c=>new Option(c.name,c.id)));
+ authBox.replaceChildren(...(r.classes||[]).map(classOption));
  authBox.value=[...authBox.options].some(o=>o.value===previousAuthClass)?previousAuthClass:box.value;
  $('year-selector').replaceChildren(...(r.years||[]).map(v=>new Option(v.label,v.id)));
  show('teacher');showTeacherTab('home');
@@ -132,8 +134,9 @@ async function teacher(){
  if(teacherPortal&&linkedClass&&[...box.options].some(o=>o.value===linkedClass)){
   box.value=linkedClass;
   currentTeacherSpace=Object.keys(CLASS_SPACES).find(k=>CLASS_SPACES[k].id===linkedClass)||null;
-  syncResultsClassPicker();showTeacherTab('results');
-  await showResults().catch(e=>showResultMessage('Résultats indisponibles : '+e.message));
+  syncResultsClassPicker();
+  if(params.get('profTab')==='authorizations'){$('auth-class').value=linkedClass;showTeacherTab('authorizations')}
+  else{showTeacherTab('results');await showResults().catch(e=>showResultMessage('Résultats indisponibles : '+e.message));}
  }
 }
 function renderGlobalRequests(all){
@@ -418,7 +421,7 @@ $('open-hub').onclick=()=>{location.href=hubLink};
 $('teacher-hub').onclick=()=>{location.href=hubLink};
 $('add-year-form').onsubmit=e=>{e.preventDefault();run(async()=>{const label=$('new-year-label').value.trim(),startsOn=$('year-start').value,endsOn=$('year-end').value;if(endsOn<=startsOn)throw Error('La date de fin doit suivre la date de début');await call('teacher-create-year',{label,startsOn,endsOn});$('add-year-form').reset();await teacher();msg('Année scolaire ajoutée',true)})};
 $('add-class-form').onsubmit=e=>{e.preventDefault();run(async()=>{const yearId=$('year-selector').value,name=$('new-class-name').value.trim();if(!yearId)throw Error('Ajoute d’abord une année scolaire.');const r=await call('teacher-create-class',{yearId,name});$('new-class-name').value='';await teacher();$('class-selector').value=r.class.id;await refresh();msg('Classe créée',true)})};
-$('add-student-form').onsubmit=e=>{e.preventDefault();run(async()=>{const classId=$('class-selector').value,name=$('new-student-name').value.trim();await call('teacher-create-student',{classId,name});$('new-student-name').value='';await refresh();msg('Élève ajouté',true)})};
+$('add-student-form').onsubmit=e=>{e.preventDefault();run(async()=>{const classId=$('class-selector').value,name=$('new-student-name').value.trim();if(classId===labTestClass&&!confirm('Confirme que ce profil est exclusivement fictif.'))return;await call('teacher-create-student',{classId,name});$('new-student-name').value='';await refresh();msg('Élève ajouté',true)})};
 $('class-selector').onchange=()=>run(async()=>{syncResultsClassPicker();await refresh();await showResults().catch(e=>showResultMessage('Suivi indisponible : '+e.message))});
 function syncResultsClassPicker(){
  const management=$('class-selector'),picker=$('results-class-selector');if(!picker)return;
@@ -443,7 +446,7 @@ $('refresh-teacher').onclick=()=>run(refresh);
 $('requests-refresh')?.addEventListener('click',()=>run(refreshGlobalRequests));
 // Rafraîchissement lent, seulement quand l'accueil professeur est ouvert et visible.
 setInterval(()=>{if(!document.hidden&&teacherPortal&&!document.querySelector('[data-view="teacher"]').hidden&&!$('teacher-home').hidden&&!busy)run(refreshGlobalRequests)},45000);
-$('copy-student-link').onclick=()=>run(async()=>{const box=$('class-selector');if(!box.value)throw Error('Aucune classe');await navigator.clipboard.writeText(hubUrl(box.value,box.selectedOptions[0]?.textContent||'Ma classe'));msg('Lien du HUB de classe copié',true)});
+$('copy-student-link').onclick=()=>run(async()=>{const box=$('class-selector');if(!box.value)throw Error('Aucune classe');if(box.value===labTestClass){if(!confirm('Lien de Toutes réservé aux profils fictifs. Copier ?'))return;const u=new URL(hubUrl(box.value,'Toutes'));u.searchParams.set('toutes','1');await navigator.clipboard.writeText(u.href)}else await navigator.clipboard.writeText(hubUrl(box.value,box.selectedOptions[0]?.textContent||'Ma classe'));msg('Lien du HUB de classe copié',true)});
 $('clear-form').onclick=()=>{$('first-name').value='';$('last-initial').value=''};
 async function requestStudentAccess(firstName, lastInitial) {
  firstName=firstName.trim();lastInitial=lastInitial.trim().toUpperCase();

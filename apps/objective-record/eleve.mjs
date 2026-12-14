@@ -37,11 +37,14 @@ const $=id=>document.getElementById(id);
 const params=new URL(location.href).searchParams;
 const teacher=params.get('joueur')==='prof';
 const classId=params.get('class')||'';
+const referenceHub=classId===CLASS_TEST&&params.get('hub')==='toutes';
+const pilotHost=classId===CLASS_TEST&&!referenceHub;
 // Preserve the authenticated school context when returning to the pupil HUB.
 const back=new URL('../../hub.html',location.href);
 if(UUID_SAFE_CLASS(classId)){
  back.searchParams.set('class',classId);
  if(teacher)back.searchParams.set('joueur','prof');
+ if(referenceHub){back.searchParams.set('toutes','1');back.searchParams.set('name','Toutes');}
 }
 for(const id of ['bar-home','guest-home'])$(id).href=back.href;
 function UUID_SAFE_CLASS(x){return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x)}
@@ -211,7 +214,7 @@ async function call(endpoint,action,appKey,payload={}){
 }
 async function approvedProfile(){
  if(classId!==CLASS_TEST&&!isSchoolClass(classId))throw Error('Classe non autorisée pour ces calculs');
- if(classId!==CLASS_TEST&&!SERVER_PROOF_ADDITIONS.has(activeApp))throw Error('Ce calcul écrit n’est pas encore ouvert aux classes scolaires');
+ if(!pilotHost&&!SERVER_PROOF_ADDITIONS.has(activeApp))throw Error('Ce calcul écrit n’est pas encore ouvert aux classes scolaires');
  const profile=await call('connect-api',teacher?'teacher-player':'student-me');
  if(profile.status!=='approved'||profile.classId!==classId)throw Error('Profil Connect non approuvé dans cette classe');
  return profile;
@@ -440,10 +443,21 @@ async function refresh(seq){
  if(recorder&&!recorder.initialize(loaded))throw Error('Version officielle indisponible');
  return {loaded,xp};
 }
+// The ordinary Toutes host uses the school proof, including extended modes.
+ // Legacy pending classic proofs remain recoverable; only fall back on the
+ // definitive "not found" of the identity-bound school proof, never on a start.
+async function additionProofCall(action,app,payload){
+ const endpoint=pilotHost?'connect-objective-record-test':'connect-objective-record-school';
+ try{return await call(endpoint,action,app,payload)}catch(error){
+  if(referenceHub&&['finish-proof-v2','finish-proof-multi-v1'].includes(action)&&error.message==='proof_not_found')
+   return call('connect-objective-record-test',action,app,payload);
+  throw error;
+ }
+}
 const certifiedUI=createAdditionProofUI({
  button:$('certify'),panel:$('certified-tools'),levelSelect:$('certified-level'),totalSelect:$('certified-total'),modeSelect:$('certified-mode'),frame:$('gameFrame'),
  getContext:()=>({generation,activeApp,pupilId,classId,officialProgress:lastOfficialProgress}),
- call:(action,payload)=>call(classId===CLASS_TEST?'connect-objective-record-test':'connect-objective-record-school',action,'addition-ecrite-simple',payload),
+ call:(action,payload)=>additionProofCall(action,'addition-ecrite-simple',payload),
  refresh:()=>refresh(generation),notify:message,
  onRecorded:receipt=>{
   if(receipt.appKey===activeApp)return schoolScoreView?.recorded(receipt.eventId);
@@ -453,7 +467,7 @@ const certifiedMultiUI=createMultipleProofUI({
  button:$('certify'),panel:$('certified-tools'),levelSelect:$('certified-level'),
  totalSelect:$('certified-total'),modeSelect:$('certified-mode'),frame:$('gameFrame'),
  getContext:()=>({generation,activeApp,pupilId,classId,officialProgress:lastOfficialProgress}),
- call:(action,payload)=>call(classId===CLASS_TEST?'connect-objective-record-test':'connect-objective-record-school',action,'addition-ecrite-multiple',payload),
+ call:(action,payload)=>additionProofCall(action,'addition-ecrite-multiple',payload),
  refresh:()=>refresh(generation),notify:message,
  onRecorded:receipt=>{
   if(receipt.appKey===activeApp)return schoolScoreView?.recorded(receipt.eventId);
@@ -543,7 +557,7 @@ async function choose(){
    const option=$('certified-level').querySelector('option[value="'+level+'"]');
    if(option)option.textContent=level+' · '+width+' chiffres';
   }
-  if(classId!==CLASS_TEST){
+  if(!pilotHost){
    for(const option of $('app').options)option.disabled=!['addition-simple','addition-multiple'].includes(option.value);
    for(const option of $('certified-mode').options)option.disabled=false;
    $('notice').textContent='Classique, 3 vies, Mort subite et HARD : démarre avec le cadenas Connect pour obtenir les XP, records et trophées vérifiés côté serveur. Dans les pages natives, les parties libres restent sans XP.';

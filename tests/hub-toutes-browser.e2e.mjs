@@ -17,10 +17,11 @@ const apps=[
  ['melange-calculs-ecrits','Calculs écrits mélangés','calculs_ecrits','test'],
  ['abaque-longueurs','Abaque des longueurs','outil','test'],
  ['milieu-segment','La moitié','outil','test']
-].map(([app_key,title,hub_section,stage],i)=>({app_key,title,hub_section,stage,all_order:10+i*10,display_order:10+i*10,enabled:true,visible:true,in_test:true,all_section:stage==='test'?'test':hub_section,featured:false,launch_url:'https://mr-tat.github.io/Mathas-Connect/apps/'+(app_key==='milieu-segment'?'DIV-Milieu-de-segment-1/?hub=toutes':app_key+'/'),image_url:null}));
+].map(([app_key,title,hub_section,stage],i)=>({app_key,title,hub_section,stage,all_order:10+i*10,display_order:10+i*10,enabled:true,visible:true,in_test:true,all_section:stage==='test'?'test':hub_section,featured:false,launch_url:'https://mr-tat.github.io/Mathas-Connect/apps/'+(app_key==='milieu-segment'?'DIV-Milieu-de-segment-1/?hub=toutes':app_key==='soustraction-ecrite-simple'?'soustraction-simple/':app_key+'/'),image_url:null}));
 const session={user:{id:'11111111-1111-4111-8111-111111111111',is_anonymous:false},access_token:'FAKE_TEST_ONLY_TEACHER_JWT'};
-const sdk=(authorized)=>'export function createClient(url,key,options){return {auth:{getSession:async()=>({data:{session:options?.auth?.storageKey?'+JSON.stringify(authorized?session:null)+':null}}),signOut:async()=>({error:null})}}}';
-async function fixture(authorized){
+const pupilSession={user:{id:'22222222-2222-4222-8222-222222222222',is_anonymous:true},access_token:'FAKE_TEST_ONLY_PUPIL_JWT'};
+const sdk=(authorized,pupil)=>'export function createClient(url,key,options){return {auth:{getSession:async()=>({data:{session:options?.auth?.storageKey?'+JSON.stringify(authorized?session:null)+':'+JSON.stringify(pupil?pupilSession:null)+'}}),signOut:async()=>({error:null})}}}';
+async function fixture(authorized,pupil=false,pupilApproved=true){
  const server=createServer(async(req,res)=>{
    const uri=new URL(req.url,'http://localhost');
    const path=resolve(root,'.'+(uri.pathname.endsWith('/')?uri.pathname+'index.html':uri.pathname));
@@ -44,12 +45,14 @@ async function fixture(authorized){
      try{const data=await readFile(path);return route.fulfill({status:200,contentType:contentTypes[extname(path)]||'application/octet-stream',body:data})}
      catch{return route.fulfill({status:404,body:'not found'})}
    }
-   if(url.startsWith('https://esm.sh/'))return route.fulfill({status:200,contentType:'text/javascript',body:sdk(authorized)});
+   if(url.startsWith('https://esm.sh/'))return route.fulfill({status:200,contentType:'text/javascript',body:sdk(authorized,pupil)});
    if(url.includes('/functions/v1/connect-lab-catalog')){
      allRequests++;
      const body=JSON.parse(route.request().postData()||'{}');
-     assert.equal(body.action,'all');
-     return route.fulfill({status:authorized?200:403,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(authorized?{ok:true,apps}:{ok:false,error:'professor_required'})});
+     assert.equal(body.action,pupil?'reference-all':'all');
+     const allowed=pupil?pupilApproved:authorized;
+     if(pupil)assert.equal(route.request().headers().authorization,'Bearer '+pupilSession.access_token);
+     return route.fulfill({status:allowed?200:403,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(allowed?{ok:true,apps}:{ok:false,error:'approved_pupil_required'})});
    }
    if(url.includes('/functions/v1/connect-abaque')){
      const body=JSON.parse(route.request().postData()||'{}');
@@ -66,7 +69,7 @@ async function fixture(authorized){
      const data=body.action==='teacher-dashboard'?{
        ok:true,classes:[{id:testClass}],students:[{id:'22222222-2222-4222-8222-222222222222',display_name:'Élève.A'}],
        requests:pending?[{id:'33333333-3333-4333-8333-333333333333',first_name:'Élève',last_initial:'A',verify_code:'7412'}]:[]
-     }:{ok:true,status:'approved',classId:testClass,displayName:'Monsieur T',progress:{apps:[]}};
+     }:body.action==='student-me'?{ok:true,status:pupilApproved?'approved':'wrong_class',classId:testClass,displayName:'Élève.A',progress:{apps:[]}}:{ok:true,status:'approved',classId:testClass,displayName:'Monsieur T',progress:{apps:[]}};
      return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(data)});
    }
    return route.abort();
@@ -97,6 +100,14 @@ test('HUB Toutes : Abaque connecté dans Tests uniquement, sans doublons scolair
    const hrefs=await f.page.locator('#levels .app-card').evaluateAll(elements=>elements.map(a=>a.dataset.schoolHref));
    assert.equal(new Set(hrefs).size,7);
    for(const link of hrefs){assert.ok(link.includes('class='+testClass));assert.ok(link.includes('joueur=prof'),'tous les jeux Connect gardent le profil Monsieur T : '+link)}
+   for(const [key,slug] of [['addition-ecrite-simple','addition-simple'],['addition-ecrite-multiple','addition-multiple']]){
+    const link=new URL(await f.page.locator('[data-app-key="'+key+'"]').getAttribute('data-school-href'));
+    assert.match(link.pathname,/objective-record\/eleve\.html$/);
+    assert.equal(link.searchParams.get('app'),slug);
+    assert.equal(link.searchParams.get('hub'),'toutes');
+   }
+   const sub=new URL(await f.page.locator('[data-app-key="soustraction-ecrite-simple"]').getAttribute('data-school-href'));
+   assert.match(sub.pathname,/apps\/soustraction-simple\/$/,'moteur scolaire, pas ancien pilote');
    const milieuCard=f.page.locator('[data-app-key="milieu-segment"]');
    await f.page.locator('#identity-box.identity-connected').waitFor();
    assert.equal(await milieuCard.getAttribute('href'),await milieuCard.getAttribute('data-school-href'),'Monsieur T authentifié et approuvé dispose du lien scolaire');
@@ -236,5 +247,31 @@ test('Côté élève, seul le retour vers Monsieur T est proposé ; approbations
    assert.equal(u.searchParams.get('class'),testClass);
    assert.equal(u.searchParams.get('toutes'),'1');
    assert.equal(u.searchParams.get('joueur'),'prof');
+ }finally{await close(f)}
+});
+
+
+test('Toutes : élève fictif approuvé, sans aucune session professeur', {timeout:60000},async()=>{
+ const f=await fixture(false,true);
+ try{
+  await f.page.goto(f.base+'/hub.html?toutes=1&class='+testClass,{waitUntil:'domcontentloaded'});
+  await f.page.waitForFunction(()=>document.querySelectorAll('#levels .app-card').length===7);
+  await f.page.locator('#identity-box.identity-connected').waitFor();
+  await f.page.waitForFunction(()=>document.querySelector('#toutes-auth-current')?.textContent?.includes('Élève.A'));
+  const addition=f.page.locator('[data-app-key="addition-ecrite-simple"]');
+  assert.equal(await addition.getAttribute('href'),await addition.getAttribute('data-school-href'));
+  assert.equal(new URL(await addition.getAttribute('href')).searchParams.get('hub'),'toutes');
+  assert.equal(await f.page.locator('#toutes-requests-open').isVisible(),false);
+  assert.equal(await f.page.locator('#toutes-abaque-controls').count(),0);
+  assert.equal(f.getApiActions().includes('teacher-dashboard'),false);
+ }finally{await close(f)}
+});
+test('Toutes : un JWT élève hors de TEST ne donne pas accès au catalogue', {timeout:60000},async()=>{
+ const f=await fixture(false,true,false);
+ try{
+  await f.page.goto(f.base+'/hub.html?toutes=1&class='+testClass,{waitUntil:'domcontentloaded'});
+  await f.page.waitForFunction(()=>document.querySelector('#dailyApps')?.textContent?.includes('Catalogue professeur indisponible'));
+  assert.equal(await f.page.locator('#levels .app-card').count(),0);
+  assert.equal(f.getRequests(),1);
  }finally{await close(f)}
 });

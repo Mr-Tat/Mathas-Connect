@@ -661,7 +661,7 @@ statusLabel.style.cssText='flex:0 1 auto;min-width:0;max-width:clamp(85px,28vw,3
 statusLabel.textContent=studentName||'Compte élève';
 statusLabel.title=statusLabel.textContent;
 const hubLink=document.createElement('a');hubLink.id='ce-hub-link';
-hubLink.href='https://mr-tat.github.io/Mathas-Connect/hub.html'+(UUID.test(classId)?'?class='+encodeURIComponent(classId)+(teacherPlayer?'&joueur=prof':''):'');
+hubLink.href='https://mr-tat.github.io/Mathas-Connect/hub.html'+(UUID.test(classId)?'?class='+encodeURIComponent(classId)+(classId==='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9'?'&name=Toutes&toutes=1':'')+(teacherPlayer?'&joueur=prof':''):'');
 hubLink.textContent='Retour au HUB';
 hubLink.style.cssText='flex:none;color:#b9ecff;text-decoration:underline;font-size:12px';
 const xpEarned=document.createElement('span');xpEarned.id='xp-earned-total';

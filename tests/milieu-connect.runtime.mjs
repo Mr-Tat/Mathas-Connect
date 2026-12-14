@@ -179,3 +179,29 @@ test('classe scolaire fictive : carte masquée, contrôle professeur, appareil a
  assert.equal((await send('load')).error,'app_class_not_open');
  assert.equal((await send('teacher-summary',{},teacher)).students[0].xp.appXp,17);
 });
+
+test('Toutes : élève fictif approuvé sans liste pilote, progression et isolement préservés',async()=>{
+ const reference='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9',pupil=randomUUID(),device=randomUUID(),teacherPupil=randomUUID();
+ users.set(device,true);
+ const open=createMilieuHandler({auth,db,access:'open',pilotClassId:cls});
+ const send=(action,body={},who=device)=>post(action,{classId:reference,...body},who,open);
+ await query("insert into connect_classes(id,name) values($1,'TEST')",[reference]);
+ await query("insert into connect_milieu_classes(class_id,enabled,max_activity) values($1,true,4)",[reference]);
+ await query('insert into connect_class_permissions(teacher_id,class_id,can_manage) values($1,$2,true)',[teacher,reference]);
+ await query("insert into connect_students(id,display_name) values($1,'Fictif référence'),($2,'Prof fictif')",[pupil,teacherPupil]);
+ await query("insert into connect_devices(auth_user_id,student_id,state) values($1,$2,'approved')",[device,pupil]);
+ await query('insert into connect_enrollments(id,class_id,student_id) values($1,$2,$3)',[randomUUID(),reference,pupil]);
+ await query('insert into connect_teacher_players(teacher_id,student_id) values($1,$2) on conflict (teacher_id) do nothing',[teacher,teacherPupil]);
+ const load=await send('load');assert.equal(load.ok,true);assert.equal(load.studentId,pupil);assert.equal(load.xp.appXp,0);assert.equal(load.teacherFree,false);
+ assert.equal((await send('teacher-cap-get',{},teacher)).maxActivity,4);
+ assert.equal((await send('load',{},teacher)).ok,true);
+ assert.equal((await send('load',{},teacher)).teacherFree,true);
+ assert.equal((await send('teacher-summary',{},teacher)).students.length,1);
+ assert.equal((await send('load',{},actor)).ok,false);
+ const args={expectedStudentId:pupil,eventId:randomUUID(),resetEpoch:0};
+ assert.equal((await send('begin',{...args,activity:'decimal1',mode:null})).ok,false);
+ const beg=await send('begin',{...args,activity:'even',mode:null});assert.equal(beg.ok,true);
+ const result=proof('even',null,beg.seed);
+ assert.equal((await send('record',{...args,proof:result})).xp.appXp,7);
+ assert.equal((await send('record',{...args,proof:result})).xp.delta,0);
+});
