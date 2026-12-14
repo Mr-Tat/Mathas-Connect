@@ -1,15 +1,15 @@
 {
   "sourceRepository": "Mr-Tat/abaque-m-1",
   "repositoryDisplayName": "GRAN-abaque-m-1",
-  "sourceCommit": "c054bf34c952770295202216b4a6c94162f541bd",
-  "sourceSha256": "6a8321343e569dd8de9a53d18b6f33fc083d0672df1e9ce83f87c5aae0ea52ef",
+  "sourceCommit": "eb274ab3f1879bf13164c75dd6ab850a5dcd619d",
+  "sourceSha256": "58287f9747ceb3c520e34ff25c4635318f5bb4f84acd8057f42eb8a591fd670b",
   "baselineSourceCommit": "7dc9dc00e87302d5aafa1c9d131e500a57419c1d",
   "baselineSourceSha256": "6af3f61d544dbd473db8a506d5340b304b39b78a3c747fd7a709dfae5244803f",
   "appKey": "abaque-longueurs",
   "status": "ergonomie-decimal-candidate",
   "connectEnabled": true,
   "sourceFiles": {
-    "index.html": "6a8321343e569dd8de9a53d18b6f33fc083d0672df1e9ce83f87c5aae0ea52ef",
+    "index.html": "58287f9747ceb3c520e34ff25c4635318f5bb4f84acd8057f42eb8a591fd670b",
     "abaque.css": "78fda04c5e7eed4b02ccf78afeb667bbd096e7a01db61642cc72fa92e21f0db7",
     "demo-controls.mjs": "f0bf3f2ce1de07942dc63329ae3c9eda9f322c5540ec2e714b6fff835e696207",
     "xp-hints.mjs": "a933389a1d7c81f71414c574fd11d2ea791717920edf78a5519cbbf9406769d3",
@@ -53,7 +53,8 @@
     "14/12 : deux meilleurs scores alignés à droite du compteur de réussites, cartes d'activités moins hautes, exercices de conversion remontés.",
     "14/12 : titre, colonne compte fixe au défilement, explication activités entières, gains entiers affichés et répartition exacte du cumul existant, messages record corrigés.",
     "14/12 : relief, dégradé et flèche de lancement pour les cinq modes, avec grisage verrouillé et couleurs distinctes.",
-    "14/12 : retour immédiat en haut à chaque bascule de parcours, libellé Nombres décimaux simplifié."
+    "14/12 : retour immédiat en haut à chaque bascule de parcours, libellé Nombres décimaux simplifié.",
+    "14/12 : corrections activités 1/2, score initial et preuve conservés, accès automatique aux aides de correction 1/2/3, modes record inchangés."
   ],
   "license": "Copied with repository owner authorization in this task",
   "adapterFiles": [
@@ -69,8 +70,8 @@
   ],
   "gameOriginalSourceCommit": "69ed04ece90faae317dee8a2ce2d6c4224d0d763",
   "gameOriginalSourceSha256": "1d3c50dde603f872213750eafcdcb365815b5a6ae6ac538b8bdcee1372e06896",
-  "sourcePublishedCommit": "d7c81f47fbcd4f5bd9d3445ab2b74d59035fb779",
-  "connectPublishedCommit": "d7bbc89043a75f09a89ad59aa089b2bda100310a",
+  "sourcePublishedCommit": "db5c87e8eec4cff095ef703786023ad32090281d",
+  "connectPublishedCommit": "b66b5d0bc07dd51b1d5788e302b114eeea029cbe",
   "pagesVerificationRun": 49250400880,
   "backendMigration": "20261209155727",
   "edgeVersion": 17

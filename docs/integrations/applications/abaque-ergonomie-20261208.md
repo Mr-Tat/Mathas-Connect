@@ -58,3 +58,7 @@
 
 ### 14/12 — navigation des parcours
 À chaque clic accepté sur le bouton rouge ou turquoise, retour immédiat en haut de page. Libellé rouge « Nombres décimaux → », sans « Nouvelle difficulté ». Source et Connect adaptés, tests Chromium à viewport 390 × 480 dans les deux sens. Aucun droit, résultat, règle ou backend modifié. CI et publication à vérifier.
+
+## 14/12 — correction pédagogique après erreur
+- #422 et source #14 fusionnées après CI verte (navigation et relief). Publication à vérifier.
+- Source [#15](https://github.com/Mr-Tat/abaque-m-1/pull/15), candidat eb274ab3f1879bf13164c75dd6ab850a5dcd619d. Activité 1 : aide ouverte sur erreur, images erronées modifiables, correctes verrouillées. Activité 2 : correction avant suite, abaque complet fourni sans défi, bonnes réponses conservées ; autorisation de l'aide rétablie à la page suivante. Activité 3 séries : abaque et manipulation ouverts sans frais après premier essai. Scores et preuves des premiers essais conservés ; pas de changement SQL, Edge, droits, XP, trophées ni règles record. Tests navigateur et Auth à exécuter, publication non vérifiée.
