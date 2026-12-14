@@ -1,8 +1,8 @@
 # Milieu d'un segment — historique et état actuel
 
-## Candidat — 14/12/2026 : parcours décimal séparé
-- v0.3.17/cache v062 : accueil entiers par défaut, bouton rouge arrondi vers les décimaux, retour turquoise, palette violette/bleutée distincte. Activités 5/6 et défis décimaux séparés ; guide, récompenses globales, progression, brouillons, barèmes et preuves inchangés. Le passage 4.2 → 5.1 revient au menu pour ouvrir explicitement le parcours.
-- Autorisation existante par classe maxActivity 4/6 : bouton masqué/visible, relecture serveur sur entrée décimale, prérequis et accès Monsieur T conservés. Ancien plafond 5 respecte le verrou activité 6. Aucun réglage réel, SQL/Edge ni données modifiés. Tests navigateur adaptés ; CI et publication à vérifier. Recette authentifiée hébergée non exécutée.
+## Version finale 1.0 — 14/12/2026 : parcours décimal séparé (publication à vérifier)
+- v1.0.0/cache v062 : accueil entiers par défaut, bouton rouge arrondi vers les décimaux, retour turquoise, palette violette/bleutée distincte. Activités 5/6 et défis décimaux séparés ; guide, récompenses globales, progression, brouillons, barèmes et preuves inchangés. Le passage 4.2 → 5.1 revient au menu pour ouvrir explicitement le parcours.
+- Autorisation existante par classe maxActivity 4/6 : bouton masqué/visible, relecture serveur sur entrée décimale, prérequis et accès Monsieur T conservés. Ancien plafond 5 respecte le verrou activité 6. Aucun réglage réel, SQL/Edge ni données modifiés. Décision professeur : sortie de la série 0.x, version finale 1.0.0. CI du candidat avant changement de numéro : PostgreSQL/Chromium et Auth locale réussies, régression générale réussie ; CI finale et publication à vérifier. Recette authentifiée hébergée non exécutée.
 
 ## État consolidé — 01/12/2026, fin de chantier technique
 - **Implémenté** : source active unique Connect, v0.3.9/cache v054, #380 fusionnée `9175806f` ; guide interactif compact terminé, sans changement pédagogique. Les anciens états pilote, plafonds XP historiques et règles de lancement décrits plus bas sont conservés comme historique, non normatifs.

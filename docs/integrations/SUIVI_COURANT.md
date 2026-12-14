@@ -77,4 +77,4 @@
 
 - Abaque — 14/12 : #419 et #420 fusionnées, nouvelle candidature titre/colonne fixe/points entiers (source [#13](https://github.com/Mr-Tat/abaque-m-1/pull/13)), CI et publication à vérifier. [Fiche](applications/abaque-ergonomie-20261208.md).
 
-- Milieu — 14/12 : candidat v0.3.17, parcours décimal séparé et bouton rouge piloté par l’autorisation existante. CI et publication à vérifier. [Fiche](applications/milieu-segment.md).
+- Milieu — 14/12 : candidat v1.0.0, parcours décimal séparé et bouton rouge piloté par l’autorisation existante. CI et publication à vérifier. [Fiche](applications/milieu-segment.md).
