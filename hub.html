@@ -14,6 +14,7 @@
   var id=valid.test(requested)?requested:(space?space[0]:null);
   if(!id&&q.get('toutes')==='1'&&q.get('joueur')==='prof'){q.set('class','4bf3400d-a315-4ea4-a2f3-afaca24dc9b9');q.set('name','Toutes');location.replace('./hub.html?'+q.toString());return;}
   if(!id){location.replace('./connexion.html');return;}
+  if(q.get('toutes')==='1'&&id&&id!=='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9'){q.delete('toutes');location.replace('./hub.html?'+q.toString());return;}
   window.__mathasClassRoute={id:id,name:(q.get('name')||'').trim().slice(0,80)||(space?space[1]:'Ma classe')};
   // L'onglet indique toujours la classe consultée, même via un lien avec ?class=.
   var shortClassNames={

@@ -5,7 +5,7 @@ export function mountAbaqueAllHubControls({panel,teacherClient,getProfiles,baseU
  const summary=document.createElement('summary');summary.textContent='📏 Abaque des longueurs · accès Connect';
  const content=document.createElement('div');content.className='toutes-abaque-details';
  const description=document.createElement('p');
- description.textContent='Active les profils fictifs de TEST pour essayer l’Abaque exactement comme un élève : vrais XP, records et trophées. Les autres classes restent fermées.';
+ description.textContent='Active les profils fictifs de TEST pour essayer l’Abaque exactement comme un élève : vrais XP, records et trophées. Cette autorisation ne modifie aucun droit des autres classes.';
  const consent=document.createElement('label');consent.className='toutes-abaque-consent';
  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.id='toutes-abaque-fictive';
  consent.append(checkbox,document.createTextNode(' Je confirme que les profils utilisés sont fictifs et appartiennent à TEST.'));

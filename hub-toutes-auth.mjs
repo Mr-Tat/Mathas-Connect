@@ -31,7 +31,13 @@ export async function mountHubToutesAuth({teacherClient,studentClient,isTeacherM
  const route=(teacher)=>{const u=new URL('./hub.html',location.href);u.searchParams.set('toutes','1');u.searchParams.set('class',testClass);u.searchParams.set('name','Toutes');if(teacher)u.searchParams.set('joueur','prof');else u.searchParams.delete('joueur');return u.href};
  const normalized=x=>String(x||'').normalize('NFC').toLocaleLowerCase('fr').replace(/[.\s]+/g,'');
  const parts=x=>String(x||'').trim().match(/^([\p{L}][\p{L} '-]{0,39})[.\s]+([\p{L}])$/u);
- let people=[],requests=[],busy=false,abaqueControl=null;
+ let people=[],requests=[],busy=false,abaqueControl=null,teacherAuthorized=false;
+ async function syncAbaquePilot(){
+  if(!isTeacherMode||!teacherAuthorized||document.documentElement.dataset.toutesAbaquePilot!=='1'){abaqueControl?.dispose();abaqueControl=null;return;}
+  if(!abaqueControl)abaqueControl=mountAbaqueAllHubControls({panel,teacherClient,getProfiles:()=>people,baseUrl,publicKey,testClass});
+  await abaqueControl.refresh();
+ }
+ document.addEventListener('mathas-toutes-catalog-ready',()=>{void syncAbaquePilot()});
  async function teacherCall(action,data={}){
    const sb=await teacherClient();const {data:{session}}=await sb.auth.getSession();
    if(!session?.access_token||session.user?.is_anonymous)throw Error('Connecte-toi d’abord comme professeur.');
@@ -110,8 +116,8 @@ export async function mountHubToutesAuth({teacherClient,studentClient,isTeacherM
    drawProfiles();drawRequests();
    if(isTeacherMode){
      if($('toutes-class-shortcuts'))$('toutes-class-shortcuts').hidden=false;
-     if(!abaqueControl)abaqueControl=mountAbaqueAllHubControls({panel,teacherClient,getProfiles:()=>people,baseUrl,publicKey,testClass});
-     await abaqueControl.refresh();
+     teacherAuthorized=true;
+     await syncAbaquePilot();
    }
  }
  $('toutes-fictive-confirm').onchange=()=>{for(const b of panel.querySelectorAll('[data-needs-consent]'))b.disabled=!$('toutes-fictive-confirm').checked};

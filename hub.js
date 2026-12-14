@@ -333,6 +333,7 @@ async function showCatalog() {
     }catch{ /* Le HUB reste utilisable avec le catalogue statique. */ }
     }
     apps=apps.filter(a=>a.enabled!==false).sort((a,b)=>((allMode?a.all_order:a.display_order)||0)-((allMode?b.all_order:b.display_order)||0));
+    if(allMode){document.documentElement.dataset.toutesAbaquePilot=apps.some(a=>a.app_key==='abaque-longueurs'&&(a.all_section||a.hub_section)==='test')?'1':'0';document.dispatchEvent(new Event('mathas-toutes-catalog-ready'));}
     const featured = allMode?[]:apps.filter(a => a.featured);
     $('dailyCount').textContent = featured.length + ' app' + (featured.length === 1 ? '' : 's');
     $('dailyApps').replaceChildren(...(featured.length ? featured.map(card) : [
@@ -356,7 +357,7 @@ async function showCatalog() {
   } catch {
     $('dailyApps').textContent = allMode?'Catalogue professeur indisponible. Vérifie ta connexion.':classId===LAB_CLASS?'Catalogue Connect du laboratoire indisponible. Aucun jeu Connect affiché.':'Le catalogue est momentanément indisponible.';
     // Même si l'Edge du catalogue tombe, seuls les essais statiques sans compte restent disponibles.
-    if(allMode)$('levels').replaceChildren();
+    if(allMode){$('levels').replaceChildren();document.documentElement.dataset.toutesAbaquePilot='0';document.dispatchEvent(new Event('mathas-toutes-catalog-ready'));}
 
 
   }
