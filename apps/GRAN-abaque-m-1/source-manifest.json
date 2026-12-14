@@ -1,15 +1,15 @@
 {
   "sourceRepository": "Mr-Tat/abaque-m-1",
   "repositoryDisplayName": "GRAN-abaque-m-1",
-  "sourceCommit": "016b0cd9a03c5f24b32c4c1def720f04836b7600",
-  "sourceSha256": "fb0b2f036d56ef0c8655a5ec0c50cc00b42a3ec6d26c1b7e37893e69de1c5690",
+  "sourceCommit": "c054bf34c952770295202216b4a6c94162f541bd",
+  "sourceSha256": "6a8321343e569dd8de9a53d18b6f33fc083d0672df1e9ce83f87c5aae0ea52ef",
   "baselineSourceCommit": "7dc9dc00e87302d5aafa1c9d131e500a57419c1d",
   "baselineSourceSha256": "6af3f61d544dbd473db8a506d5340b304b39b78a3c747fd7a709dfae5244803f",
   "appKey": "abaque-longueurs",
   "status": "ergonomie-decimal-candidate",
   "connectEnabled": true,
   "sourceFiles": {
-    "index.html": "fb0b2f036d56ef0c8655a5ec0c50cc00b42a3ec6d26c1b7e37893e69de1c5690",
+    "index.html": "6a8321343e569dd8de9a53d18b6f33fc083d0672df1e9ce83f87c5aae0ea52ef",
     "abaque.css": "78fda04c5e7eed4b02ccf78afeb667bbd096e7a01db61642cc72fa92e21f0db7",
     "demo-controls.mjs": "f0bf3f2ce1de07942dc63329ae3c9eda9f322c5540ec2e714b6fff835e696207",
     "xp-hints.mjs": "a933389a1d7c81f71414c574fd11d2ea791717920edf78a5519cbbf9406769d3",
@@ -52,7 +52,8 @@
     "14/12 : bouton disque 164 px à relief rouge, retour turquoise ; colonnes selon largeur réellement disponible.",
     "14/12 : deux meilleurs scores alignés à droite du compteur de réussites, cartes d'activités moins hautes, exercices de conversion remontés.",
     "14/12 : titre, colonne compte fixe au défilement, explication activités entières, gains entiers affichés et répartition exacte du cumul existant, messages record corrigés.",
-    "14/12 : relief, dégradé et flèche de lancement pour les cinq modes, avec grisage verrouillé et couleurs distinctes."
+    "14/12 : relief, dégradé et flèche de lancement pour les cinq modes, avec grisage verrouillé et couleurs distinctes.",
+    "14/12 : retour immédiat en haut à chaque bascule de parcours, libellé Nombres décimaux simplifié."
   ],
   "license": "Copied with repository owner authorization in this task",
   "adapterFiles": [

@@ -55,3 +55,6 @@
 ## 14/12 — boutons de lancement harmonisés
 - #421 fusionnée après CI 10/10 (`d7bbc890`), source #13 fusionnée. Pages à vérifier.
 - Source [#14](https://github.com/Mr-Tat/abaque-m-1/pull/14), commit `016b0cd9a03c5f24b32c4c1def720f04836b7600`. 1/3/5 pages, 3 vies et Mort subite : relief et petite flèche comme « C’est parti ! », turquoise classique, violet décimal et 3 vies, rouge Mort subite. Les verrous restent gris. Aucun changement de moteur, droits, scores, XP ou trophées. Test responsive sur 6 largeurs, CI/publication à vérifier.
+
+### 14/12 — navigation des parcours
+À chaque clic accepté sur le bouton rouge ou turquoise, retour immédiat en haut de page. Libellé rouge « Nombres décimaux → », sans « Nouvelle difficulté ». Source et Connect adaptés, tests Chromium à viewport 390 × 480 dans les deux sens. Aucun droit, résultat, règle ou backend modifié. CI et publication à vérifier.

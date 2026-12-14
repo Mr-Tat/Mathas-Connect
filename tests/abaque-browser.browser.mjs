@@ -1338,11 +1338,18 @@ test('Accueil : libellés conversions sur une ligne et thème décimal distinct'
    }
   };
   await check();
-  await toggle.click();await page.waitForFunction(()=>document.body.classList.contains('decimal-route'));
+  await page.setViewportSize({width:390,height:480});
+  await toggle.scrollIntoViewIfNeeded();
+  assert.ok(await page.evaluate(()=>window.scrollY)>0,'départ en bas');
+  assert.equal(await toggle.textContent(),'Nombres décimaux →');
+  await toggle.click();await page.waitForFunction(()=>document.body.classList.contains('decimal-route')&&window.scrollY===0);
   assert.equal(await page.locator('.integerOnlyNote:visible').count(),2);
   assert.notEqual(await main.evaluate(el=>getComputedStyle(el).backgroundImage),before);
   await check();
-  await toggle.click();await page.waitForFunction(()=>!document.body.classList.contains('decimal-route'));
+  await page.setViewportSize({width:390,height:480});
+  await toggle.scrollIntoViewIfNeeded();
+  assert.ok(await page.evaluate(()=>window.scrollY)>0,'retour depuis le bas');
+  await toggle.click();await page.waitForFunction(()=>!document.body.classList.contains('decimal-route')&&window.scrollY===0);
   assert.equal(await page.locator('.integerOnlyNote:visible').count(),0);
   assert.equal(await main.evaluate(el=>getComputedStyle(el).backgroundImage),before);
   assert.deepEqual(h.errors,[]);
