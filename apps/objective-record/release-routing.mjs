@@ -28,10 +28,10 @@ export const SCHOOL_CLASS_IDS=Object.freeze([
 const TEST_CLASS='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9';
 export function isSchoolClass(classId){return typeof classId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(classId)&&classId.toLowerCase()!==TEST_CLASS;}
 const APP_KEYS=new Set(Object.keys(SCHOOL_RECORD_APPS));
-export function schoolRecordLaunch({classId,appKey,legacyUrl,rollout=SCHOOL_RECORD_ROLLOUT}){
+export function schoolRecordLaunch({classId,allHub=false,appKey,legacyUrl,rollout=SCHOOL_RECORD_ROLLOUT}){
   // No query string, student storage or client-supplied flag may activate this.
   // This is a navigation switch ONLY: server authentication remains mandatory.
-  if(!APP_KEYS.has(appKey)||!isSchoolClass(classId)
+  if(!APP_KEYS.has(appKey)||!(isSchoolClass(classId)||(allHub===true&&classId===TEST_CLASS))
      ||rollout?.enabled!==true
      ||rollout?.atomicXpAndTrophiesVerified!==true
      ||rollout?.hostedTestClassE2EVerified!==true)return legacyUrl;
@@ -48,11 +48,11 @@ export const SCHOOL_ADDITIONS_ROLLOUT=Object.freeze({
   enabled:true,proofRpcsReady:true,hostedJwtVerified:true,projectionVerified:true
 });
 const ADDITION_KEYS=new Set(['addition-ecrite-simple','addition-ecrite-multiple']);
-export function schoolAdditionsLaunch({classId,appKey,legacyUrl,rollout=SCHOOL_ADDITIONS_ROLLOUT,freeMode=false}){
+export function schoolAdditionsLaunch({classId,allHub=false,appKey,legacyUrl,rollout=SCHOOL_ADDITIONS_ROLLOUT,freeMode=false}){
   // The HUB's explicitly selected free mode must never open the certified
   // school launcher: that launcher needs the remote Supabase SDK even for a guest.
   if(freeMode===true)return legacyUrl;
-  if(!isSchoolClass(classId)||!ADDITION_KEYS.has(appKey)
+  if(!(isSchoolClass(classId)||(allHub===true&&classId===TEST_CLASS))||!ADDITION_KEYS.has(appKey)
     ||rollout.enabled!==true||rollout.proofRpcsReady!==true
     ||rollout.hostedJwtVerified!==true||rollout.projectionVerified!==true)return legacyUrl;
   return SCHOOL_RECORD_LAUNCHER+'?app='+encodeURIComponent(SCHOOL_RECORD_APPS[appKey]);

@@ -88,14 +88,15 @@ function card(app) {
   // Addition engines are locally playable without the Supabase SDK; the
   // certified Objectif record launcher is intentionally not an offline guest UI.
   const freeAddition=inFreeMode()&&['addition-ecrite-simple','addition-ecrite-multiple'].includes(app.app_key);
-  const testSlug=classId===LAB_CLASS&&!testMultiplication&&!testMixed&&!freeAddition?recordSlugByApp[app.app_key]:null;
+  // Toutes utilise les mêmes moteurs scolaires. Le lanceur expérimental demeure réservé au Laboratoire historique.
+  const testSlug=classId===LAB_CLASS&&!allMode&&!testMultiplication&&!testMixed&&!freeAddition?recordSlugByApp[app.app_key]:null;
   const target = new URL(freeAddition?app.launch_url:
     testMixed?'./apps/calculs-melanges/':
     testMultiplication?'./apps/multiplication-simple/':
     schoolMultiplication?'./apps/multiplication-simple/':
     testSlug?SCHOOL_RECORD_LAUNCHER+'?app='+encodeURIComponent(testSlug):
-    schoolAdditionsLaunch({classId,appKey:app.app_key,legacyUrl:
-      schoolRecordLaunch({classId,appKey:app.app_key,legacyUrl:app.launch_url}),freeMode:freeAddition}),location.href);
+    schoolAdditionsLaunch({classId,allHub:allMode,appKey:app.app_key,legacyUrl:
+      schoolRecordLaunch({classId,allHub:allMode,appKey:app.app_key,legacyUrl:app.launch_url}),freeMode:freeAddition}),location.href);
   // Le HUB fournit la classe au jeu Connect ; les autorisations restent vérifiées côté serveur.
   if (classId && target.origin === location.origin) target.searchParams.set('class', classId);
   if((testMultiplication||testMixed) && target.origin===location.origin)target.searchParams.set('requireConnect','1');
@@ -115,6 +116,7 @@ function card(app) {
   if(playingAsTeacher&&connectedGameKeys.has(app.app_key)&&(!allMode||target.origin===location.origin||app.app_key==='abaque-longueurs'))
     target.searchParams.set('joueur','prof');
   if(schoolHub && (connectedGameKeys.has(app.app_key)||app.app_key==='milieu-segment')){
+    if(allMode&&target.origin===location.origin)target.searchParams.set('hub','toutes');
     target.searchParams.delete('libre');
     target.searchParams.set('requireConnect','1');
     target.searchParams.set('connect','1');

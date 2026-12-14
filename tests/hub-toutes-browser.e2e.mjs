@@ -17,7 +17,7 @@ const apps=[
  ['melange-calculs-ecrits','Calculs écrits mélangés','calculs_ecrits','test'],
  ['abaque-longueurs','Abaque des longueurs','outil','test'],
  ['milieu-segment','La moitié','outil','test']
-].map(([app_key,title,hub_section,stage],i)=>({app_key,title,hub_section,stage,all_order:10+i*10,display_order:10+i*10,enabled:true,visible:true,in_test:true,all_section:stage==='test'?'test':hub_section,featured:false,launch_url:'https://mr-tat.github.io/Mathas-Connect/apps/'+(app_key==='milieu-segment'?'DIV-Milieu-de-segment-1/?hub=toutes':app_key+'/'),image_url:null}));
+].map(([app_key,title,hub_section,stage],i)=>({app_key,title,hub_section,stage,all_order:10+i*10,display_order:10+i*10,enabled:true,visible:true,in_test:true,all_section:stage==='test'?'test':hub_section,featured:false,launch_url:'https://mr-tat.github.io/Mathas-Connect/apps/'+(app_key==='milieu-segment'?'DIV-Milieu-de-segment-1/?hub=toutes':app_key==='soustraction-ecrite-simple'?'soustraction-simple/':app_key+'/'),image_url:null}));
 const session={user:{id:'11111111-1111-4111-8111-111111111111',is_anonymous:false},access_token:'FAKE_TEST_ONLY_TEACHER_JWT'};
 const sdk=(authorized)=>'export function createClient(url,key,options){return {auth:{getSession:async()=>({data:{session:options?.auth?.storageKey?'+JSON.stringify(authorized?session:null)+':null}}),signOut:async()=>({error:null})}}}';
 async function fixture(authorized){
@@ -97,6 +97,14 @@ test('HUB Toutes : Abaque connecté dans Tests uniquement, sans doublons scolair
    const hrefs=await f.page.locator('#levels .app-card').evaluateAll(elements=>elements.map(a=>a.dataset.schoolHref));
    assert.equal(new Set(hrefs).size,7);
    for(const link of hrefs){assert.ok(link.includes('class='+testClass));assert.ok(link.includes('joueur=prof'),'tous les jeux Connect gardent le profil Monsieur T : '+link)}
+   for(const [key,slug] of [['addition-ecrite-simple','addition-simple'],['addition-ecrite-multiple','addition-multiple']]){
+    const link=new URL(await f.page.locator('[data-app-key="'+key+'"]').getAttribute('data-school-href'));
+    assert.match(link.pathname,/objective-record\/eleve\.html$/);
+    assert.equal(link.searchParams.get('app'),slug);
+    assert.equal(link.searchParams.get('hub'),'toutes');
+   }
+   const sub=new URL(await f.page.locator('[data-app-key="soustraction-ecrite-simple"]').getAttribute('data-school-href'));
+   assert.match(sub.pathname,/apps\/soustraction-simple\/$/,'moteur scolaire, pas ancien pilote');
    const milieuCard=f.page.locator('[data-app-key="milieu-segment"]');
    await f.page.locator('#identity-box.identity-connected').waitFor();
    assert.equal(await milieuCard.getAttribute('href'),await milieuCard.getAttribute('data-school-href'),'Monsieur T authentifié et approuvé dispose du lien scolaire');
