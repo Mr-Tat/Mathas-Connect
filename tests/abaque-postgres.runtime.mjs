@@ -228,3 +228,23 @@ test('PostgreSQL réel : autorisation explicite des profils TEST et Monsieur T, 
   await assert.rejects(connection.query('select connect_abaque_pilot_approve_v1($1,$2,$3,false,true)',[teacher,pilotClass,[identity.student]]),/permission denied/);
  }finally{await connection.query('rollback');connection.release();}
 });
+
+test('Toutes : retrait du pilote Abaque sans changer les réglages ni les autres classes',async()=>{
+ const connection=await pool.connect();
+ try{
+  await connection.query('begin');
+  const readClasses=()=>connection.query("select class_id, to_jsonb(c)-'pilot_only' as settings from connect_abaque_classes c order by class_id").then(x=>x.rows);
+  const before=await readClasses();
+  await connection.query(readFileSync(new URL('./postgres/toutes-reference-abaque-candidate.sql',import.meta.url),'utf8'));
+  assert.deepEqual(await readClasses(),before);
+  assert.equal((await connection.query('select pilot_only from connect_abaque_classes where class_id=$1',[pilotClass])).rows[0].pilot_only,false);
+  const student=randomUUID(),actor=randomUUID(),teacher=randomUUID();
+  await connection.query("insert into connect_students(id,display_name) values($1,'Fictif référence')",[student]);
+  await connection.query("insert into connect_devices(auth_user_id,student_id,state) values($1,$2,'approved')",[actor,student]);
+  await connection.query('insert into connect_enrollments(id,class_id,student_id) values($1,$2,$3)',[randomUUID(),pilotClass,student]);
+  const loaded=(await connection.query('select connect_abaque_load_v1($1,$2,false) as value',[actor,pilotClass])).rows[0].value;
+  assert.equal(loaded.studentId,student);assert.equal(loaded.xp.appXp,0);
+  await connection.query('insert into connect_class_permissions(class_id,teacher_id,can_manage) values($1,$2,true)',[pilotClass,teacher]);
+  assert.equal((await connection.query('select connect_abaque_pilot_status_v1($1,$2) as value',[teacher,pilotClass])).rows[0].value.ready,false);
+ }finally{await connection.query('rollback');connection.release();}
+});
