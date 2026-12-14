@@ -1,16 +1,16 @@
 {
   "sourceRepository": "Mr-Tat/abaque-m-1",
   "repositoryDisplayName": "GRAN-abaque-m-1",
-  "sourceCommit": "f65683fb4d2a6e54b9d2b159a236ecba28bbc523",
-  "sourceSha256": "179977dc452dc881479bad85d2116d51117b511c86a631ace26ea69faaf7b840",
+  "sourceCommit": "c054bf34c952770295202216b4a6c94162f541bd",
+  "sourceSha256": "6a8321343e569dd8de9a53d18b6f33fc083d0672df1e9ce83f87c5aae0ea52ef",
   "baselineSourceCommit": "7dc9dc00e87302d5aafa1c9d131e500a57419c1d",
   "baselineSourceSha256": "6af3f61d544dbd473db8a506d5340b304b39b78a3c747fd7a709dfae5244803f",
   "appKey": "abaque-longueurs",
   "status": "ergonomie-decimal-candidate",
   "connectEnabled": true,
   "sourceFiles": {
-    "index.html": "179977dc452dc881479bad85d2116d51117b511c86a631ace26ea69faaf7b840",
-    "abaque.css": "2b63bd1ec695381b98d21f018f2ccfc982c51a932c115a356bfd730a878a2726",
+    "index.html": "6a8321343e569dd8de9a53d18b6f33fc083d0672df1e9ce83f87c5aae0ea52ef",
+    "abaque.css": "78fda04c5e7eed4b02ccf78afeb667bbd096e7a01db61642cc72fa92e21f0db7",
     "demo-controls.mjs": "f0bf3f2ce1de07942dc63329ae3c9eda9f322c5540ec2e714b6fff835e696207",
     "xp-hints.mjs": "a933389a1d7c81f71414c574fd11d2ea791717920edf78a5519cbbf9406769d3",
     "assets/images/README.txt": "9adbe2f7051a92252a022d4a76e90dddfd92e10a84162bd92829d7d449fedc59",
@@ -51,7 +51,9 @@
     "14/12 : thème décimal distinct, bouton pilule, cartes de conversion élargies, zéros ajoutés à gauche rouges (source #11).",
     "14/12 : bouton disque 164 px à relief rouge, retour turquoise ; colonnes selon largeur réellement disponible.",
     "14/12 : deux meilleurs scores alignés à droite du compteur de réussites, cartes d'activités moins hautes, exercices de conversion remontés.",
-    "14/12 : titre, colonne compte fixe au défilement, explication activités entières, gains entiers affichés et répartition exacte du cumul existant, messages record corrigés."
+    "14/12 : titre, colonne compte fixe au défilement, explication activités entières, gains entiers affichés et répartition exacte du cumul existant, messages record corrigés.",
+    "14/12 : relief, dégradé et flèche de lancement pour les cinq modes, avec grisage verrouillé et couleurs distinctes.",
+    "14/12 : retour immédiat en haut à chaque bascule de parcours, libellé Nombres décimaux simplifié."
   ],
   "license": "Copied with repository owner authorization in this task",
   "adapterFiles": [
@@ -67,8 +69,8 @@
   ],
   "gameOriginalSourceCommit": "69ed04ece90faae317dee8a2ce2d6c4224d0d763",
   "gameOriginalSourceSha256": "1d3c50dde603f872213750eafcdcb365815b5a6ae6ac538b8bdcee1372e06896",
-  "sourcePublishedCommit": "77c90523f1e57f890225b8cef9f12c66c63a6c05",
-  "connectPublishedCommit": "de762b1c627a6f364a80d64646b8da2efa8e0cd2",
+  "sourcePublishedCommit": "d7c81f47fbcd4f5bd9d3445ab2b74d59035fb779",
+  "connectPublishedCommit": "d7bbc89043a75f09a89ad59aa089b2bda100310a",
   "pagesVerificationRun": 49250400880,
   "backendMigration": "20261209155727",
   "edgeVersion": 17
