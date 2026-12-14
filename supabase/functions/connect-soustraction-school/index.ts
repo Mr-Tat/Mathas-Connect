@@ -77,7 +77,7 @@ Deno.serve(async(req:Request)=>{
    .eq('id',student).is('archived_at',null));
   if(!live)return deny('inactive_student',403);
   const app=await row(db.from('connect_apps').select('enabled').eq('app_key',APP));
-  if(app?.enabled!==true&&cls!==SUBTRACTION_TEST_CLASS)return deny('app_disabled',403);
+  if(app?.enabled!==true)return deny('app_disabled',403);
   // A hidden school card must NEVER be bypassed using the direct Pages URL.
   // Check at the creation of a new challenge. Previously issued sessions may
   // still finish if the professor hides the card while a pupil is working.

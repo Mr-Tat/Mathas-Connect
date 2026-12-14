@@ -19,3 +19,5 @@ Décision professeur : Toutes regroupe toutes les applications activées. Les ru
 - Audit LIVE : les 3 élèves fictifs sont isolés des classes réelles et figurent déjà dans les anciennes listes Abaque et Milieu. Abaque TEST possède encore pilot_only=true ; Milieu TEST possède preset_slug=NULL et une liste additionnelle. Candidats SQL et tests ajoutés pour retirer uniquement ces restrictions techniques dans TEST, conserver les plafonds et toutes les données ainsi que les protections des autres classes. Aucun nouveau droit de visibilité réel.
 - Calculs mélangés : rubrique Tests mais visible dans exactement un preset réel ; à décider par le professeur, inchangé.
 - Déploiement interdit avant tests et revue ; vérifier aussi les anciennes preuves, la recette hébergée et les fichiers effectivement servis.
+
+- Soustraction : retrait du dernier contournement de désactivation globale réservé à TEST dans l’Edge scolaire ; test de refus en accès direct sur les deux classes. La visibilité des cartes réelles reste inchangée.
