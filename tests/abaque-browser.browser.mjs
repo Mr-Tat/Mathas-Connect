@@ -1338,11 +1338,18 @@ test('Accueil : libellés conversions sur une ligne et thème décimal distinct'
    }
   };
   await check();
-  await toggle.click();await page.waitForFunction(()=>document.body.classList.contains('decimal-route'));
+  await page.setViewportSize({width:390,height:480});
+  await toggle.scrollIntoViewIfNeeded();
+  assert.ok(await page.evaluate(()=>window.scrollY)>0,'départ en bas');
+  assert.equal(await toggle.textContent(),'Nombres décimaux →');
+  await toggle.click();await page.waitForFunction(()=>document.body.classList.contains('decimal-route')&&window.scrollY===0);
   assert.equal(await page.locator('.integerOnlyNote:visible').count(),2);
   assert.notEqual(await main.evaluate(el=>getComputedStyle(el).backgroundImage),before);
   await check();
-  await toggle.click();await page.waitForFunction(()=>!document.body.classList.contains('decimal-route'));
+  await page.setViewportSize({width:390,height:480});
+  await toggle.scrollIntoViewIfNeeded();
+  assert.ok(await page.evaluate(()=>window.scrollY)>0,'retour depuis le bas');
+  await toggle.click();await page.waitForFunction(()=>!document.body.classList.contains('decimal-route')&&window.scrollY===0);
   assert.equal(await page.locator('.integerOnlyNote:visible').count(),0);
   assert.equal(await main.evaluate(el=>getComputedStyle(el).backgroundImage),before);
   assert.deepEqual(h.errors,[]);
@@ -1389,6 +1396,23 @@ test('Accueil : colonne des résultats persistante au défilement PC',async()=>{
   assert.ok(pos.scroll>=100&&pos.top>=-1&&pos.top<=25,JSON.stringify(pos));
   await page.setViewportSize({width:390,height:700});
   assert.equal(await side.evaluate(el=>getComputedStyle(el).position),'static');
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.close()}
+});
+
+test('Accueil : relief et flèche de lancement pour les cinq modes',async()=>{
+ const h=await setup(),{page}=h;
+ try{
+  await page.goto(h.url);await fixture(page,{modeScores:{one:4,three:12,five:20}});
+  for(const width of [1440,1191,1024,600,390,320]){
+   await page.setViewportSize({width,height:900});
+   const buttons=await page.locator('#convertLaunchCard .homeModeBtn,#recordChoice .t3Mode').evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>{
+    const title=el.querySelector('strong'),style=getComputedStyle(el),arrow=getComputedStyle(title,'::before');
+    return {shape:style.borderRadius,shadow:style.boxShadow,arrow:arrow.backgroundImage,within:title.scrollWidth<=el.clientWidth};
+   }));
+   assert.equal(buttons.length,5);
+   assert.ok(buttons.every(x=>x.shape==='15px'&&x.shadow!=='none'&&x.arrow.includes('data:image/svg+xml')&&x.within),width+'px '+JSON.stringify(buttons));
+  }
   assert.deepEqual(h.errors,[]);
  }finally{await h.close()}
 });
