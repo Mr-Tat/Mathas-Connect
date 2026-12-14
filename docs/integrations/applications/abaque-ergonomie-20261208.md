@@ -41,3 +41,5 @@
 ## 14/12 — correctif visuel (candidat)
 - Source [#11](https://github.com/Mr-Tat/abaque-m-1/pull/11), commit ab018f066b1ed7ffae67994420eb3bf070075a53. Bouton de bascule en pilule, fond/en-tête violet décimal, carte 3 élargie, intitulés 1/3/5 pages blancs et conversions sur une ligne. Les zéros ajoutés à gauche sont rouges, à droite restent verts ; zéros d'origine et fantômes inchangés. Aucun changement de preuve, score, verrou ou donnée.
 - Tests Chromium ajoutés : 320 à 1440 px, bascule de thème, classification et remise à zéro. CI, fusion et Pages à vérifier. Supabase projet actif ; SQL/Edge sans changement (SANS OBJET). Recette Auth hébergée non exécutée.
+
+- Précision professeur : véritable disque rouge de 164 × 164 px, relief et texte centré ; retour turquoise circulaire. Candidat source c96e25beb3de087f719fb4e4cb855dc4ee4d0782. Les grilles utilisent la largeur réelle de la carte (1, 2 ou 3 colonnes), en préservant les cartes masquées par la progression. Premier test source en échec sur le contrôle des libellés ; correction et nouvelle CI à vérifier.

@@ -1323,11 +1323,14 @@ test('Accueil : libellés conversions sur une ligne et thème décimal distinct'
   await page.goto(h.url);await fixture(page,{modeScores:{one:4,three:12,five:20}});
   const toggle=page.locator('#decimalRouteToggle'),main=page.locator('.shell main');
   const before=await main.evaluate(el=>getComputedStyle(el).backgroundImage);
-  assert.equal(await toggle.evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius)),999);
+  assert.ok(await toggle.evaluate(el=>{
+   const style=getComputedStyle(el),rect=el.getBoundingClientRect();
+   return style.borderTopLeftRadius==='50%'&&Math.abs(rect.width-rect.height)<1;
+  }),'bouton circulaire');
   const check=async()=>{
    for(const width of [1440,1280,1191,1024,600,390,320]){
     await page.setViewportSize({width,height:900});
-    assert.ok(await page.locator('#convertLaunchCard .homeModeBtn>span:nth-child(2)').evaluateAll(els=>els.every(el=>{
+    assert.ok(await page.locator('#convertLaunchCard .homeModeBtn>span:nth-child(2)').evaluateAll(els=>els.filter(el=>el.getClientRects().length).every(el=>{
      const range=document.createRange();range.selectNodeContents(el);
      const rects=range.getClientRects(),parent=el.closest('button').getBoundingClientRect();
      return rects.length===1&&rects[0].left>=parent.left&&rects[0].right<=parent.right;
