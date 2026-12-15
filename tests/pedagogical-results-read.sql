@@ -6,7 +6,7 @@ create table public.connect_objective_record_school_proof_sessions(session_id uu
 create table public.connect_objective_record_school_extended_sessions(session_id uuid,student_id uuid,class_id uuid,app_key text,mode text,level integer,total integer,consumed_at timestamptz,result jsonb);
 create table public.connect_projection_score_events(event_id uuid,student_id uuid,class_id uuid,app_key text,game_mode text,game_score integer,game_total integer,game_points integer,played_at timestamptz);
 create table public.connect_school_start_tickets(event_id uuid,student_id uuid,class_id uuid,app_key text,game_config jsonb);
-create table public.connect_mixed_receipts(event_id uuid,student_id uuid);
+create table public.connect_mixed_receipts(event_id uuid,student_id uuid,created_at timestamptz default now());
 create table public.connect_abaque_receipts(event_id uuid,student_id uuid,class_id uuid,created_at timestamptz,judgement jsonb);
 create table public.connect_milieu_receipts(event_id uuid,student_id uuid,class_id uuid,created_at timestamptz,judgement jsonb);
 create function public.connect_abaque_record_v1(uuid,uuid,boolean,uuid,uuid,bigint,bigint,jsonb) returns jsonb language plpgsql as $$
@@ -36,7 +36,7 @@ insert into public.connect_milieu_receipts values
 insert into public.connect_projection_score_events values
  ('00000000-0000-4000-8000-000000000006','00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000020','melange-calculs-ecrits','three-lives',5,null,50,now());
 insert into public.connect_school_start_tickets values
- ('00000000-0000-4000-8000-000000000006','00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000020','melange-calculs-ecrits','{"level":2,"operationsSelectedAtStart":["mul","add"]}');
+ ('00000000-0000-4000-8000-000000000006','00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000020','melange-calculs-ecrits','{"level":2,"mode":"three-lives","operationsSelectedAtStart":["mul","add"]}');
 insert into public.connect_mixed_receipts values
  ('00000000-0000-4000-8000-000000000006','00000000-0000-4000-8000-000000000010');
 do $$
@@ -64,5 +64,7 @@ declare student uuid:='00000000-0000-4000-8000-000000000010'; evt uuid:='0000000
 begin
  perform public.connect_mixed_record_pedagogical_v1(student,evt,0,0,'sudden',2,2,null,null,'["add","mul"]','["add","mul"]','[true,true]',true,false,'{"aids":["ruler","table"],"terminal":{"op":"add","aid":"none"}}');
  select pedagogical into data from public.connect_mixed_receipts where event_id=evt;
+ insert into public.connect_school_start_tickets values(evt,student,'00000000-0000-4000-8000-000000000020','melange-calculs-ecrits','{"level":2,"mode":"sudden","operationsSelectedAtStart":["add","mul"]}');
+ if not exists(select 1 from public.connect_pedagogical_results_v1 where event_id=evt and attempted=3 and correct=2 and points is null) then raise exception 'private result without projection';end if;
  if data->'success'<>'{"ruler":1,"table":1}' or data->'failed'<>'{"none":1}' or data->'operations'->'add'<>'{"attempted":2,"correct":1}' then raise exception 'mixed capture';end if;
 end $$;
