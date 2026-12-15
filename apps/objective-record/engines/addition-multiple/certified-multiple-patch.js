@@ -71,7 +71,7 @@
    "      const s=states[i];",
    "      if(window.__mathasServerCertifiedMulti?.sessionId&&!s.proofCaptured){",
    "        s.proofCaptured=true;",
-   "        window.MathasCertifiedMultipleAttempt?.({id:s.proofId,digits:[...s.answerValues],carries:[...s.carryValues]});",
+   "        window.MathasCertifiedMultipleAttempt?.({id:s.proofId,digits:[...s.answerValues],carries:[...s.carryValues],pedagogicalAid:s.__pedagogicalHint?'hint':'none'});",
    "      }"
   ].join('\n');
   game=swap(game,before,after,'premières saisies avant correction');
