@@ -59,6 +59,7 @@ begin
    select public.connect_written_item_correct_v1(p_app,questions->(i::int-1),a-'pedagogicalAid') correct,
     case when a->>'pedagogicalAid' in ('none','hint') then a->>'pedagogicalAid'
      when p_app='multiplication-ecrite-simple' and a->>'pedagogicalAid' in ('table','table+hint') then a->>'pedagogicalAid'
+     when p_app in ('addition-ecrite-simple','addition-ecrite-multiple') and a->>'pedagogicalAid' in ('ruler','ruler+hint') then a->>'pedagogicalAid'
      else 'unknown' end mask
    from jsonb_array_elements(p_answers) with ordinality x(a,i)
   ), grouped as(select correct,mask,count(*) n from items group by correct,mask)
