@@ -32,7 +32,7 @@ export function normalizeAdditionFirstAttempt(input,expectedQuestion){
   ||!input.digits.every(v=>typeof v==='string'&&/^[0-9]?$/.test(v))
   ||!input.carries.every(v=>typeof v==='string'&&/^(?:|0|1)$/.test(v))
   ||!['','0'].includes(input.carries[0]))return null;
- return Object.freeze({id:input.id,digits:[...input.digits],carries:[...input.carries],...(['none','hint','table','table+hint'].includes(input.pedagogicalAid)?{pedagogicalAid:input.pedagogicalAid}:{})});
+ return Object.freeze({id:input.id,digits:[...input.digits],carries:[...input.carries],...(['none','hint','ruler','ruler+hint','table','table+hint'].includes(input.pedagogicalAid)?{pedagogicalAid:input.pedagogicalAid}:{})});
 }
 export function createCertifiedAdditionQueue({storage,studentId,classId}){
  if(!UUID.test(studentId)||!UUID.test(classId))return null;
