@@ -12,6 +12,8 @@ on:
       - 'app.js'
       - '.github/workflows/addition-plusieurs-auth-local.yml'
       - 'supabase/functions/connect-results/index.ts'
+      - 'supabase/functions/connect-results/pedagogical-read.mjs'
+      - 'pedagogical-results-model.mjs'
       - 'supabase/functions/connect-api/index.ts'
       - 'tests/postgres/addition-multiple-*.sql'
       - 'supabase/migrations/20261029_addition_multiple_catalog_stage.sql'
@@ -60,6 +62,10 @@ jobs:
           # The disposable local Edge uses the exact reviewed source.
           Path('supabase/functions/connect-results/index.ts').write_text(source)
           PY
+          # The production Edge now imports its shared pedagogical reader and pure model.
+          # Copy both into this disposable, unlinked local Supabase lab.
+          cp "$ROOT/supabase/functions/connect-results/pedagogical-read.mjs" supabase/functions/connect-results/
+          cp "$ROOT/pedagogical-results-model.mjs" "$LAB/pedagogical-results-model.mjs"
           cp "$ROOT/supabase/functions/connect-api/index.ts" "$ROOT/supabase/functions/connect-api/milieu-profile-progress.mjs" supabase/functions/connect-api/
           # Keep the actual profile helper dependency at its original relative path in the disposable lab.
           mkdir -p apps/DIV-Milieu-de-segment-1/connect
