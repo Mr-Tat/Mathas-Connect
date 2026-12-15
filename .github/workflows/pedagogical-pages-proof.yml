@@ -1,4 +1,4 @@
-name: Synthèse tricolore — fichiers Pages effectivement servis
+name: Ergonomie pédagogique v3 — fichiers Pages effectivement servis
 on:
   push:
     branches: [recipe/profil-eleve-tricolore-20261215]
@@ -12,12 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'eb3702986ed446695ec4b6c769f152efdb439d62'
+          ref: '0a99e597fb36e3d4f3cbfb8f6762af58d1339e3f'
       - name: Compare exact SHA-256 of every changed frontend file
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'eb3702986ed446695ec4b6c769f152efdb439d62'
+          test "$(git rev-parse HEAD)" = '0a99e597fb36e3d4f3cbfb8f6762af58d1339e3f'
           files=(
             'app.js'
             'index.html'
@@ -31,10 +31,10 @@ jobs:
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           for p in "${files[@]}"; do test -f "$p"; done
-          for attempt in $(seq 1 16); do
+          for attempt in $(seq 1 25); do
             failed=0
             for p in "${files[@]}"; do
-              if ! curl -fsSL --max-time 12 --retry 0 "$base/$p?proof=eb3702986ed446695ec4b6c769f152efdb439d62" -o "$tmp/live" || ! cmp -s "$p" "$tmp/live"; then
+              if ! curl -fsSL --max-time 12 --retry 0 "$base/$p?proof=0a99e597fb36e3d4f3cbfb8f6762af58d1339e3f" -o "$tmp/live" || ! cmp -s "$p" "$tmp/live"; then
                 echo "Waiting for exact Pages bytes: $p"
                 failed=1
                 break
