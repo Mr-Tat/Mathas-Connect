@@ -21,7 +21,7 @@ export function acceptMultiChallenge(data){
 }
 export function normalizeMultiFirstAttempt(raw,q,level){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)
-  ||Object.keys(raw).sort().join(',')!=='carries,digits,id'
+  ||!['carries,digits,id','carries,digits,id,pedagogicalAid'].includes(Object.keys(raw).sort().join(','))
   ||raw.id!==q?.id||!Object.hasOwn(MULTI_PROOF_WIDTH,level)
   ||!Array.isArray(raw.digits)||!Array.isArray(raw.carries)
   ||raw.digits.length!==String(q.addends.reduce((s,n)=>s+n,0)).length
@@ -29,7 +29,7 @@ export function normalizeMultiFirstAttempt(raw,q,level){
   ||!raw.digits.every(v=>typeof v==='string'&&/^[0-9]?$/.test(v))
   ||!raw.carries.every(v=>typeof v==='string'&&/^[0-5]?$/.test(v))
   ||!['','0'].includes(raw.carries[0]))return null;
- return Object.freeze({id:raw.id,digits:[...raw.digits],carries:[...raw.carries]});
+ return Object.freeze({id:raw.id,digits:[...raw.digits],carries:[...raw.carries],...(['none','hint','table','table+hint'].includes(raw.pedagogicalAid)?{pedagogicalAid:raw.pedagogicalAid}:{})});
 }
 // Uniquement pour restituer l'affichage natif après F5. Le serveur reste
 // l'unique autorité pour les résultats, les déblocages, les coupes et les XP.
@@ -62,7 +62,7 @@ export function createMultiProofQueue({storage,studentId,classId}){
    ||!Array.isArray(answers)||answers.length>challenge.total)return false;
   try{
    storage.setItem(key,JSON.stringify({sessionId:challenge.sessionId,expiresAt:challenge.expiresAt,
-    level:challenge.level,total:challenge.total,answers:answers.map(x=>({id:x.id,digits:x.digits,carries:x.carries}))}));
+    level:challenge.level,total:challenge.total,answers:answers.map(x=>({id:x.id,digits:x.digits,carries:x.carries,...(x.pedagogicalAid?{pedagogicalAid:x.pedagogicalAid}:{})}))}));
    return true;
   }catch{return false}
  }
