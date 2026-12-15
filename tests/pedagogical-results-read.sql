@@ -16,6 +16,13 @@ begin
  return '{"ok":true,"duplicate":false}';
 end $$;
 \ir ../supabase/pedagogical-results/abaque-capture-v1.sql
+create function public.connect_mixed_record_v1(uuid,uuid,bigint,bigint,text,integer,integer,integer,jsonb,jsonb,jsonb,jsonb,boolean,boolean) returns jsonb language plpgsql as $$
+begin
+ if exists(select 1 from public.connect_mixed_receipts where event_id=$2) then return '{"ok":true,"duplicate":true}';end if;
+ insert into public.connect_mixed_receipts(event_id,student_id) values($2,$1);
+ return '{"ok":true,"duplicate":false}';
+end $$;
+\ir ../supabase/pedagogical-results/mixed-capture-v1.sql
 \ir ../supabase/pedagogical-results/read-v1.sql
 insert into public.connect_objective_record_school_proof_sessions values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000020','addition-ecrite-simple',1,4,now(),'{"proofVerified":true,"verifiedScore":3}'),
@@ -50,4 +57,12 @@ begin
  perform public.connect_abaque_record_pedagogical_v1(student,cls,false,student,evt,0,0,'{"kind":"five","firstTry":17,"total":20,"points":38}', '{"success":{"none":7,"abaque":7,"abaque+virgule":3},"failed":{"virgule":3}}');
  perform public.connect_abaque_record_pedagogical_v1(student,cls,false,student,evt,0,0,'{"kind":"five","firstTry":17,"total":20,"points":38}', '{"success":{"none":17},"failed":{"none":3}}');
  if not exists(select 1 from public.connect_pedagogical_results_v1 where event_id=evt and success='{"none":7,"abaque":7,"abaque+virgule":3}' and failed='{"virgule":3}') then raise exception 'capture/duplicate';end if;
+end $$;
+
+do $$
+declare student uuid:='00000000-0000-4000-8000-000000000010'; evt uuid:='00000000-0000-4000-8000-000000000008'; data jsonb;
+begin
+ perform public.connect_mixed_record_pedagogical_v1(student,evt,0,0,'sudden',2,2,null,null,'["add","mul"]','["add","mul"]','[true,true]',true,false,'{"aids":["ruler","table"],"terminal":{"op":"add","aid":"none"}}');
+ select pedagogical into data from public.connect_mixed_receipts where event_id=evt;
+ if data->'success'<>'{"ruler":1,"table":1}' or data->'failed'<>'{"none":1}' or data->'operations'->'add'<>'{"attempted":2,"correct":1}' then raise exception 'mixed capture';end if;
 end $$;
