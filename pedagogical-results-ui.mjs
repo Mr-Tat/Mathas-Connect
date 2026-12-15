@@ -69,9 +69,9 @@ export function individualProportions(summary){
 }
 export function compactActivity(r){
  const a=String(r.activity??''),l=String(r.level??''),m=String(r.mode??'');
- const activity=a&&a!=='native'&&a!=='classic'?fieldLabel('activity',a):'';
+ const activity=a&&a!=='native'&&a!=='classic'?(/^\d+$/.test(a)?'Act. '+a:fieldLabel('activity',a)):'';
  const level=l&&l!=='native'?( /^\d+$/.test(l)?'Niv. '+l:fieldLabel('level',l)):'';
- const mode=m&&m!=='classic'?fieldLabel('mode',m):'';
+ const mode=m&&m!=='classic'?(m==='hard-challenge'?'HARD 5':fieldLabel('mode',m)):'';
  return [...new Set([activity,level,mode].filter(Boolean))].join(' · ')||'Activité';
 }
 export function individualRecent(report,state){
