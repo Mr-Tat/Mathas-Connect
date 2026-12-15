@@ -1,4 +1,4 @@
-name: Recette hébergée isolée — synthèse tricolore
+name: Recette hébergée isolée — ergonomie pédagogique v3
 on:
   push:
     branches: [recipe/profil-eleve-tricolore-20261215]
@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: '90fb03977daf3fe5e23696c30a0886b327115d70'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -157,7 +159,9 @@ jobs:
             },{own,base,pub,token:sessionT.access_token,pupilToken:sessionA.access_token,cid});
             await page.locator('#teacher').getByText(names[0],{exact:true}).waitFor();
             assert.equal(await page.locator('#student').getByText('Mes progrès',{exact:true}).count(),1);
-            assert.equal(await page.locator('#student').locator('details').count(),7);
+            await page.waitForFunction(()=>document.querySelectorAll('#student [data-empty="true"]').length===6);
+            assert.equal(await page.locator('#student').locator('details:visible').count(),1);
+            assert.equal(await page.locator('#student .pedag-summary-legend').count(),1);
             assert.equal(await page.locator('#student').getByText(names[1],{exact:true}).count(),0);
             const prof=page.locator('#teacher'),pupil=page.locator('#student');
             assert.equal(await prof.locator('thead th').count(),8);
@@ -171,21 +175,24 @@ jobs:
             await prof.getByText(names[0],{exact:true}).waitFor();
             assert.equal(await prof.locator('select').inputValue(),'14');
             await prof.getByRole('button',{name:names[0],exact:true}).click();
-            assert.equal(await prof.locator('details').count(),7);
+            await page.waitForFunction(()=>document.querySelectorAll('#teacher [data-empty="true"]').length===6);
+            assert.equal(await prof.locator('details:visible').count(),1);
+            assert.equal(await prof.locator('.pedag-summary-legend').count(),1);
             assert.equal(await prof.locator('details[open]').count(),0);
             assert.equal(await prof.locator('select').inputValue(),'14');
             await prof.locator('details summary').first().click();
             await prof.getByText('Records du parcours actuel · toutes dates',{exact:true}).waitFor();
             assert.equal(await prof.locator('.pedag-record-table').count(),1);
             await prof.locator('select').selectOption('30');
-            await prof.locator('details').first().waitFor();
+            await prof.locator('details:visible').first().waitFor();
             assert.equal(await prof.locator('select').inputValue(),'30');
             await prof.getByRole('button',{name:'← Retour à la classe'}).click();
             assert.equal(await prof.locator('thead th').count(),8);
             assert.equal(await prof.locator('select').inputValue(),'30');
             await pupil.locator('select').selectOption('90');
-            await pupil.locator('details').first().waitFor();
-            assert.equal(await pupil.locator('details').count(),7);
+            await pupil.locator('details:visible').first().waitFor();
+            await page.waitForFunction(()=>document.querySelectorAll('#student [data-empty="true"]').length===6);
+            assert.equal(await pupil.locator('details:visible').count(),1);
             assert.equal(await pupil.locator('select').inputValue(),'90');
             await pupil.locator('details summary').first().click();
             await pupil.getByText('Records du parcours actuel · toutes dates',{exact:true}).waitFor();
@@ -195,7 +202,7 @@ jobs:
             assert.ok(calls.some(q=>q.action==='student-pedagogical'&&q.from));
             assert.ok(calls.some(q=>q.action==='teacher-detail'&&q.studentId===a));
             assert.ok(calls.some(q=>q.action==='student-load'));
-            console.log('OK: 7 colonnes, synthèse classe, ordre alpha, périodes 14/30/90, détail replié, records natifs prof/élève, Auth et confidentialité sur profils fictifs');
+            console.log('OK: 7 colonnes, synthèse classe, ordre alpha, périodes 14/30/90, 6 bandeaux vides confirmés et 1 carte renseignée des deux côtés, légende unique, records natifs prof/élève, Auth et confidentialité sur profils fictifs');
           }catch(e){console.error('RECETTE FAILED at '+stage+': '+String(e.message).slice(0,220));process.exitCode=1}
           finally{
             await browser?.close().catch(()=>{});server?.close();
