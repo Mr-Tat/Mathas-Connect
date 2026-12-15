@@ -1,4 +1,5 @@
-import {mountTeacherResults} from './pedagogical-results-ui.mjs';
+import {mountTeacherResults,renderIndividualCard,individualConvention} from './pedagogical-results-ui.mjs?v=20261215-individual-v2';
+import {APP_TITLES} from './pedagogical-results-model.mjs';
 import {installMilieuProfessor} from './milieu-professor.mjs?v=20261130-rejeu-xp-v1';
 import {avatarGlyph,avatarColor} from './avatar-catalog.js';
 import {attachResultsOverviewSticky} from './results-overview-sticky.mjs';
@@ -705,31 +706,21 @@ function showOverviewDetail(person,apps,focusedApp=false){
  $('results-student-name').textContent=person.displayName+(focusedApp&&apps[0]?' · '+apps[0].title:' · Toutes les applications');
  $('results-back').textContent='← Retour au tableau récapitulatif';
  $('results-list').hidden=true;$('results-detail').hidden=false;
- const target=$('results-student-content');target.replaceChildren();
- for(const app of apps){
-  const section=document.createElement('section');section.className='results-detail-block';
-  const heading=document.createElement('h3');heading.textContent=app.title;section.append(heading);
-  const state=person.apps?.find(x=>x.appKey===app.app_key)?.state;
-  const isSubtraction=app.app_key==='soustraction-ecrite-simple';
-  section.append(makeOverviewCell(state));
-  if(state&&(['addition-ecrite-simple','multiplication-ecrite-simple','soustraction-ecrite-simple'].includes(app.app_key)||additionMultipleAllowed(app.app_key)||mixedAllowed(app.app_key))){
-   const table=document.createElement('table');table.className='result-table';
-   const header=document.createElement('tr');
-   for(const label of ['Niveau','/4','/10','/20','Mort subite',...(isSubtraction?['Mort subite · Compensation','Mort subite · Emprunt direct']:[]),'HARD',...(mixedAllowed(app.app_key)?[]:['HARD 5 calculs'])]){const th=document.createElement('th');th.textContent=label;header.append(th)}
-   table.append(header);
-   for(let i=0;i<3;i++){
-    const row=document.createElement('tr');
-    for(const x of ['Niveau '+(i+1),...[4,10,20].map(c=>state.classic?.[i]?.[c]==null?'—':state.classic[i][c]+'/'+c),state.sudden?.[i]??'—',...(isSubtraction?['addBottom','takeTop'].map(m=>state.suddenMethods?.[m]?.[i]??'—'):[]),state.hard?.[i]??'—',...(mixedAllowed(app.app_key)?[]:[state.hardThree?.[i]==null?'—':state.hardThree[i]+'/5'])]){
-     const td=document.createElement('td');td.textContent=String(x);row.append(td);
-    }
-    table.append(row);
-   }
-   section.append(table);
-  }
-  target.append(section);
-  // Le reboot appartient à l'application sélectionnée, jamais à la fiche globale.
-  if(focusedApp&&(['addition-ecrite-simple','multiplication-ecrite-simple','soustraction-ecrite-simple'].includes(app.app_key)||additionMultipleAllowed(app.app_key)||mixedAllowed(app.app_key)))
-   addParcoursControls(section,person.id,person.displayName,app.app_key,app.title);
+ const target=$('results-student-content'),classId=$('class-selector').value;
+ target.replaceChildren(individualConvention());
+ const ordered=focusedApp?apps:[...apps,...Object.entries(APP_TITLES).filter(([key])=>!apps.some(a=>a.app_key===key)).map(([app_key,title])=>({app_key,title}))];
+ for(const app of ordered){
+  const key=app.app_key,state=person.apps?.find(x=>x.appKey===key)?.state;
+  const section=renderIndividualCard({appKey:key,title:app.title,state,initiallyOpen:focusedApp,
+   loadReport:Object.hasOwn(APP_TITLES,key)?async()=>{
+    if($('class-selector').value!==classId)throw Error('class_changed');
+    const data=await resultCall('teacher-pedagogical',{classId,appKey:key,from:null,activity:null,level:null,mode:null});
+    return data.students.find(s=>s.id===person.id)||null;
+   }:null});
+  section.classList.add('results-detail-block');target.append(section);
+  // Les actions de gestion restent réservées à la fiche ciblée, comme auparavant.
+  if(focusedApp&&(['addition-ecrite-simple','multiplication-ecrite-simple','soustraction-ecrite-simple'].includes(key)||additionMultipleAllowed(key)||mixedAllowed(key)))
+   addParcoursControls(section,person.id,person.displayName,key,app.title);
  }
 }
 // Vue additive, ancienne interface et réglages intégralement conservés.
@@ -746,7 +737,7 @@ async function showResults(){
  $('pedagogical-results-section').hidden=!pedagogicalMode;
  if(pedagogicalMode){
   syncResultsClassPicker();const classId=$('class-selector').value;if(!classId)return;
-  detachPedagogical=mountTeacherResults($('pedagogical-results-section'),{initialApp:pedagogicalApp,onApp:k=>{pedagogicalApp=k},load:q=>resultCall('teacher-pedagogical',{...q,classId})});
+  detachPedagogical=mountTeacherResults($('pedagogical-results-section'),{initialApp:pedagogicalApp,onApp:k=>{pedagogicalApp=k},load:q=>resultCall('teacher-pedagogical',{...q,classId}),loadState:async(studentId,appKey)=>{const data=await resultCall('teacher-detail',{classId,studentId,appKey});return data.state||null}});
   return;
  }
  return showLegacyResults();
