@@ -46,3 +46,26 @@ test('capture addition simple preservant la reglette affichee sur la paire suiva
  const survival=read('apps/objective-record/native-certified-survival-patch.js');
  assert.match(survival,/__pedagogicalRuler/);
 });
+
+test('le patch 3 vies / Mort subite demeure compatible apres la preparation des moteurs',()=>{
+ const sandbox={window:{}};
+ runInNewContext(read('apps/objective-record/native-certified-survival-patch.js'),sandbox);
+ const multi={window:{}};
+ runInNewContext(read('apps/objective-record/engines/addition-multiple/certified-multiple-patch.js'),multi);
+ for(const {kind,engine,wrapper} of [
+  {kind:'add',engine:'apps/objective-record/engines/addition-simple/game-original.html',wrapper:'apps/objective-record/engines/addition-simple/essai-mode-score-3-vies.html'},
+  {kind:'multi',engine:'apps/objective-record/engines/addition-multiple/index.html',wrapper:'apps/objective-record/engines/addition-multiple/essai-objectif-record-3-vies.html'}
+ ]){
+  let game=read(engine);
+  if(kind==='multi')game=multi.window.MathasCertifiedMultiPatch(game);
+  const source=read(wrapper),start=source.indexOf('const threeLivesBranch=['),close="].join('\\n');",end=source.indexOf(close,start);
+  assert.ok(start>=0&&end>start,'contenu natif trois vies');
+  const branch=runInNewContext(source.slice(start,end+close.length)+'\nthreeLivesBranch');
+  const marker="    if(session.mode==='sudden'){\n      let newly=0;";
+  assert.equal(game.split(marker).length,2,'validation native attendue');
+  game=game.replace(marker,branch+marker);
+  const patched=sandbox.window.MathasCertifiedSurvivalPatch(game,kind);
+  assert.ok(patched.includes('ruler+hint'));
+  assert.match(patched,/MathasCertifiedExtendedAttempt/);
+ }
+});
