@@ -318,10 +318,10 @@ Deno.serve(async req=>{
       return deny('start_ticket_invalid',403);
     }
     let rewards=null;try{rewards=normalizeRewards(b.rewards)}catch{return deny('invalid_rewards')}
-    const {data,error}=await db.rpc('connect_mixed_record_v1',{
+    const {data,error}=await db.rpc(b.action==='game-record-v2'?'connect_mixed_record_pedagogical_v1':'connect_mixed_record_v1',{
      p_student:studentId,p_event:b.eventId,p_expected_revision:b.expectedRevision,p_reset_epoch:b.expectedResetEpoch,
      p_mode:b.mode,p_level:b.level,p_score:b.score,p_total:b.total,p_rewards:rewards,
-     p_selected:b.operationsSelectedAtStart,p_completed:b.operationsCompleted,p_first:b.firstTry,p_aid:b.aidUsed,p_master:b.masterMode
+     p_selected:b.operationsSelectedAtStart,p_completed:b.operationsCompleted,p_first:b.firstTry,p_aid:b.aidUsed,p_master:b.masterMode,...(b.action==='game-record-v2'?{p_pedagogical:b.pedagogical??null}:{})
     });
     if(error){if(['revision_conflict','stale_reset_epoch'].includes(error.message))return deny(error.message,409);
      return ['invalid_result','invalid_proof'].includes(error.message)?deny(error.message):deny('atomic_save_unavailable',503)}
