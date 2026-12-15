@@ -6,13 +6,13 @@ with (security_invoker=true) as
 with written as (
  select s.session_id event_id,s.student_id,s.class_id,s.app_key,'classic'::text mode,
   s.level::text level,s.consumed_at at,s.total::bigint planned,s.total::bigint attempted,
-  (s.result->>'verifiedScore')::bigint correct
+  (s.result->>'verifiedScore')::bigint correct,s.pedagogical
  from public.connect_objective_record_school_proof_sessions s
  where s.consumed_at is not null and s.result->>'proofVerified'='true'
   and s.result->>'verifiedScore' ~ '^[0-9]{1,8}$'
  union all
  select s.session_id,s.student_id,s.class_id,s.app_key,s.mode,s.level::text,s.consumed_at,
-  null::bigint,(s.result->>'attempted')::bigint,(s.result->>'verifiedScore')::bigint
+  null::bigint,(s.result->>'attempted')::bigint,(s.result->>'verifiedScore')::bigint,s.pedagogical
  from public.connect_objective_record_school_extended_sessions s
  where s.consumed_at is not null and s.result->>'proofVerified'='true'
   and s.result->>'verifiedScore' ~ '^[0-9]{1,8}$' and s.result->>'attempted' ~ '^[0-9]{1,8}$'
@@ -62,7 +62,7 @@ milieu as (
 )
 select w.event_id,w.student_id,w.class_id,w.app_key,'calcul-pose'::text activity,w.level,w.mode,w.at,
  w.planned,w.attempted,w.correct,w.correct score,e.game_points::bigint points,
- jsonb_build_object('unknown',w.correct) success,jsonb_build_object('unknown',w.attempted-w.correct) failed
+ coalesce(w.pedagogical->'success',jsonb_build_object('unknown',w.correct)) success,coalesce(w.pedagogical->'failed',jsonb_build_object('unknown',w.attempted-w.correct)) failed
 from written w
 left join public.connect_projection_score_events e on e.event_id=w.event_id and e.student_id=w.student_id
  and e.app_key=w.app_key and e.class_id=w.class_id
