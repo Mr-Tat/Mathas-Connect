@@ -291,12 +291,12 @@ if(process.env.SDK_BROWSER_PATH){
   });
   const professor=await tc.newPage();professor.on('pageerror',e=>errors.push('teacher: '+e.message));await professor.goto(site+'/?portail=prof&profClass='+classId);
   await professor.locator('#login-form:visible').waitFor();await professor.locator('#email').fill(teacherEmail);await professor.locator('#password').fill(teacherPassword);await professor.locator('#login-form button[type=submit]').click();
-  await professor.locator('#pedagogical-results-section .pedag-class-table').waitFor({timeout:30000});
+  await professor.locator('#pedagogical-results-section .pedag-output').waitFor({timeout:30000});
   assert.equal(await professor.locator('#results-section').isVisible(),false,'nouvelle vue principale');
   await professor.locator('#results-pedagogical-toggle').click();
   await professor.locator('.results-overview-table:not(.results-overview-floating-table)').waitFor({timeout:30000});
   assert.equal(await professor.evaluate(()=>Boolean(localStorage.getItem('mathas-connect-professor-auth-v1'))),true);
-  await professor.reload();await professor.locator('#pedagogical-results-section .pedag-class-table').waitFor({timeout:30000});
+  await professor.reload();await professor.locator('#pedagogical-results-section .pedag-output').waitFor({timeout:30000});
   assert.equal(await professor.locator('#results-section').isVisible(),false,'nouvelle vue principale');
   await professor.locator('#results-pedagogical-toggle').click();
   await professor.locator('.results-overview-table:not(.results-overview-floating-table)').waitFor({timeout:30000});
