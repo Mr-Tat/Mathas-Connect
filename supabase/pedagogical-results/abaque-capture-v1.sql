@@ -28,6 +28,7 @@ begin
  if ack->>'duplicate'='false' and ack->>'ok'='true' then
   update public.connect_abaque_receipts set pedagogical=p_pedagogical
   where student_id=p_student and class_id=p_class and event_id=p_event and pedagogical is null;
+  if not found then raise exception 'invalid_result'; end if;
  end if;
  return ack;
 end $$;
