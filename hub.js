@@ -1,4 +1,4 @@
-import {renderStudentResults} from './pedagogical-results-ui.mjs';
+import {renderStudentResults} from './pedagogical-results-ui.mjs?v=20261215-individual-v2';
 import {avatarCategories,avatarGlyph,avatarColors,avatarColor} from './avatar-catalog.js';
 import {PROFILE_REWARDS,AVATAR_LEVELS,officialInitial,unlockedProfileLevel,avatarKindUnlocked,colorUnlocked,aliasUnlocked} from './profile-rewards.mjs?v=20261104-levels-v2';
 import {createProfileCelebrations} from './profile-celebration.mjs?v=20261104-levels-v2';
@@ -487,9 +487,26 @@ $('avatar-progress-button').onclick=async()=>{
   const response=await fetch(url+'/functions/v1/connect-results',{method:'POST',cache:'no-store',headers:{apikey:key,authorization:'Bearer '+session.access_token,'content-type':'application/json'},body:JSON.stringify({action:'student-pedagogical',classId})});
   const data=await response.json();
   if(!response.ok||!data.ok)throw Error(data.error||'unavailable');
-  if(mine===progressTicket&&activeProfile===profile&&!root.hidden)renderStudentResults(root,data);
+  if(mine===progressTicket&&activeProfile===profile&&!root.hidden)renderStudentResults(root,data,{loadState:async appKey=>{
+   if(mine!==progressTicket||activeProfile!==profile||root.hidden)throw Error('profile_changed');
+   const {data:{session:current}}=await sb.auth.getSession();
+   if(!current?.user||current.user.id!==session.user.id)throw Error('profile_changed');
+   const result=await fetch(url+'/functions/v1/connect-results',{method:'POST',cache:'no-store',headers:{apikey:key,authorization:'Bearer '+current.access_token,'content-type':'application/json'},body:JSON.stringify({action:'student-load',classId,appKey})});
+   const payload=await result.json();
+   if(!result.ok||!payload.ok||mine!==progressTicket||activeProfile!==profile||root.hidden)throw Error('unavailable');
+   return payload.state||null;
+  }});
  }catch{if(mine===progressTicket)root.textContent='Mes progrès sont momentanément indisponibles.'}
 };
+function openOwnProgress(){
+ if(!activeProfile)return;
+ avatarChoice={...activeProfile.avatar};
+ openAvatarEditor();
+ if($('avatar-progress-panel').hidden)$('avatar-progress-button').click();
+ $('avatar-progress-button').focus();
+}
+$('identity-avatar').addEventListener('click',openOwnProgress);
+$('identity-avatar').addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openOwnProgress()}});
 $('avatar-cancel').onclick=()=>{closeProgress();$('avatar-dialog').hidden=true};
 $('edit-avatar').onclick=()=>{
  if(!activeProfile)return;
@@ -576,7 +593,8 @@ function drawIdentity(profile) {
     $('identity-xp').textContent=profile.xp?.active?profile.xp.total+' XP Connect':'XP Connect : …';
   }
   const avatar=$('identity-avatar');avatar.hidden=!authorized;
-  if(authorized)paintAvatar(avatar,profile.avatar);
+  if(authorized){paintAvatar(avatar,profile.avatar);avatar.setAttribute('role','button');avatar.tabIndex=0;avatar.setAttribute('aria-label','Voir mes progrès');avatar.title='Voir mes progrès'}
+  else{avatar.removeAttribute('role');avatar.removeAttribute('tabindex');avatar.removeAttribute('aria-label');avatar.removeAttribute('title')}
   $('edit-avatar').hidden=!authorized;
   $('edit-avatar').textContent='🏅 Mes récompenses de profil';
   $('classLabel').textContent = allMode?'Toutes les applications · TEST':classId ? classLabel : 'Jeux';
