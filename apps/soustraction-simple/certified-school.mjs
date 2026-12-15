@@ -183,7 +183,7 @@ export function createCertifiedSubtraction({
    if(!live()||!run||!store||sending||finishing)return false;
    const q=run.questions[run.answers.length];
    if(!q||entry?.id!==q.id||!digits(entry.answer))return false;
-   const next={...run,answers:[...run.answers,{id:q.id,answer:entry.answer}]};
+   const next={...run,answers:[...run.answers,{id:q.id,answer:entry.answer,...(['none','hint'].includes(entry.pedagogicalAid)?{pedagogicalAid:entry.pedagogicalAid}:{})}]};
    const state=subtractionEndState(run.mode,next.answers,next.questions);
    if(!state||!store.save(next))return false;
    run=next;
