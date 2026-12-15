@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {injectNativeSubtractionProof} from '../apps/soustraction-simple/native-proof-adapter.mjs';
 import {normalizeAdditionFirstAttempt} from '../apps/objective-record/certified-addition.mjs';
 import {normalizeMultiFirstAttempt} from '../apps/objective-record/certified-multiple.mjs';
 import {normalizeExtendedAttempt} from '../apps/objective-record/certified-extended.mjs';
@@ -68,4 +69,25 @@ test('le patch 3 vies / Mort subite demeure compatible apres la preparation des 
   assert.ok(patched.includes('ruler+hint'));
   assert.match(patched,/MathasCertifiedExtendedAttempt/);
  }
+});
+
+test('Soustraction scolaire : la preuve certifiée intercepte 3 vies avant le moteur entraînement',()=>{
+ const wrapper=read('apps/soustraction-simple/index.html');
+ const start=wrapper.indexOf(' const patched=[');
+ const stop=wrapper.indexOf(' ];\n for(const [oldText,newText] of patched)',start);
+ assert.ok(start>=0&&stop>start,'greffes scolaires réelles détectées');
+ const changes=runInNewContext(wrapper.slice(start,stop+3)+'\npatched');
+ let engine=read('apps/soustraction-simple/game-original.html');
+ for(const [from,to] of changes){
+  assert.equal(engine.split(from).length,2,'une seule greffe native attendue');
+  engine=engine.replace(from,to);
+ }
+ const certified=injectNativeSubtractionProof(engine);
+ const certifiedBranch=certified.indexOf("if(proofFeed?.active&&proofFeed.run.mode==='three-lives')");
+ const freeBranch=certified.indexOf('// Trois vies : même moteur de vérification');
+ assert.ok(certifiedBranch>=0&&freeBranch>=0&&certifiedBranch<freeBranch,
+  'la capture doit passer avant le chemin natif non certifié');
+ const capture=certified.indexOf('proofFeed.receiver.record({id:state.__mathasProofId');
+ assert.ok(capture>=0&&capture<freeBranch,'enregistrer les premiers essais avant les trois vies');
+ assert.match(certified,/if\(session.mode==='three-lives'\)/,'mode libre intact');
 });
