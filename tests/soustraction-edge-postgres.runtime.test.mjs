@@ -25,7 +25,7 @@ const AUTH='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const SUB='soustraction-ecrite-simple';
 const ADD='addition-ecrite-simple';
 const blob=readFileSync(new URL('../supabase/functions/connect-results/index.ts',import.meta.url),'utf8');
-const source=stripTypeScriptTypes(blob.replace(/^import .*;\n/,''),{mode:'strip'});
+const source=stripTypeScriptTypes(blob.replace(/^import .*;\r?\n/gm,''),{mode:'strip'});
 const uuid=n=>'bbbbbbbb-bbbb-4bbb-8bbb-'+String(n).padStart(12,'0');
 
 const db=pg?new pg.Client({
