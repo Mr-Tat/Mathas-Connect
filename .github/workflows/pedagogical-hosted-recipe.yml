@@ -1,0 +1,175 @@
+name: Recette hébergée isolée — résultats pédagogiques
+on:
+  push:
+    branches: [recipe/pedagogical-results-hosted-20261215]
+    paths: ['.github/workflows/pedagogical-hosted-recipe.yml']
+permissions:
+  contents: read
+jobs:
+  hosted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/mathas-recipe" --no-audit --no-fund playwright@1.56.1
+      - name: Real Auth and Chromium, synthetic class only
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {randomUUID,randomBytes} from 'node:crypto';
+          import {createServer} from 'node:http';
+          import {readFile} from 'node:fs/promises';
+          import {pathToFileURL} from 'node:url';
+          const {chromium}=await import(pathToFileURL(process.env.RUNNER_TEMP+'/mathas-recipe/node_modules/playwright/index.mjs').href);
+          const base='https://awmhpfofacaglewammxt.supabase.co', pub='sb_publishable_oI2Pyl3kXzmLkK-CBnw9Nw_66a4fZgM';
+          const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
+          assert.ok(secret,'Existing backup service secret required');
+          const uuid=randomUUID, cid=uuid(), other=uuid(), a=uuid(), b=uuid(), run=uuid(), slug='class-'+cid.replaceAll('-','');
+          const app='addition-ecrite-simple', title='RECETTE FICTIVE '+run.slice(0,8);
+          const names=['Fictif Alpha '+run.slice(0,8),'Fictif Beta '+run.slice(0,8)];
+          const apps=[app,'addition-ecrite-multiple','multiplication-ecrite-simple','soustraction-ecrite-simple','melange-calculs-ecrits','abaque-longueurs','milieu-segment'];
+          const serviceHeaders={apikey:secret,'content-type':'application/json',Prefer:'return=minimal'};
+          if(!secret.startsWith('sb_secret_'))serviceHeaders.Authorization='Bearer '+secret;
+          const publicHeaders={apikey:pub,'content-type':'application/json'};
+          let teacher,sessionT,sessionA,sessionB,browser,server,stage='setup';
+          const made={teacher:false,classes:false,pupils:false,preset:false};
+          async function call(path,method='GET',body,headers=serviceHeaders){
+            const res=await fetch(base+path,{method,headers,...(body===undefined?{}:{body:JSON.stringify(body)})});
+            const data=await res.json().catch(()=>null);
+            if(!res.ok)throw Error(method+' '+path.split('?')[0]+' HTTP '+res.status+' '+(data?.code||''));
+            return data;
+          }
+          const rest=(t,method='GET',body,filter='')=>call('/rest/v1/'+t+filter,method,body);
+          const cleanupErrors=[];
+          const clean=async(t,filter)=>{try{await rest(t,'DELETE',undefined,filter)}catch{cleanupErrors.push(t)}};
+          const classFilter='?class_id=in.('+cid+','+other+')';
+          const pupilFilter='?student_id=in.('+a+','+b+')';
+          const ids='?id=in.('+a+','+b+')';
+          const authUser=s=>s?.user?.id;
+          try{
+            const password=randomBytes(32).toString('hex'), email='mathas-recipe-'+run+'@example.invalid';
+            const created=await call('/auth/v1/admin/users','POST',{email,password,email_confirm:true,user_metadata:{recipe:run}});
+            teacher=created.id;assert.ok(teacher);
+            sessionT=await call('/auth/v1/token?grant_type=password','POST',{email,password},publicHeaders);
+            sessionA=await call('/auth/v1/signup','POST',{data:{recipe:run,kind:'pupil-a'}},publicHeaders);
+            sessionB=await call('/auth/v1/signup','POST',{data:{recipe:run,kind:'pupil-b'}},publicHeaders);
+            assert.equal(sessionT.user.is_anonymous,false);
+            assert.equal(sessionA.user.is_anonymous,true);assert.equal(sessionB.user.is_anonymous,true);
+            const test=await rest('connect_classes','GET',undefined,'?id=eq.4bf3400d-a315-4ea4-a2f3-afaca24dc9b9&select=year_id');
+            assert.equal(test.length,1);
+            await rest('connect_teachers','POST',{auth_user_id:teacher});made.teacher=true;
+            await rest('connect_classes','POST',[{id:cid,year_id:test[0].year_id,name:title,created_by:teacher},{id:other,year_id:test[0].year_id,name:title+' B',created_by:teacher}]);made.classes=true;
+            // Do not assume a trigger did not create an owner permission.
+            await rest('connect_class_permissions','DELETE',undefined,'?class_id=eq.'+other+'&teacher_id=eq.'+teacher);
+            const perms=await rest('connect_class_permissions','GET',undefined,'?class_id=eq.'+cid+'&teacher_id=eq.'+teacher);
+            if(perms.length)await rest('connect_class_permissions','PATCH',{can_manage:true,can_view_results:true},'?class_id=eq.'+cid+'&teacher_id=eq.'+teacher);
+            else await rest('connect_class_permissions','POST',{class_id:cid,teacher_id:teacher,can_manage:true,can_view_results:true});
+            await rest('connect_students','POST',[{id:a,display_name:names[0],projection_opt_in:false},{id:b,display_name:names[1],projection_opt_in:false}]);made.pupils=true;
+            await rest('connect_enrollments','POST',[{class_id:cid,student_id:a},{class_id:cid,student_id:b}]);
+            const now=new Date().toISOString();
+            await rest('connect_devices','POST',[{auth_user_id:authUser(sessionA),student_id:a,state:'approved',approved_at:now,approved_by:teacher},{auth_user_id:authUser(sessionB),student_id:b,state:'approved',approved_at:now,approved_by:teacher}]);
+            const presets=await rest('connect_hub_presets','GET',undefined,'?slug=eq.'+slug);
+            if(!presets.length)await rest('connect_hub_presets','POST',{slug,label:title});made.preset=true;
+            const entries=await rest('connect_hub_preset_entries','GET',undefined,'?preset_slug=eq.'+slug+'&app_key=eq.'+app);
+            if(entries.length)await rest('connect_hub_preset_entries','PATCH',{visible:true},'?preset_slug=eq.'+slug+'&app_key=eq.'+app);
+            else await rest('connect_hub_preset_entries','POST',{preset_slug:slug,app_key:app,section:'calculs',visible:true});
+            console.log('OK: Auth réelle, deux élèves fictifs, professeur et classe isolée');
+            stage='browser';
+            server=createServer(async(req,res)=>{
+              const path=new URL(req.url,'http://127.0.0.1').pathname;
+              if(path==='/'){res.writeHead(200,{'content-type':'text/html'});res.end('<!doctype html><meta charset="utf-8"><div id="teacher"></div><div id="student"></div><script type="module">import {mountTeacherResults,renderStudentResults} from "/pedagogical-results-ui.mjs";window.recipe={mountTeacherResults,renderStudentResults};</script>');return}
+              if(!['/pedagogical-results-ui.mjs','/pedagogical-results-model.mjs'].includes(path)){res.writeHead(404);res.end();return}
+              res.writeHead(200,{'content-type':'text/javascript'});res.end(await readFile('.'+path));
+            });
+            await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+            browser=await chromium.launch({channel:'chrome',headless:true});
+            const page=await browser.newPage();
+            await page.goto('http://127.0.0.1:'+server.address().port);
+            await page.waitForFunction(()=>!!window.recipe);
+            const edge=async(session,fn,body)=>page.evaluate(async({base,pub,token,fn,body})=>{
+              const res=await fetch(base+'/functions/v1/'+fn,{method:'POST',headers:{apikey:pub,authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(body)});
+              return {status:res.status,data:await res.json().catch(()=>null)};
+            },{base,pub,token:session.access_token,fn,body});
+            const read=(session,action,more={})=>edge(session,'connect-results',{action,classId:cid,...more});
+            const okay=(r,tag)=>{assert.equal(r.status,200,tag+' HTTP '+r.status+' '+(r.data?.error||''));assert.equal(r.data.ok,true,tag);return r.data};
+            stage='certified proof';
+            const proof=okay(await edge(sessionA,'connect-objective-record-school',{action:'start-proof-v2',classId:cid,appKey:app,level:1,total:4}),'start');
+            const answers=proof.questions.map((q,i)=>{
+              const digits=String(q.a+q.b).split('').reverse();
+              const carries=Array.from({length:String(q.a).length},(_,j)=>{
+                if(!j)return '';const p=10**j;return String(Math.floor((q.a%p+q.b%p)/p)||'');
+              });
+              if(i===3)digits[0]=String((Number(digits[0])+1)%10);
+              return {id:q.id,digits,carries,pedagogicalAid:['none','ruler','ruler+hint','none'][i]};
+            });
+            const finish={action:'finish-proof-v2',classId:cid,appKey:app,sessionId:proof.sessionId,answers};
+            const ack=okay(await edge(sessionA,'connect-objective-record-school',finish),'finish');
+            assert.equal(ack.verifiedScore,3);assert.equal(ack.proofVerified,true);
+            okay(await edge(sessionA,'connect-objective-record-school',finish),'idempotent finish');
+            const consents=await rest('connect_projection_score_consents','GET',undefined,'?class_id=eq.'+cid+'&student_id=eq.'+a+'&select=student_id');
+            assert.equal(consents.length,0);
+            stage='privacy and seven applications';
+            const own=okay(await read(sessionA,'student-pedagogical',{studentId:b}),'own');
+            assert.equal(own.apps.length,7);
+            const report=own.apps.find(x=>x.appKey===app);
+            assert.equal(report.summary.attempted,4);assert.equal(report.summary.correct,3);
+            assert.equal(report.summary.success.none,1);assert.equal(report.summary.success.ruler,1);
+            assert.equal(report.summary.success['ruler+hint'],1);assert.equal(report.summary.incorrect,1);
+            assert.equal(report.recent.length,1);
+            assert.ok(!('students' in own)&&!('classSummary' in own));
+            const second=okay(await read(sessionB,'student-pedagogical',{studentId:a}),'second pupil');
+            assert.ok(second.apps.every(x=>x.summary.attempted===0));
+            assert.equal((await read(sessionB,'teacher-pedagogical',{appKey:app})).status,403);
+            assert.equal((await read(sessionA,'student-pedagogical',{classId:other})).status,403);
+            assert.equal((await read(sessionT,'teacher-pedagogical',{classId:other,appKey:app})).status,403);
+            for(const appKey of apps){
+              const data=okay(await read(sessionT,'teacher-pedagogical',{appKey}),'teacher '+appKey);
+              assert.equal(data.students.length,2);
+              assert.deepEqual(data.students.map(s=>s.id).sort(),[a,b].sort());
+              assert.equal(data.classSummary.students,appKey===app?1:0);
+            }
+            const direct=await page.evaluate(async({base,pub,token,cid})=>{
+              const res=await fetch(base+'/rest/v1/connect_pedagogical_results_v1?class_id=eq.'+cid,{headers:{apikey:pub,authorization:'Bearer '+token}});return res.status;
+            },{base,pub,token:sessionA.access_token,cid});
+            assert.ok([401,403,404].includes(direct),'Direct raw view must be denied');
+            stage='real browser UI';
+            await page.evaluate(({own,base,pub,token,cid,app})=>{
+              window.recipe.renderStudentResults(document.querySelector('#student'),own);
+              window.recipe.mountTeacherResults(document.querySelector('#teacher'),{initialApp:app,load:async q=>{
+                const r=await fetch(base+'/functions/v1/connect-results',{method:'POST',headers:{apikey:pub,authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({action:'teacher-pedagogical',classId:cid,...q})});
+                if(!r.ok)throw Error('teacher request');return r.json();
+              }});
+            },{own,base,pub,token:sessionT.access_token,cid,app});
+            await page.locator('#teacher').getByText(names[0],{exact:true}).waitFor();
+            assert.equal(await page.locator('#student').getByText('Mes progrès',{exact:true}).count(),1);
+            assert.equal(await page.locator('#student').locator('details').count(),7);
+            assert.equal(await page.locator('#student').getByText(names[1],{exact:true}).count(),0);
+            console.log('OK: preuve certifiée 3/4, aides simple et combinée, doublon, sans consentement projection, lecture sept apps, isolement JWT, refus vue brute, vrai Chromium professeur/élève');
+          }catch(e){console.error('RECETTE FAILED at '+stage+': '+String(e.message).slice(0,220));process.exitCode=1}
+          finally{
+            await browser?.close().catch(()=>{});server?.close();
+            // The IDs are freshly generated for THIS run; no real records are queried or modified.
+            for(const s of [sessionA,sessionB,sessionT])if(s?.access_token)await call('/auth/v1/logout?scope=global','POST',{}, {...publicHeaders,Authorization:'Bearer '+s.access_token}).catch(()=>{});
+            if(made.pupils){
+              for(const table of ['connect_projection_score_consents','connect_projection_score_events','connect_objective_record_school_receipts','connect_objective_record_school_proof_sessions','connect_objective_record_school_extended_sessions','connect_attempts','connect_states','connect_devices','connect_enrollments'])await clean(table,pupilFilter);
+              await clean('connect_students',ids);
+            }
+            if(made.preset)await clean('connect_hub_presets','?slug=eq.'+slug);
+            if(made.classes){
+              for(const table of ['connect_projection_score_periods','connect_projection_settings','connect_abaque_classes','connect_milieu_classes','connect_class_permissions'])await clean(table,classFilter);
+              await clean('connect_classes','?id=in.('+cid+','+other+')');
+            }
+            if(made.teacher)await clean('connect_teachers','?auth_user_id=eq.'+teacher);
+            for(const id of [authUser(sessionA),authUser(sessionB),teacher].filter(Boolean)){
+              try{await call('/auth/v1/admin/users/'+id,'DELETE')}catch{cleanupErrors.push('auth.users')}
+            }
+            if(cleanupErrors.length){console.error('Cleanup incomplete: '+cleanupErrors.join(',')+' synthetic IDs: '+JSON.stringify({cid,other,a,b,teacher,authA:authUser(sessionA),authB:authUser(sessionB),slug}));process.exitCode=1}
+            else console.log('OK: synthetic fixtures removed; no real pupil or class modified');
+          }
+          JS
