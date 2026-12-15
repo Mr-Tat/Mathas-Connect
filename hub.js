@@ -487,7 +487,15 @@ $('avatar-progress-button').onclick=async()=>{
   const response=await fetch(url+'/functions/v1/connect-results',{method:'POST',cache:'no-store',headers:{apikey:key,authorization:'Bearer '+session.access_token,'content-type':'application/json'},body:JSON.stringify({action:'student-pedagogical',classId})});
   const data=await response.json();
   if(!response.ok||!data.ok)throw Error(data.error||'unavailable');
-  if(mine===progressTicket&&activeProfile===profile&&!root.hidden)renderStudentResults(root,data,{loadState:async appKey=>{
+  if(mine===progressTicket&&activeProfile===profile&&!root.hidden)renderStudentResults(root,data,{isCurrent:()=>mine===progressTicket&&activeProfile===profile&&!root.hidden,loadPeriod:async from=>{
+   if(mine!==progressTicket||activeProfile!==profile||root.hidden)throw Error('profile_changed');
+   const {data:{session:current}}=await sb.auth.getSession();
+   if(!current?.user||current.user.id!==session.user.id)throw Error('profile_changed');
+   const result=await fetch(url+'/functions/v1/connect-results',{method:'POST',cache:'no-store',headers:{apikey:key,authorization:'Bearer '+current.access_token,'content-type':'application/json'},body:JSON.stringify({action:'student-pedagogical',classId,from})});
+   const payload=await result.json();
+   if(!result.ok||!payload.ok||mine!==progressTicket||activeProfile!==profile||root.hidden)throw Error('unavailable');
+   return payload;
+  },loadState:async appKey=>{
    if(mine!==progressTicket||activeProfile!==profile||root.hidden)throw Error('profile_changed');
    const {data:{session:current}}=await sb.auth.getSession();
    if(!current?.user||current.user.id!==session.user.id)throw Error('profile_changed');
