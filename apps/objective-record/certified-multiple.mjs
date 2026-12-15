@@ -29,7 +29,7 @@ export function normalizeMultiFirstAttempt(raw,q,level){
   ||!raw.digits.every(v=>typeof v==='string'&&/^[0-9]?$/.test(v))
   ||!raw.carries.every(v=>typeof v==='string'&&/^[0-5]?$/.test(v))
   ||!['','0'].includes(raw.carries[0]))return null;
- return Object.freeze({id:raw.id,digits:[...raw.digits],carries:[...raw.carries],...(['none','hint','table','table+hint'].includes(raw.pedagogicalAid)?{pedagogicalAid:raw.pedagogicalAid}:{})});
+ return Object.freeze({id:raw.id,digits:[...raw.digits],carries:[...raw.carries],...(['none','hint','ruler','ruler+hint','table','table+hint'].includes(raw.pedagogicalAid)?{pedagogicalAid:raw.pedagogicalAid}:{})});
 }
 // Uniquement pour restituer l'affichage natif après F5. Le serveur reste
 // l'unique autorité pour les résultats, les déblocages, les coupes et les XP.
