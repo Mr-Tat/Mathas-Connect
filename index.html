@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./style.css?v=20261126-progression-milieu-v3-deux-etapes-20261201-apps-compact-v2-20261204-abaque-modes">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://awmhpfofacaglewammxt.supabase.co" crossorigin>
-  <script type="module" src="./app.js?v=20261208-abaque-decimal-v6"></script>
+  <link rel="stylesheet" href="./pedagogical-results.css?v=1"><script type="module" src="./app.js?v=20261215-pedagogical-v1"></script>
 <link rel="stylesheet" href="./join-avatar.css?v=20261103-cadres-v4">
 <link rel="stylesheet" href="./student-entry-dark.css?v=20261026go2">
 <script type="module" src="./join-avatar.js?v=20261103-profile-rewards-v1"></script>
@@ -171,7 +171,7 @@
       <div class="teacher-section" id="teacher-results" hidden>
         <div class="teacher-section-heading"><h2>Résultats des élèves</h2><button type="button" class="teacher-quiet" data-teacher-tab="home">← Accueil</button></div>
         <div class="results-class-banner"><label for="results-class-selector">CLASSE CONSULTÉE</label><select id="results-class-selector" aria-label="Changer la classe des résultats"><option value="">Choisir une classe</option></select><p id="teacher-results-context" class="teacher-context">Résultats de la classe sélectionnée.</p></div>
-      <section id="results-section" aria-label="Résultats de la classe">
+      <div class="pedag-toolbar"><button id="results-pedagogical-toggle" type="button" class="soft" aria-pressed="false">Résultats pédagogiques (candidat)</button></div><section id="pedagogical-results-section" aria-label="Résultats pédagogiques" hidden></section><section id="results-section" aria-label="Résultats de la classe">
         <div class="heading-row"><h2>Résultats des élèves</h2><button id="results-refresh" class="soft" type="button">Actualiser les résultats</button><button id="results-backup" class="soft" type="button" title="Sauvegarde privée contenant les noms et résultats des élèves">Exporter une sauvegarde</button></div>
         <p id="results-backup-reminder" class="hint" role="status">Sauvegarde hebdomadaire conseillée.</p>
         <div class="results-app-toolbar"><label for="results-app">Application</label><select id="results-app"><option value="__summary__">Résumé — toutes les applications</option><option value="addition-ecrite-simple">Addition écrite simple</option><option value="multiplication-ecrite-simple">Multiplication écrite simple</option><option value="soustraction-ecrite-simple">Soustraction écrite</option></select><button type="button" id="results-class-restart" class="results-restart-button" hidden>↻ Recommencer toute la classe</button></div>
