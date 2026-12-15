@@ -23,6 +23,7 @@ begin
  return '{"ok":true,"duplicate":false}';
 end $$;
 \ir ../supabase/pedagogical-results/mixed-capture-v1.sql
+\ir ../supabase/pedagogical-results/written-capture-v1.sql
 \ir ../supabase/pedagogical-results/read-v1.sql
 insert into public.connect_objective_record_school_proof_sessions values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000020','addition-ecrite-simple',1,4,now(),'{"proofVerified":true,"verifiedScore":3}'),
@@ -67,4 +68,14 @@ begin
  insert into public.connect_school_start_tickets values(evt,student,'00000000-0000-4000-8000-000000000020','melange-calculs-ecrits','{"level":2,"mode":"sudden","operationsSelectedAtStart":["add","mul"]}');
  if not exists(select 1 from public.connect_pedagogical_results_v1 where event_id=evt and attempted=3 and correct=2 and points is null) then raise exception 'private result without projection';end if;
  if data->'success'<>'{"ruler":1,"table":1}' or data->'failed'<>'{"none":1}' or data->'operations'->'add'<>'{"attempted":2,"correct":1}' then raise exception 'mixed capture';end if;
+end $$;
+
+do $$
+begin
+ if not public.connect_written_item_correct_v1('addition-ecrite-simple','{"a":"27","b":"18"}','{"digits":["5","4"],"carries":["","1"]}') then raise exception 'addition correct';end if;
+ if public.connect_written_item_correct_v1('addition-ecrite-simple','{"a":"27","b":"18"}','{"digits":["5","4"],"carries":["",""]}') then raise exception 'missing carry';end if;
+ if not public.connect_written_item_correct_v1('addition-ecrite-multiple','{"addends":["27","18","35"]}','{"digits":["0","8"],"carries":["","2"]}') then raise exception 'multiple correct';end if;
+ if not public.connect_written_item_correct_v1('multiplication-ecrite-simple','{"a":"23","m":4}','{"digits":["2","9"],"carries":["",""]}') then raise exception 'mul optional carry';end if;
+ if public.connect_written_item_correct_v1('multiplication-ecrite-simple','{"a":"23","m":4}','{"digits":["2","9"],"carries":["","2"]}') then raise exception 'mul incorrect carry';end if;
+ if not public.connect_written_item_correct_v1('soustraction-ecrite-simple','{"a":"34","b":"12"}','{"answer":"22"}') then raise exception 'sub correct';end if;
 end $$;
