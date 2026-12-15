@@ -64,7 +64,7 @@
    ' if(s.proofId&&!s.proofCaptured){',
    '  s.proofCaptured=true;',
    '  window.MathasCertifiedExtendedAttempt?.({id:s.proofId,',
-   '   digits:[...s.answerValues],carries:[...s.carryValues],pedagogicalAid:s.__pedagogicalHint?\'hint\':\'none\'});',
+   '   digits:[...s.answerValues],carries:[...s.carryValues],pedagogicalAid:s.__pedagogicalRuler?(s.__pedagogicalHint?\'ruler+hint\':\'ruler\'):(s.__pedagogicalHint?\'hint\':\'none\')});',
    ' }',
    '}'
   ].join('\n');
