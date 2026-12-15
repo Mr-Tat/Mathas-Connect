@@ -77,3 +77,6 @@
 .pedag-class-table .pedag-class-total .pedag-bar{height:24px}
 .pedag-class-table .pedag-class-total td>small{font-weight:700;color:#fff}
 #results-pedagogical-toggle{font-size:.8rem;padding:.3rem .55rem}
+
+/* L'ancienne fiche ajoute une marge importante au titre ; ne pas la reporter sur le bandeau. */
+.results-detail-block.pedag-individual-card[data-empty="true"] h3{margin:0!important}
