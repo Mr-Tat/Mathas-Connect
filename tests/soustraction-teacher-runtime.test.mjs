@@ -2,16 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {APP_TITLES,HELP_LABELS} from '../pedagogical-results-model.mjs';
 
 const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const start=app.indexOf('function showOverviewDetail(');
 const end=app.indexOf('async function showResults()',start);
 assert.ok(start>=0&&end>start,'fonction de résultats professeur identifiable');
 const functionSource=app.slice(start,end);
+// Exécuter le vrai composant partagé et la vraie fonction professeur dans le même DOM fictif.
+const uiSource=readFileSync(new URL('../pedagogical-results-ui.mjs',import.meta.url),'utf8')
+ .replace(/^import .*;\s*$/m,'').replace(/^export /gm,'');
 
 function node(tag){
  return {
-  tag,children:[],textContent:'',className:'',hidden:false,
+  tag,children:[],textContent:'',className:'',hidden:false,style:{},isConnected:false,
+  classList:{add(){}},addEventListener(){},setAttribute(){},
   append(...items){this.children.push(...items)},
   replaceChildren(...items){this.children=items}
  };
@@ -21,13 +26,14 @@ function setup(){
  const $=id=>{if(!ids.has(id))ids.set(id,node('div'));return ids.get(id)};
  const restartCalls=[];
  const context=vm.createContext({
-  document:{createElement:node},$,mixedAllowed:()=>false,
+  document:{createElement:node,createTextNode:t=>({...node('#text'),textContent:t})},$,mixedAllowed:()=>false,
+  additionMultipleAllowed:k=>k==='addition-ecrite-multiple',APP_TITLES,HELP_LABELS,
+  resultCall:async()=>({students:[]}),
   detachResultsOverviewSticky:()=>{},
-  makeOverviewCell:()=>node('summary'),
   addParcoursControls:(...a)=>restartCalls.push(a),
   String
  });
- vm.runInContext(functionSource+';globalThis.showOverviewDetailRun=showOverviewDetail;',context);
+ vm.runInContext(uiSource+'\n'+functionSource+';globalThis.showOverviewDetailRun=showOverviewDetail;',context);
  const walk=n=>[n,...n.children.flatMap(walk)];
  return {view:context.showOverviewDetailRun,ids,$,restartCalls,walk};
 }
@@ -63,6 +69,24 @@ test('tableau professeur Addition : aucune colonne technique Soustraction ajout�
  assert.equal(rows[0].children.length,7);
  assert.equal(rows[1].children.length,7);
  assert.equal(h.restartCalls[0][3],'addition-ecrite-simple');
+});
+
+test('tableau professeur Addition multiple : records HARD et gestion ciblée conservés',()=>{
+ const h=setup();
+ const person={...student,apps:[{appKey:'addition-ecrite-multiple',state:student.apps[1].state}]};
+ h.view(person,[{app_key:'addition-ecrite-multiple',title:'Addition multiple'}],true);
+ const rows=h.walk(h.$('results-student-content')).filter(n=>n.tag==='tr');
+ assert.equal(rows.length,4);
+ assert.deepEqual(rows[1].children.map(n=>n.textContent),['Niveau 1','4/4','—','—','5','2','3/5']);
+ assert.equal(h.restartCalls.length,1);
+ assert.equal(h.restartCalls[0][3],'addition-ecrite-multiple');
+});
+test('fiche globale : sept applications et aucun bouton de redémarrage global',()=>{
+ const h=setup();
+ h.view(student,[],false);
+ const sections=h.walk(h.$('results-student-content')).filter(n=>n.tag==='section');
+ assert.equal(sections.length,Object.keys(APP_TITLES).length);
+ assert.equal(h.restartCalls.length,0);
 });
 
 test('GLOBAL : lien de test Soustraction réservé au profil Monsieur T et à la classe choisie',()=>{

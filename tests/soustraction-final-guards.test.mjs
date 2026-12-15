@@ -40,9 +40,10 @@ test('le mode HOLD de Soustraction demeure invisible avant activation serveur',(
 test('tableau professeur : Soustraction utilise un indicateur défini et ses deux méthodes',()=>{
  const start=app.indexOf('function showOverviewDetail('),end=app.indexOf('async function showResults()',start);
  assert.ok(start>=0 && end>start);
- const detail=app.slice(start,end);
- assert.match(detail,/const isSubtraction=app\.app_key==='soustraction-ecrite-simple'/);
- assert.match(detail,/isSubtraction\?\['Mort subite · Compensation','Mort subite · Emprunt direct'\]/);
- assert.match(detail,/\['addBottom','takeTop'\]\.map\(m=>state\.suddenMethods/);
+ const detail=app.slice(start,end),records=text('../pedagogical-results-ui.mjs');
+ assert.match(detail,/renderIndividualCard\(\{appKey:key,title:app\.title,state/);
+ assert.match(records,/const sub=appKey==='soustraction-ecrite-simple'/);
+ assert.match(records,/sub\?\['Mort subite · Compensation','Mort subite · Emprunt direct'\]/);
+ assert.match(records,/\['addBottom','takeTop'\]\.map\(m=>state\.suddenMethods/);
  assert.ok(app.includes("'Soustraction':'Multiplication')+' écrite (sauvegarde rev."));
 });
