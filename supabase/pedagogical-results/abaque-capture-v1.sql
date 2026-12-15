@@ -8,10 +8,10 @@ returns boolean language sql immutable set search_path=pg_catalog,public as $$
   or jsonb_typeof(p->'failed') is distinct from 'object' then false
  else
   not exists(select 1 from jsonb_each(p->'success') x(k,v)
-     where k not in ('none','unknown','assisted-unknown','abaque','virgule','abaque+virgule','manip','decomp','decomp+manip','table','ruler','hint','table+hint')
+     where k not in ('none','unknown','assisted-unknown','abaque','virgule','abaque+virgule','manip','decomp','decomp+manip','table','ruler','hint','table+hint','ruler+hint')
        or jsonb_typeof(v) is distinct from 'number' or v::text !~ '^[0-9]{1,16}$')
   and not exists(select 1 from jsonb_each(p->'failed') x(k,v)
-     where k not in ('none','unknown','assisted-unknown','abaque','virgule','abaque+virgule','manip','decomp','decomp+manip','table','ruler','hint','table+hint')
+     where k not in ('none','unknown','assisted-unknown','abaque','virgule','abaque+virgule','manip','decomp','decomp+manip','table','ruler','hint','table+hint','ruler+hint')
        or jsonb_typeof(v) is distinct from 'number' or v::text !~ '^[0-9]{1,16}$')
   and (select coalesce(sum(case when v::text ~ '^[0-9]{1,16}$' then v::text::numeric else -1 end),0) from jsonb_each(p->'success') x(k,v))=good
   and (select coalesce(sum(case when v::text ~ '^[0-9]{1,16}$' then v::text::numeric else -1 end),0) from jsonb_each(p->'failed') x(k,v))=total-good
