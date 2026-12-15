@@ -62,3 +62,21 @@
 
 .pedag-period{display:flex;align-items:center;gap:.45rem;font-size:.85rem;font-weight:600;flex-wrap:wrap}
 .pedag-period select{width:auto;max-width:100%;min-width:145px;font-size:.85rem}
+
+/* Synthèse principale et bandeaux réellement vides — ergonomie v3. */
+.pedag-summary-legend{margin:0;gap:.3rem .8rem;font-size:.75rem}
+.pedag-individual-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-width:0}
+.pedag-individual-heading h3{min-width:0;overflow-wrap:anywhere}
+.pedag-empty-label{font-size:.75rem;white-space:nowrap;flex-shrink:0}
+.pedag-individual-card[data-empty="true"]{padding:.32rem .55rem;margin:.12rem 0;gap:.2rem;background:#87919a0b;border-color:#87919a55}
+.pedag-individual-card[data-empty="true"] .pedag-individual-heading{opacity:.72}
+.pedag-individual-card[data-empty="true"] h3{font-size:.82rem;font-weight:600;margin:0}
+.pedag-individual-overview[hidden],.pedag-individual-fold[hidden],.pedag-empty-label[hidden]{display:none!important}
+.pedag-class-table .pedag-class-total>th,.pedag-class-table .pedag-class-total>td{background:#29445b;color:#fff;font-weight:800;border-top:2px solid #42b0d4;border-bottom:3px solid #42b0d4;padding:.8rem .5rem}
+.pedag-class-table .pedag-class-total>th:first-child{background:#152b40;font-size:1.04rem}
+.pedag-class-table .pedag-class-total .pedag-bar{height:24px}
+.pedag-class-table .pedag-class-total td>small{font-weight:700;color:#fff}
+#results-pedagogical-toggle{font-size:.8rem;padding:.3rem .55rem}
+
+/* L'ancienne fiche ajoute une marge importante au titre ; ne pas la reporter sur le bandeau. */
+.results-detail-block.pedag-individual-card[data-empty="true"] h3{margin:0!important}

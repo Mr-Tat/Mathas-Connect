@@ -1,4 +1,4 @@
-import {mountTeacherResults,renderIndividualCard,individualConvention} from './pedagogical-results-ui.mjs?v=20261215-individual-v2';
+import {mountTeacherResults,renderIndividualCard,individualConvention,individualLegend} from './pedagogical-results-ui.mjs?v=20261215-individual-v3';
 import {APP_TITLES} from './pedagogical-results-model.mjs';
 import {installMilieuProfessor} from './milieu-professor.mjs?v=20261130-rejeu-xp-v1';
 import {avatarGlyph,avatarColor} from './avatar-catalog.js';
@@ -707,7 +707,7 @@ function showOverviewDetail(person,apps,focusedApp=false){
  $('results-back').textContent='← Retour au tableau récapitulatif';
  $('results-list').hidden=true;$('results-detail').hidden=false;
  const target=$('results-student-content'),classId=$('class-selector').value;
- target.replaceChildren(individualConvention());
+ target.replaceChildren(individualLegend(),individualConvention());
  const ordered=focusedApp?apps:[...apps,...Object.entries(APP_TITLES).filter(([key])=>!apps.some(a=>a.app_key===key)).map(([app_key,title])=>({app_key,title}))];
  for(const app of ordered){
   const key=app.app_key,state=person.apps?.find(x=>x.appKey===key)?.state;
@@ -724,7 +724,7 @@ function showOverviewDetail(person,apps,focusedApp=false){
  }
 }
 // Vue additive, ancienne interface et réglages intégralement conservés.
-let pedagogicalMode=false,detachPedagogical=()=>{};
+let pedagogicalMode=true,detachPedagogical=()=>{};
 $('results-pedagogical-toggle').onclick=()=>run(async()=>{
  pedagogicalMode=!pedagogicalMode;
  await showResults();
@@ -732,7 +732,7 @@ $('results-pedagogical-toggle').onclick=()=>run(async()=>{
 async function showResults(){
  detachPedagogical();detachPedagogical=()=>{};
  $('results-pedagogical-toggle').setAttribute('aria-pressed',String(pedagogicalMode));
- $('results-pedagogical-toggle').textContent=pedagogicalMode?'← Ancienne vue / sauvegardes / records':'Résultats pédagogiques';
+ $('results-pedagogical-toggle').textContent=pedagogicalMode?'Ancienne vue · gestion, sauvegardes et records':'Retour aux résultats pédagogiques';
  $('results-section').hidden=pedagogicalMode;
  $('pedagogical-results-section').hidden=!pedagogicalMode;
  if(pedagogicalMode){
