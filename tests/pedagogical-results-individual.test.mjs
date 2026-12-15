@@ -58,6 +58,7 @@ test('vraies cartes : vide compact confirmé, résultat visible, historique et e
   const empty=renderIndividualCard({appKey:'addition-ecrite-simple',report:{summary:{attempted:0}}});
   assert.equal(empty.attrs['data-empty'],'true');
   assert.equal(walk(empty).find(n=>n.tag==='details').hidden,true);
+  assert.equal(walk(empty).find(n=>n.className==='pedag-individual-detail').children.length,0);
   assert.equal(walk(empty).find(n=>n.className==='pedag-empty-label').hidden,false);
   assert.equal(walk(empty).some(n=>n.textContent==='3 derniers résultats'),false);
   const report={summary:{attempted:4,successRate:.75,proportions:{none:.75,error:.25},success:{none:3},failed:{},incorrect:1},groups:[],recent:[]};

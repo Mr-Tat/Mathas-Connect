@@ -158,6 +158,7 @@ export function renderIndividualCard({appKey,title,report=null,state,loadReport,
  }
  function drawDetail(){
   body.replaceChildren();
+  if(fold.hidden)return;
   if(state)body.append(legacyDetails(state,appKey));
   else if(stateStatus==='loading')body.append(el('p','Lecture des anciens records…'));
   else if(stateStatus==='error')body.append(el('p','Anciens records momentanément indisponibles.'));
