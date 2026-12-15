@@ -18,20 +18,23 @@ with written as (
   and s.result->>'verifiedScore' ~ '^[0-9]{1,8}$' and s.result->>'attempted' ~ '^[0-9]{1,8}$'
 ),
 mixed as (
- select e.event_id,e.student_id,e.class_id,e.app_key,e.game_mode mode,
-  t.game_config->>'level' level,e.played_at at,
-  case when e.game_mode='classic' then e.game_total::bigint end planned,
-  case when e.game_mode='classic' then e.game_total::bigint
-       when e.game_mode in ('three-lives','hard-three-lives') then e.game_score::bigint+3
-       when e.game_mode in ('sudden','hard') then e.game_score::bigint+1 end attempted,
-  e.game_score::bigint correct,e.game_points::bigint points,m.pedagogical,
+ select m.event_id,m.student_id,t.class_id,t.app_key,t.game_config->>'mode' mode,
+  t.game_config->>'level' level,m.created_at at,
+  case when t.game_config->>'mode'='classic' then (t.game_config->>'total')::bigint end planned,
+  coalesce((m.pedagogical->>'attempted')::bigint,
+   case when e.game_mode='classic' then e.game_total::bigint
+        when e.game_mode in ('three-lives','hard-three-lives') then e.game_score::bigint+3
+        when e.game_mode in ('sudden','hard') then e.game_score::bigint+1 end) attempted,
+  coalesce((m.pedagogical->>'correct')::bigint,e.game_score::bigint) correct,
+  e.game_points::bigint points,m.pedagogical,
   (select string_agg(op,'+' order by op) from jsonb_array_elements_text(t.game_config->'operationsSelectedAtStart') a(op)) activity
- from public.connect_projection_score_events e
- join public.connect_school_start_tickets t on t.event_id=e.event_id and t.student_id=e.student_id
-  and t.class_id=e.class_id and t.app_key=e.app_key
- join public.connect_mixed_receipts m on m.event_id=e.event_id and m.student_id=e.student_id
- where e.app_key='melange-calculs-ecrits'
-  and e.game_mode in ('classic','three-lives','hard-three-lives','sudden','hard')
+ from public.connect_mixed_receipts m
+ join public.connect_school_start_tickets t on t.event_id=m.event_id and t.student_id=m.student_id
+ left join public.connect_projection_score_events e on e.event_id=m.event_id and e.student_id=m.student_id
+  and e.class_id=t.class_id and e.app_key=t.app_key
+ where t.app_key='melange-calculs-ecrits'
+  and t.game_config->>'mode' in ('classic','three-lives','hard-three-lives','sudden','hard')
+  and (m.pedagogical is not null or e.event_id is not null)
 ),
 abaque as (
  select a.event_id,a.student_id,a.class_id,'abaque-longueurs'::text app_key,
