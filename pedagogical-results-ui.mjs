@@ -60,6 +60,112 @@ function details(report,pupil=false){
  }
  return root;
 }
+
+/** Convention d'affichage individuel : réussite d'autonomie inconnue en vert,
+ * sans modifier les compteurs d'origine ni les preuves d'autonomie. */
+export function individualProportions(summary){
+ const p=summary?.proportions||{};
+ return {none:(p.none||0)+(p.unknown||0),'assisted-unknown':Object.entries(p).filter(([k])=>!['none','unknown','error'].includes(k)).reduce((s,[,v])=>s+v,0),error:p.error||0};
+}
+export function compactActivity(r){
+ const a=String(r.activity??''),l=String(r.level??''),m=String(r.mode??'');
+ const activity=a&&a!=='native'&&a!=='classic'?fieldLabel('activity',a):'';
+ const level=l&&l!=='native'?( /^\d+$/.test(l)?'Niv. '+l:fieldLabel('level',l)):'';
+ const mode=m&&m!=='classic'?fieldLabel('mode',m):'';
+ return [...new Set([activity,level,mode].filter(Boolean))].join(' · ')||'Activité';
+}
+export function individualRecent(report,state){
+ const recent=report?.recent||[],old=Array.isArray(state?.recent)?state.recent:[];
+ // Les anciens records restent consultables ; garder la source la plus récente,
+ // sans additionner deux historiques qui peuvent représenter les mêmes parties.
+ const timestamp=r=>Date.parse(r?.at||'')||0;
+ const native=old.length&&(!recent.length||timestamp(old[0])>timestamp(recent[0]));
+ return (native?old:recent).slice(0,3).map(r=>({
+  score:native?String(r.score??'—')+(r.total!=null?'/'+r.total:''):
+   String(r.correct)+'/'+String(r.attempted),
+  activity:compactActivity(r),at:r.at
+ }));
+}
+const writtenApps=new Set(['addition-ecrite-simple','addition-ecrite-multiple','soustraction-ecrite-simple','multiplication-ecrite-simple','melange-calculs-ecrits']);
+export const hasLegacyRecords=key=>writtenApps.has(key);
+function legacyDetails(state,appKey){
+ const root=el('div',null,'pedag-legacy');
+ if(!state)return root;
+ const scores=el('div',null,'pedag-metrics');
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ scores.append(el('strong','Jour : '+(state.todayBest?.day===today&&state.todayBest.points!=null?state.todayBest.points+' pts':'—')),el('strong','Record : '+(state.bestPoints!=null?state.bestPoints+' pts':'—')));
+ root.append(scores);
+ if(!hasLegacyRecords(appKey))return root;
+ const sub=appKey==='soustraction-ecrite-simple',mix=appKey==='melange-calculs-ecrits';
+ const scroll=el('div',null,'pedag-table-scroll'),table=el('table',null,'result-table pedag-record-table'),head=el('thead'),header=el('tr');
+ for(const label of ['Niveau','/4','/10','/20','Mort subite',...(sub?['Mort subite · Compensation','Mort subite · Emprunt direct']:[]),'HARD',...(mix?[]:['HARD 5 calculs'])]){const th=el('th',label);th.scope='col';header.append(th)}
+ head.append(header);table.append(head);
+ const body=el('tbody');
+ for(let i=0;i<3;i++){
+  const row=el('tr'),name=el('th','Niveau '+(i+1));name.scope='row';row.append(name);
+  for(const x of [...[4,10,20].map(n=>state.classic?.[i]?.[n]==null?'—':state.classic[i][n]+'/'+n),state.sudden?.[i]??'—',...(sub?['addBottom','takeTop'].map(m=>state.suddenMethods?.[m]?.[i]??'—'):[]),state.hard?.[i]??'—',...(mix?[]:[state.hardThree?.[i]==null?'—':state.hardThree[i]+'/5'])])row.append(el('td',String(x)));
+  body.append(row);
+ }
+ table.append(body);scroll.append(table);root.append(scroll);return root;
+}
+function individualBar(summary){
+ const proportions=individualProportions(summary),root=bar({proportions},true);
+ if(!Object.values(proportions).some(Boolean))return root;
+ const names=['Seul ou aide non renseignée','Avec aide','Incorrect'];
+ const keys=['none','assisted-unknown','error'];
+ let i=0;
+ for(const k of keys){const v=proportions[k];if(!v)continue;const segment=root.children[i++];segment.title=names[keys.indexOf(k)]+' : '+pct(v);if(v>=.12)segment.textContent=pct(v)}
+ root.setAttribute('aria-label',keys.map((k,j)=>names[j]+' : '+pct(proportions[k])).join(', '));
+ return root;
+}
+function individualLegend(summary){
+ const p=individualProportions(summary),wrap=el('div',null,'pedag-legend');
+ for(const [k,name] of [['none','Seul*'],['assisted-unknown','Avec aide'],['error','Raté']]){
+  const item=el('span'),sw=el('i');sw.style.background=colors[k];item.append(sw,document.createTextNode(name+' '+pct(p[k])));wrap.append(item);
+ }
+ return wrap;
+}
+export function renderIndividualCard({appKey,title,report=null,state,loadReport,loadState,pupil=false,initiallyOpen=false}){
+ const section=el('section',null,'pedag-card pedag-individual-card'),overview=el('div',null,'pedag-individual-overview');
+ section.append(el('h3',title||APP_TITLES[appKey]||appKey),overview);
+ const fold=el('details',null,'pedag-individual-fold'),summary=el('summary','Voir les détails'),body=el('div',null,'pedag-individual-detail');
+ fold.append(summary,body);section.append(fold);
+ let reportStatus=loadReport?'loading':'ready',stateStatus=loadState?'idle':'ready';
+ function drawOverview(){
+  overview.replaceChildren();
+  if(report?.summary?.attempted){
+   overview.append(individualBar(report.summary),individualLegend(report.summary),el('small',report.summary.attempted+' questions réalisées · '+pct(report.summary.successRate)+' de réussite'));
+  }else overview.append(el('small',reportStatus==='loading'?'Lecture des résultats…':reportStatus==='error'?'Répartition momentanément indisponible.':'Pas encore de données pédagogiques.'));
+  overview.append(el('span','3 derniers résultats','pedag-recent-title'));
+  const grid=el('div',null,'pedag-recent-grid'),recent=individualRecent(report,state);
+  for(const r of recent){const item=el('div',null,'pedag-recent-item');item.append(el('strong',r.score),el('span',r.activity),el('small',date(r)));grid.append(item)}
+  if(!recent.length)grid.append(el('small','Aucun résultat enregistré.'));
+  overview.append(grid);
+ }
+ function drawDetail(){
+  body.replaceChildren();
+  if(state)body.append(legacyDetails(state,appKey));
+  else if(stateStatus==='loading')body.append(el('p','Lecture des anciens records…'));
+  else if(stateStatus==='error')body.append(el('p','Anciens records momentanément indisponibles.'));
+  if(report)body.append(details(report,pupil));
+  else if(!state)body.append(el('p','Aucun autre détail disponible.'));
+ }
+ async function openDetails(){
+  if(!fold.open||stateStatus!=='idle')return;
+  stateStatus='loading';drawDetail();
+  try{state=await loadState();stateStatus='ready'}catch{stateStatus='error'}
+  if(section.isConnected){drawOverview();drawDetail()}
+ }
+ fold.addEventListener('toggle',()=>{summary.textContent=fold.open?'Masquer les détails':'Voir les détails';void openDetails()});
+ drawOverview();drawDetail();
+ if(initiallyOpen)fold.open=true;
+ if(loadReport)Promise.resolve().then(loadReport).then(value=>{report=value;reportStatus='ready';if(section.isConnected){drawOverview();drawDetail()}}).catch(()=>{reportStatus='error';if(section.isConnected)drawOverview()});
+ return section;
+}
+export function individualConvention(){
+ return el('p','* Réussites sans aide déclarée, y compris si l’autonomie n’est pas renseignée. Les détails conservent la distinction. Les questions non réalisées ne sont pas comptées.','pedag-convention');
+}
+
 function select(label,entries,value){
  const wrap=el('label',label,'pedag-select'),input=el('select');
  for(const [v,t] of entries){const o=el('option',t);o.value=v;input.append(o)}
@@ -74,7 +180,7 @@ function dayStart(now=new Date()){
  return new Date(midnight-offset*60000).toISOString();
 }
 function periodFrom(v){if(v==='all')return null;if(v==='today')return dayStart();return new Date(Date.now()-Number(v)*86400000).toISOString()}
-export function mountTeacherResults(root,{load,initialApp='addition-ecrite-simple',onApp=()=>{}}){
+export function mountTeacherResults(root,{load,initialApp='addition-ecrite-simple',onApp=()=>{},loadState=null}){
  root.replaceChildren();
  const toolbar=el('div',null,'pedag-toolbar'),out=el('div',null,'pedag-output');
  const app=select('Application',Object.entries(APP_TITLES),initialApp);
@@ -97,9 +203,24 @@ export function mountTeacherResults(root,{load,initialApp='addition-ecrite-simpl
    line.append(el('strong',s.name),el('small',s.indicator,'pedag-indicator'),bar(s.summary),metrics(s.summary));
    const group=s.groups.find(g=>s.last&&g.reference.eventId===s.last.eventId);
    line.append(el('small','Dernier : '+resultText(s.last)+(s.last?' · '+descriptor(s.last):'')),el('small','Meilleur (même format) : '+resultText(group?.best)));
-   item.append(line,details(s));list.append(item);
+   line.addEventListener('click',event=>{event.preventDefault();openIndividual(s)});
+   line.title='Voir toutes les applications de cet élève';
+   item.append(line);list.append(item);
   }
   out.append(list);
+ }
+ function openIndividual(student){
+  out.replaceChildren();
+  const back=el('button','← Retour à la classe','soft');back.type='button';back.onclick=render;
+  out.append(back,el('h3',student.name+' · Toutes les applications'),el('p','Période sélectionnée : '+period.input.selectedOptions[0].textContent),individualConvention());
+  const from=periodFrom(period.input.value);
+  for(const appKey of Object.keys(APP_TITLES)){
+   const same=appKey===app.input.value&&!activity.input.value&&!level.input.value&&!mode.input.value;
+   out.append(renderIndividualCard({appKey,report:same?student:null,
+    loadReport:same?null:async()=>{const r=await load({appKey,from,activity:null,level:null,mode:null});return r.students.find(s=>s.id===student.id)||null},
+    loadState:loadState&&hasLegacyRecords(appKey)?()=>loadState(student.id,appKey):null
+   }));
+  }
  }
  function setOptions(control,values,key){
   const old=control.input.value;control.input.replaceChildren();
@@ -124,13 +245,8 @@ export function mountTeacherResults(root,{load,initialApp='addition-ecrite-simpl
  void refreshNow();
  return ()=>{ticket++;last=null;root.replaceChildren()};
 }
-export function renderStudentResults(root,data){
- root.replaceChildren(el('h3','Mes progrès'),el('p','Tes résultats privés, application par application.'));
- for(const report of data.apps){
-  const card=el('details',null,'pedag-card'),line=el('summary',null,'pedag-student');
-  line.append(el('strong',APP_TITLES[report.appKey]),bar(report.summary,true),metrics(report.summary,true),legend(report.summary,true));
-  const group=report.groups.find(g=>report.last&&g.reference.eventId===report.last.eventId);
-  line.append(el('small','Dernier : '+resultText(report.last)),el('small','Meilleur (même format) : '+resultText(group?.best)));
-  card.append(line,details(report,true));root.append(card);
- }
+export function renderStudentResults(root,data,{loadState=null}={}){
+ root.replaceChildren(el('h3','Mes progrès'),el('p','Tes résultats privés, application par application.'),individualConvention());
+ for(const report of data.apps)root.append(renderIndividualCard({appKey:report.appKey,report,pupil:true,
+  loadState:loadState&&hasLegacyRecords(report.appKey)?()=>loadState(report.appKey):null}));
 }
