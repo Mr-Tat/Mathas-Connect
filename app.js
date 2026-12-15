@@ -741,7 +741,7 @@ $('results-pedagogical-toggle').onclick=()=>run(async()=>{
 async function showResults(){
  detachPedagogical();detachPedagogical=()=>{};
  $('results-pedagogical-toggle').setAttribute('aria-pressed',String(pedagogicalMode));
- $('results-pedagogical-toggle').textContent=pedagogicalMode?'← Ancienne vue / sauvegardes / records':'Résultats pédagogiques (candidat)';
+ $('results-pedagogical-toggle').textContent=pedagogicalMode?'← Ancienne vue / sauvegardes / records':'Résultats pédagogiques';
  $('results-section').hidden=pedagogicalMode;
  $('pedagogical-results-section').hidden=!pedagogicalMode;
  if(pedagogicalMode){
