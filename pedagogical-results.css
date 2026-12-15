@@ -45,3 +45,17 @@
 #identity-avatar[role="button"]:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 #avatar-progress-panel .pedag-individual-card{margin:0}
 @media(max-width:390px){.pedag-recent-grid{gap:.25rem}.pedag-recent-item span{font-size:.72rem}}
+
+/* Vue classe sans filtres : comparaison directe des applications, noms fixes. */
+.pedag-class-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.pedag-class-heading h3{margin:0}
+.pedag-class-scroll{max-width:100%;overflow-x:auto;border:1px solid #aebec9;border-radius:8px}
+.pedag-class-table{width:100%;border-collapse:separate;border-spacing:0;font-size:.8rem}
+.pedag-class-table th,.pedag-class-table td{padding:.5rem;min-width:110px;text-align:left;border-bottom:1px solid #87919a66;vertical-align:middle}
+.pedag-class-table td>small{display:block;margin-top:.2rem;font-size:.72rem}
+.pedag-class-table th:first-child{position:sticky;left:0;z-index:1;background:#152b40;color:#fff;min-width:112px}
+.pedag-class-table thead th{background:#29445b;color:#fff}
+.pedag-class-table .pedag-class-total{background:#87919a20;font-weight:600}
+.pedag-class-table .pedag-bar{height:20px}
+.pedag-class-table .pedag-bar>span{display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:.65rem;color:white;white-space:nowrap;font-weight:700}
+.pedag-class-table .pedag-student-link{border:0;background:transparent;color:inherit;text-align:left;text-decoration:underline;padding:.2rem;cursor:pointer}
