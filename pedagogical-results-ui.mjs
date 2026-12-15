@@ -118,28 +118,42 @@ function individualBar(summary){
  root.setAttribute('aria-label',keys.map((k,j)=>names[j]+' : '+pct(proportions[k])).join(', '));
  return root;
 }
-function individualLegend(summary){
- const p=individualProportions(summary),wrap=el('div',null,'pedag-legend');
+export function individualLegend(){
+ const wrap=el('div',null,'pedag-legend pedag-summary-legend');
  for(const [k,name] of [['none','Seul*'],['assisted-unknown','Avec aide'],['error','Raté']]){
-  const item=el('span'),sw=el('i');sw.style.background=k==='assisted-unknown'?'#eab308':colors[k];item.append(sw,document.createTextNode(name+' '+pct(p[k])));wrap.append(item);
+  const item=el('span'),sw=el('i');sw.style.background=k==='assisted-unknown'?'#eab308':colors[k];item.append(sw,document.createTextNode(name));wrap.append(item);
  }
  return wrap;
 }
+// Un record de zéro est un résultat ; les cases nulles et les réglages seuls ne le sont pas.
+export function hasNativeResults(state){
+ if(!state)return false;
+ const hasNumber=value=>typeof value==='number'&&Number.isFinite(value)||!!value&&typeof value==='object'&&Object.values(value).some(hasNumber);
+ return !!(state.recent?.length||hasNumber(state.bestPoints)||hasNumber(state.todayBest?.points)||
+  ['classic','sudden','threeLives','suddenMethods','hard','hardThree','hardThreeLives','topThree'].some(k=>hasNumber(state[k])));
+}
 export function renderIndividualCard({appKey,title,report=null,state,loadReport,loadState,pupil=false,initiallyOpen=false,useLegacyRecent=true}){
  const section=el('section',null,'pedag-card pedag-individual-card'),overview=el('div',null,'pedag-individual-overview');
- section.append(el('h3',title||APP_TITLES[appKey]||appKey),overview);
+ const heading=el('div',null,'pedag-individual-heading'),emptyLabel=el('small','Aucun résultat','pedag-empty-label');
+ heading.append(el('h3',title||APP_TITLES[appKey]||appKey),emptyLabel);section.append(heading,overview);
  const fold=el('details',null,'pedag-individual-fold'),summary=el('summary','Voir les détails'),body=el('div',null,'pedag-individual-detail');
  fold.append(summary,body);section.append(fold);
  let reportStatus=loadReport?'loading':'ready',stateStatus=loadState?'idle':'ready';
  function drawOverview(){
   overview.replaceChildren();
+  const hasPedag=!!(report?.summary?.attempted||report?.recent?.length);
+  const empty=reportStatus==='ready'&&stateStatus==='ready'&&!hasPedag&&!hasNativeResults(state);
+  section.setAttribute('data-empty',String(empty));
+  emptyLabel.hidden=!empty;overview.hidden=empty;fold.hidden=empty;
+  if(empty){fold.open=false;return}
   if(report?.summary?.attempted){
-   overview.append(individualBar(report.summary),individualLegend(report.summary),el('small',report.summary.attempted+' questions réalisées · '+pct(report.summary.successRate)+' de réussite'));
-  }else overview.append(el('small',reportStatus==='loading'?'Lecture des résultats…':reportStatus==='error'?'Répartition momentanément indisponible.':'Pas encore de données pédagogiques.'));
+   overview.append(individualBar(report.summary),el('small',report.summary.attempted+' questions réalisées · '+pct(report.summary.successRate)+' de réussite'));
+  }else overview.append(el('small',reportStatus==='loading'?'Lecture des résultats…':reportStatus==='error'?'Répartition momentanément indisponible.':stateStatus==='loading'?'Vérification des anciens records…':stateStatus==='error'?'Anciens records momentanément indisponibles.':useLegacyRecent?'Pas encore de données pédagogiques.':'Aucun résultat pédagogique sur cette période.'));
+  const recent=individualRecent(report,useLegacyRecent?state:null);
+  if(!recent.length)return;
   overview.append(el('span','3 derniers résultats','pedag-recent-title'));
-  const grid=el('div',null,'pedag-recent-grid'),recent=individualRecent(report,useLegacyRecent?state:null);
+  const grid=el('div',null,'pedag-recent-grid');
   for(const r of recent){const item=el('div',null,'pedag-recent-item');item.append(el('strong',r.score),el('span',r.activity),el('small',date(r)));grid.append(item)}
-  if(!recent.length)grid.append(el('small','Aucun résultat enregistré.'));
   overview.append(grid);
  }
  function drawDetail(){
@@ -150,16 +164,22 @@ export function renderIndividualCard({appKey,title,report=null,state,loadReport,
   if(report)body.append(details(report,pupil));
   else if(!state)body.append(el('p','Aucun autre détail disponible.'));
  }
- async function openDetails(){
-  if(!fold.open||stateStatus!=='idle')return;
-  stateStatus='loading';drawDetail();
+ async function readState(){
+  if(stateStatus!=='idle')return;
+  stateStatus='loading';drawOverview();drawDetail();
   try{state=await loadState();stateStatus='ready'}catch{stateStatus='error'}
   if(section.isConnected){drawOverview();drawDetail()}
  }
- fold.addEventListener('toggle',()=>{summary.textContent=fold.open?'Masquer les détails':'Voir les détails';void openDetails()});
+ // Les anciens records ne sont lus automatiquement que pour confirmer une carte vide.
+ // Pour les cartes renseignées, conserver le chargement à la demande.
+ function checkEmpty(){
+  if(section.isConnected&&reportStatus==='ready'&&!report?.summary?.attempted&&!report?.recent?.length&&stateStatus==='idle')void readState();
+ }
+ fold.addEventListener('toggle',()=>{summary.textContent=fold.open?'Masquer les détails':'Voir les détails';if(fold.open&&!fold.hidden)void readState()});
  drawOverview();drawDetail();
- if(initiallyOpen)fold.open=true;
- if(loadReport)Promise.resolve().then(loadReport).then(value=>{report=value;reportStatus='ready';if(section.isConnected){drawOverview();drawDetail()}}).catch(()=>{reportStatus='error';if(section.isConnected)drawOverview()});
+ if(initiallyOpen&&!fold.hidden)fold.open=true;
+ if(loadReport)Promise.resolve().then(loadReport).then(value=>{report=value;reportStatus='ready';if(section.isConnected){drawOverview();drawDetail();checkEmpty()}}).catch(()=>{reportStatus='error';if(section.isConnected)drawOverview()});
+ else Promise.resolve().then(checkEmpty);
  return section;
 }
 export function individualConvention(){
@@ -199,11 +219,7 @@ export function mountTeacherResults(root,{load,loadState=null}){
   const head=el('div',null,'pedag-class-heading'),refresh=el('button','Actualiser','soft');refresh.type='button';refresh.onclick=()=>void refreshNow();
   head.append(el('h3','Vue de la classe · Toutes les applications'),periodControl(period,changePeriod),refresh);out.append(head);
   out.append(individualConvention());
-  const key=el('div',null,'pedag-legend');
-  for(const [color,label] of [['#16834b','Seul*'],['#eab308','Avec aide'],['#c94a45','Raté']]){
-   const item=el('span'),sw=el('i');sw.style.background=color;item.append(sw,document.createTextNode(label));key.append(item);
-  }
-  out.append(key);
+  out.append(individualLegend());
   const people=new Map();
   for(const data of reports.values())for(const s of data?.students||[])people.set(s.id,s.name);
   if(!people.size){out.append(el('p',reports.size&&[...reports.values()].some(Boolean)?'Aucun élève dans cette classe.':'Résultats momentanément indisponibles. L’ancienne vue reste accessible.'));return}
@@ -224,7 +240,7 @@ export function mountTeacherResults(root,{load,loadState=null}){
  function openIndividual(id,name){
   selected={id,name};out.replaceChildren();
   const head=el('div',null,'pedag-class-heading'),back=el('button','← Retour à la classe','soft');back.type='button';back.onclick=()=>{selected=null;render()};
-  head.append(back,periodControl(period,changePeriod));out.append(head,el('h3',name+' · Toutes les applications'),individualConvention());
+  head.append(back,periodControl(period,changePeriod));out.append(head,el('h3',name+' · Toutes les applications'),individualLegend(),individualConvention());
   for(const [appKey] of apps){
    const data=reports.get(appKey),rangeStart=from;
    out.append(renderIndividualCard({appKey,report:reportFor(appKey,id),
@@ -254,7 +270,7 @@ export function renderStudentResults(root,data,{loadState=null,loadPeriod=null,i
   try{const next=await loadPeriod(from);if(mine===ticket&&isCurrent()&&content.isConnected)draw(next)}
   catch{if(mine===ticket&&isCurrent()&&content.isConnected)content.replaceChildren(el('p','Résultats momentanément indisponibles. Change de période ou rouvre Mes progrès.'))}
  }));
- root.replaceChildren(head,el('p','Tes résultats privés, application par application.'),individualConvention(),content);
+ root.replaceChildren(head,el('p','Tes résultats privés, application par application.'),individualLegend(),individualConvention(),content);
  function draw(result){
   content.replaceChildren();
   for(const report of result.apps)content.append(renderIndividualCard({appKey:report.appKey,report,pupil:true,useLegacyRecent:period==='all',

@@ -1,4 +1,4 @@
-import {renderStudentResults} from './pedagogical-results-ui.mjs?v=20261215-individual-v2';
+import {renderStudentResults} from './pedagogical-results-ui.mjs?v=20261215-individual-v3';
 import {avatarCategories,avatarGlyph,avatarColors,avatarColor} from './avatar-catalog.js';
 import {PROFILE_REWARDS,AVATAR_LEVELS,officialInitial,unlockedProfileLevel,avatarKindUnlocked,colorUnlocked,aliasUnlocked} from './profile-rewards.mjs?v=20261104-levels-v2';
 import {createProfileCelebrations} from './profile-celebration.mjs?v=20261104-levels-v2';
