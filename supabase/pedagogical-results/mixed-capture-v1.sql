@@ -30,8 +30,8 @@ begin
  with items as (
   select p_completed->>(i::int-1) op,(v='true'::jsonb) correct from jsonb_array_elements(p_first) with ordinality x(v,i)
   union all select case when detailed then terminal->>'op' else 'unknown' end,false where p_mode in ('sudden','hard')
- ), grouped as(select op,count(*) n,count(*) filter(where correct) good from items group by op)
- select coalesce(jsonb_object_agg(op,jsonb_build_object('attempted',n,'correct',good)),'{}') into counts from grouped;
+ ), grouped as(select op,count(*) n,count(*) filter(where correct) correct_n from items group by op)
+ select coalesce(jsonb_object_agg(op,jsonb_build_object('attempted',n,'correct',correct_n)),'{}') into counts from grouped;
  update public.connect_mixed_receipts set pedagogical=jsonb_build_object('success',good,'failed',bad,'attempted',attempted,'correct',p_score,'operations',counts)
  where student_id=p_student and event_id=p_event and pedagogical is null;
  if not found then raise exception 'invalid_result';end if;
