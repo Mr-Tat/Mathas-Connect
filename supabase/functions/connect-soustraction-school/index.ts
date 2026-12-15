@@ -100,7 +100,7 @@ Deno.serve(async(req:Request)=>{
    :extendedStart
    ?{p_student:student,p_class:cls,p_mode:b.mode,p_level:b.level,p_method:b.method}
    :{p_student:student,p_class:cls,p_session:b.sessionId,p_answers:b.answers};
-  const {data,error:rpcError}=await db.rpc(name,args);
+  const {data,error:rpcError}=await db.rpc(finish?'connect_written_finish_pedagogical_v1':name,finish?{p_student:student,p_class:cls,p_app:APP,p_session:b.sessionId,p_answers:b.answers,p_extended:extendedFinish}:args);
   if(rpcError){
    const known=new Set(['school_class_not_allowed','invalid_proof_configuration','not_school_subject',
     'proof_expired','proof_not_found','proof_replay_collision',
