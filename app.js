@@ -724,7 +724,7 @@ function showOverviewDetail(person,apps,focusedApp=false){
  }
 }
 // Vue additive, ancienne interface et réglages intégralement conservés.
-let pedagogicalMode=false,pedagogicalApp='addition-ecrite-simple',detachPedagogical=()=>{};
+let pedagogicalMode=false,detachPedagogical=()=>{};
 $('results-pedagogical-toggle').onclick=()=>run(async()=>{
  pedagogicalMode=!pedagogicalMode;
  await showResults();
@@ -737,7 +737,7 @@ async function showResults(){
  $('pedagogical-results-section').hidden=!pedagogicalMode;
  if(pedagogicalMode){
   syncResultsClassPicker();const classId=$('class-selector').value;if(!classId)return;
-  detachPedagogical=mountTeacherResults($('pedagogical-results-section'),{initialApp:pedagogicalApp,onApp:k=>{pedagogicalApp=k},load:q=>resultCall('teacher-pedagogical',{...q,classId}),loadState:async(studentId,appKey)=>{const data=await resultCall('teacher-detail',{classId,studentId,appKey});return data.state||null}});
+  detachPedagogical=mountTeacherResults($('pedagogical-results-section'),{load:q=>resultCall('teacher-pedagogical',{...q,classId}),loadState:async(studentId,appKey)=>{const data=await resultCall('teacher-detail',{classId,studentId,appKey});return data.state||null}});
   return;
  }
  return showLegacyResults();
