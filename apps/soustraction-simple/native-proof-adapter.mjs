@@ -1,5 +1,6 @@
 // Inject signed questions into ORIGINAL normal and HARD borrowing grids.
 const CHANGES=[
+ ["compareHintVisible=!compareHintVisible;","compareHintVisible=!compareHintVisible;if(compareHintVisible){const info=comparisonColumn();if(info&&states[info.i])states[info.i].__pedagogicalHint=true;}"],
  [
   "let session=null, states=[], phase='answering', active={kind:'answer',calc:0,col:0,replace:false}, scoreRulerVisible=false;",
   "let session=null, states=[], phase='answering', active={kind:'answer',calc:0,col:0,replace:false}, scoreRulerVisible=false;\n  let proofFeed=null;"
