@@ -1,0 +1,51 @@
+name: Synthèse tricolore — fichiers Pages effectivement servis
+on:
+  push:
+    branches: [recipe/profil-eleve-tricolore-20261215]
+    paths: ['.github/workflows/pedagogical-pages-proof.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'eb3702986ed446695ec4b6c769f152efdb439d62'
+      - name: Compare exact SHA-256 of every changed frontend file
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'eb3702986ed446695ec4b6c769f152efdb439d62'
+          files=(
+            'app.js'
+            'index.html'
+            'hub.js'
+            'hub.html'
+            'pedagogical-results-model.mjs'
+            'pedagogical-results-ui.mjs'
+            'pedagogical-results.css'
+          )
+          base='https://mr-tat.github.io/Mathas-Connect'
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          for p in "${files[@]}"; do test -f "$p"; done
+          for attempt in $(seq 1 16); do
+            failed=0
+            for p in "${files[@]}"; do
+              if ! curl -fsSL --max-time 12 --retry 0 "$base/$p?proof=eb3702986ed446695ec4b6c769f152efdb439d62" -o "$tmp/live" || ! cmp -s "$p" "$tmp/live"; then
+                echo "Waiting for exact Pages bytes: $p"
+                failed=1
+                break
+              fi
+            done
+            if [ "$failed" = 0 ]; then
+              echo "OK: exact published SHA-256 for ${#files[@]} frontend files"
+              for p in "${files[@]}"; do sha256sum "$p"; done
+              exit 0
+            fi
+            sleep 12
+          done
+          echo 'Pages did not serve exact final files within the verification window'
+          exit 1
