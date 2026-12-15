@@ -55,6 +55,8 @@ do $$
 declare student uuid:='00000000-0000-4000-8000-000000000010'; cls uuid:='00000000-0000-4000-8000-000000000020'; evt uuid:='00000000-0000-4000-8000-000000000007';
 begin
  if public.connect_validate_pedagogical_v1('{"success":{"none":18},"failed":{"none":3}}',17,20) then raise exception 'bad sum';end if;
+ if not public.connect_validate_pedagogical_v1('{"success":{"none":7,"ruler":7,"ruler+hint":3},"failed":{"ruler":1,"ruler+hint":2}}',17,20) then raise exception 'written combined ruler';end if;
+ if public.connect_validate_pedagogical_v1('{"success":{"none":7,"ruler":7,"ruler+hint":4},"failed":{"ruler":1,"ruler+hint":2}}',17,20) then raise exception 'written combined invalid sum';end if;
  perform public.connect_abaque_record_pedagogical_v1(student,cls,false,student,evt,0,0,'{"kind":"five","firstTry":17,"total":20,"points":38}', '{"success":{"none":7,"abaque":7,"abaque+virgule":3},"failed":{"virgule":3}}');
  perform public.connect_abaque_record_pedagogical_v1(student,cls,false,student,evt,0,0,'{"kind":"five","firstTry":17,"total":20,"points":38}', '{"success":{"none":17},"failed":{"none":3}}');
  if not exists(select 1 from public.connect_pedagogical_results_v1 where event_id=evt and success='{"none":7,"abaque":7,"abaque+virgule":3}' and failed='{"virgule":3}') then raise exception 'capture/duplicate';end if;
