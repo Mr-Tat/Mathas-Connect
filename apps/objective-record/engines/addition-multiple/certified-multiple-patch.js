@@ -27,7 +27,8 @@
    "    firstTry:true,solved:false,proofId:q.id,proofCaptured:false};",
    " }else{addendCount=randomAddendCount(session.level);s=generateAddition(session.maxDigits,addendCount);}",
    " s.addendCount=addendCount;return s",
-   "});phase='answering';"
+   "});phase='answering';",
+   "if(scoreRulerVisible)for(const state of states)if(!state.solved)state.__pedagogicalRuler=true;"
   ].join('\n');
   // L'ancien moteur est chargé dans une iframe isolée : reprendre en
   // réutilisant la paire serveur courante, sans changer sa génération libre.
@@ -63,6 +64,7 @@
   ].join('\n');
   game=swap(game,renderMarker,renderResume,'reprise du premier calcul de la paire');
   game=swap(game,original,replacement,'questions émises côté serveur');
+  game=swap(game,'    session.rulerUsed=true;','    session.rulerUsed=true;\n    for(const state of states)if(!state.solved)state.__pedagogicalRuler=true;','réglette visible pour les calculs en cours');
   const before="// Calculs\n    let hadError=false;\n    for(const i of candidates){\n      const s=states[i];";
   const after=[
    "// Calculs",
@@ -71,7 +73,7 @@
    "      const s=states[i];",
    "      if(window.__mathasServerCertifiedMulti?.sessionId&&!s.proofCaptured){",
    "        s.proofCaptured=true;",
-   "        window.MathasCertifiedMultipleAttempt?.({id:s.proofId,digits:[...s.answerValues],carries:[...s.carryValues],pedagogicalAid:s.__pedagogicalHint?'hint':'none'});",
+   "        window.MathasCertifiedMultipleAttempt?.({id:s.proofId,digits:[...s.answerValues],carries:[...s.carryValues],pedagogicalAid:s.__pedagogicalRuler?(s.__pedagogicalHint?'ruler+hint':'ruler'):(s.__pedagogicalHint?'hint':'none')});",
    "      }"
   ].join('\n');
   game=swap(game,before,after,'premières saisies avant correction');
