@@ -21,3 +21,44 @@
 #avatar-progress-panel{max-height:55vh;overflow:auto;display:grid;gap:.5rem;margin:.5rem 0;text-align:left}
 @media(min-width:780px){#pedagogical-results-section .pedag-student{grid-template-columns:minmax(130px,1fr) minmax(110px,.9fr) minmax(160px,2fr) minmax(160px,1.3fr);align-items:center}#pedagogical-results-section .pedag-student>small:nth-last-child(-n+2){grid-column:span 2}}
 @media(max-width:390px){.pedag-select{min-width:125px}.pedag-card{padding:.5rem}}
+
+/* Fiches individuelles compactes ; les tableaux natifs restent accessibles au clic. */
+.pedag-individual-card{display:grid;gap:.45rem;margin:.5rem 0}
+.pedag-individual-card h3{margin:0 0 .1rem}
+.pedag-individual-overview{display:grid;gap:.3rem;min-width:0}
+.pedag-individual-overview .pedag-bar{height:26px}
+.pedag-individual-overview .pedag-bar>span{display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:.73rem;font-weight:700;color:white;white-space:nowrap}
+.pedag-individual-overview .pedag-bar>span[style*="198, 163, 70"]{color:#221d10}
+.pedag-recent-title{font-size:.77rem;font-weight:600;opacity:.85}
+.pedag-recent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.pedag-recent-item{min-width:0;display:grid;gap:.15rem;align-content:start}
+.pedag-recent-item strong{font-size:1.04rem;font-variant-numeric:tabular-nums}
+.pedag-recent-item span{font-size:.78rem;font-weight:600;overflow-wrap:anywhere}
+.pedag-recent-item small,.pedag-convention{font-size:.72rem;opacity:.85;overflow-wrap:anywhere}
+.pedag-individual-fold>summary{cursor:pointer;padding:.35rem 0;font-size:.83rem;font-weight:600}
+.pedag-individual-detail{min-width:0;padding-top:.3rem}
+.pedag-table-scroll{overflow-x:auto;max-width:100%}
+.pedag-record-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.pedag-record-table th,.pedag-record-table td{padding:.35rem .5rem;white-space:nowrap;text-align:center;border-bottom:1px solid #aebec9}
+.pedag-record-table th:first-child{text-align:left}
+#identity-avatar[role="button"]{cursor:pointer}
+#identity-avatar[role="button"]:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#avatar-progress-panel .pedag-individual-card{margin:0}
+@media(max-width:390px){.pedag-recent-grid{gap:.25rem}.pedag-recent-item span{font-size:.72rem}}
+
+/* Vue classe sans filtres : comparaison directe des applications, noms fixes. */
+.pedag-class-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.pedag-class-heading h3{margin:0}
+.pedag-class-scroll{max-width:100%;overflow-x:auto;border:1px solid #aebec9;border-radius:8px}
+.pedag-class-table{width:100%;border-collapse:separate;border-spacing:0;font-size:.8rem}
+.pedag-class-table th,.pedag-class-table td{padding:.5rem;min-width:110px;text-align:left;border-bottom:1px solid #87919a66;vertical-align:middle}
+.pedag-class-table td>small{display:block;margin-top:.2rem;font-size:.72rem}
+.pedag-class-table th:first-child{position:sticky;left:0;z-index:1;background:#152b40;color:#fff;min-width:112px}
+.pedag-class-table thead th{background:#29445b;color:#fff}
+.pedag-class-table .pedag-class-total{background:#87919a20;font-weight:600}
+.pedag-class-table .pedag-bar{height:20px}
+.pedag-class-table .pedag-bar>span{display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:.65rem;color:white;white-space:nowrap;font-weight:700}
+.pedag-class-table .pedag-student-link{border:0;background:transparent;color:inherit;text-align:left;text-decoration:underline;padding:.2rem;cursor:pointer}
+
+.pedag-period{display:flex;align-items:center;gap:.45rem;font-size:.85rem;font-weight:600;flex-wrap:wrap}
+.pedag-period select{width:auto;max-width:100%;min-width:145px;font-size:.85rem}

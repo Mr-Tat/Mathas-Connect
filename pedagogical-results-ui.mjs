@@ -14,7 +14,7 @@ function fieldLabel(key,value){
  return value;
 }
 const descriptor=r=>[fieldLabel('activity',r.activity),fieldLabel('level',r.level),fieldLabel('mode',r.mode),r.planned!=null?r.planned+' questions':null].filter(Boolean).join(' · ');
-const date=r=>new Date(r.at).toLocaleString('fr-BE',{dateStyle:'short',timeStyle:'short'});
+const date=r=>Number.isFinite(Date.parse(r.at))?new Date(r.at).toLocaleString('fr-BE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Brussels'}):'—';
 const resultText=r=>r? r.correct+'/'+r.attempted+' réussies'+(r.points!=null?' · '+r.points+' pts':''):'—';
 function bar(summary,pupil=false){
  const p=summary.proportions||{},root=el('div',null,'pedag-bar');
@@ -60,77 +60,205 @@ function details(report,pupil=false){
  }
  return root;
 }
-function select(label,entries,value){
- const wrap=el('label',label,'pedag-select'),input=el('select');
- for(const [v,t] of entries){const o=el('option',t);o.value=v;input.append(o)}
- input.value=value;wrap.append(input);return {wrap,input};
+
+/** Convention d'affichage individuel : réussite d'autonomie inconnue en vert,
+ * sans modifier les compteurs d'origine ni les preuves d'autonomie. */
+export function individualProportions(summary){
+ const p=summary?.proportions||{};
+ return {none:(p.none||0)+(p.unknown||0),'assisted-unknown':Object.entries(p).filter(([k])=>!['none','unknown','error'].includes(k)).reduce((s,[,v])=>s+v,0),error:p.error||0};
 }
-function dayStart(now=new Date()){
- const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
- const n=k=>Number(parts.find(p=>p.type===k).value);
- const midnight=Date.UTC(n('year'),n('month')-1,n('day'));
- const local=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Brussels',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(midnight));
- const offset=Number(local.find(p=>p.type==='hour').value)*60+Number(local.find(p=>p.type==='minute').value);
- return new Date(midnight-offset*60000).toISOString();
+export function compactActivity(r){
+ const a=String(r.activity??''),l=String(r.level??''),m=String(r.mode??'');
+ const activity=a&&a!=='native'&&a!=='classic'?(/^\d+$/.test(a)?'Act. '+a:fieldLabel('activity',a)):'';
+ const level=l&&l!=='native'?( /^\d+$/.test(l)?'Niv. '+l:fieldLabel('level',l)):'';
+ const mode=m&&m!=='classic'?(m==='hard-challenge'?'HARD 5':fieldLabel('mode',m)):'';
+ return [...new Set([activity,level,mode].filter(Boolean))].join(' · ')||'Activité';
 }
-function periodFrom(v){if(v==='all')return null;if(v==='today')return dayStart();return new Date(Date.now()-Number(v)*86400000).toISOString()}
-export function mountTeacherResults(root,{load,initialApp='addition-ecrite-simple',onApp=()=>{}}){
+export function individualRecent(report,state){
+ const recent=report?.recent||[],old=Array.isArray(state?.recent)?state.recent:[];
+ // Les anciens records restent consultables ; garder la source la plus récente,
+ // sans additionner deux historiques qui peuvent représenter les mêmes parties.
+ const timestamp=r=>Date.parse(r?.at||'')||0;
+ const native=old.length&&(!recent.length||timestamp(old[0])>timestamp(recent[0]));
+ return (native?old:recent).slice(0,3).map(r=>({
+  score:native?String(r.score??'—')+(r.total!=null?'/'+r.total:''):
+   String(r.correct)+'/'+String(r.attempted),
+  activity:compactActivity(r),at:r.at
+ }));
+}
+const writtenApps=new Set(['addition-ecrite-simple','addition-ecrite-multiple','soustraction-ecrite-simple','multiplication-ecrite-simple','melange-calculs-ecrits']);
+export const hasLegacyRecords=key=>writtenApps.has(key);
+function legacyDetails(state,appKey){
+ const root=el('div',null,'pedag-legacy');
+ if(!state)return root;
+ const scores=el('div',null,'pedag-metrics');
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ scores.append(el('strong','Jour : '+(state.todayBest?.day===today&&state.todayBest.points!=null?state.todayBest.points+' pts':'—')),el('strong','Record : '+(state.bestPoints!=null?state.bestPoints+' pts':'—')));
+ root.append(el('h4','Records du parcours actuel · toutes dates'),scores);
+ if(!hasLegacyRecords(appKey))return root;
+ const sub=appKey==='soustraction-ecrite-simple',mix=appKey==='melange-calculs-ecrits';
+ const scroll=el('div',null,'pedag-table-scroll'),table=el('table',null,'result-table pedag-record-table'),head=el('thead'),header=el('tr');
+ for(const label of ['Niveau','/4','/10','/20','Mort subite',...(sub?['Mort subite · Compensation','Mort subite · Emprunt direct']:[]),'HARD',...(mix?[]:['HARD 5 calculs'])]){const th=el('th',label);th.scope='col';header.append(th)}
+ head.append(header);table.append(head);
+ const body=el('tbody');
+ for(let i=0;i<3;i++){
+  const row=el('tr'),name=el('th','Niveau '+(i+1));name.scope='row';row.append(name);
+  for(const x of [...[4,10,20].map(n=>state.classic?.[i]?.[n]==null?'—':state.classic[i][n]+'/'+n),state.sudden?.[i]??'—',...(sub?['addBottom','takeTop'].map(m=>state.suddenMethods?.[m]?.[i]??'—'):[]),state.hard?.[i]??'—',...(mix?[]:[state.hardThree?.[i]==null?'—':state.hardThree[i]+'/5'])])row.append(el('td',String(x)));
+  body.append(row);
+ }
+ table.append(body);scroll.append(table);root.append(scroll);return root;
+}
+function individualBar(summary){
+ const proportions=individualProportions(summary),root=bar({proportions},true);
+ if(!Object.values(proportions).some(Boolean))return root;
+ const names=['Seul ou aide non renseignée','Avec aide','Incorrect'];
+ const keys=['none','assisted-unknown','error'];
+ let i=0;
+ for(const k of keys){const v=proportions[k];if(!v)continue;const segment=root.children[i++];segment.title=names[keys.indexOf(k)]+' : '+pct(v);if(k==='assisted-unknown'){segment.style.background='#eab308';segment.style.color='#302500'}if(v>=.12)segment.textContent=pct(v)}
+ root.setAttribute('aria-label',keys.map((k,j)=>names[j]+' : '+pct(proportions[k])).join(', '));
+ return root;
+}
+function individualLegend(summary){
+ const p=individualProportions(summary),wrap=el('div',null,'pedag-legend');
+ for(const [k,name] of [['none','Seul*'],['assisted-unknown','Avec aide'],['error','Raté']]){
+  const item=el('span'),sw=el('i');sw.style.background=k==='assisted-unknown'?'#eab308':colors[k];item.append(sw,document.createTextNode(name+' '+pct(p[k])));wrap.append(item);
+ }
+ return wrap;
+}
+export function renderIndividualCard({appKey,title,report=null,state,loadReport,loadState,pupil=false,initiallyOpen=false,useLegacyRecent=true}){
+ const section=el('section',null,'pedag-card pedag-individual-card'),overview=el('div',null,'pedag-individual-overview');
+ section.append(el('h3',title||APP_TITLES[appKey]||appKey),overview);
+ const fold=el('details',null,'pedag-individual-fold'),summary=el('summary','Voir les détails'),body=el('div',null,'pedag-individual-detail');
+ fold.append(summary,body);section.append(fold);
+ let reportStatus=loadReport?'loading':'ready',stateStatus=loadState?'idle':'ready';
+ function drawOverview(){
+  overview.replaceChildren();
+  if(report?.summary?.attempted){
+   overview.append(individualBar(report.summary),individualLegend(report.summary),el('small',report.summary.attempted+' questions réalisées · '+pct(report.summary.successRate)+' de réussite'));
+  }else overview.append(el('small',reportStatus==='loading'?'Lecture des résultats…':reportStatus==='error'?'Répartition momentanément indisponible.':'Pas encore de données pédagogiques.'));
+  overview.append(el('span','3 derniers résultats','pedag-recent-title'));
+  const grid=el('div',null,'pedag-recent-grid'),recent=individualRecent(report,useLegacyRecent?state:null);
+  for(const r of recent){const item=el('div',null,'pedag-recent-item');item.append(el('strong',r.score),el('span',r.activity),el('small',date(r)));grid.append(item)}
+  if(!recent.length)grid.append(el('small','Aucun résultat enregistré.'));
+  overview.append(grid);
+ }
+ function drawDetail(){
+  body.replaceChildren();
+  if(state)body.append(legacyDetails(state,appKey));
+  else if(stateStatus==='loading')body.append(el('p','Lecture des anciens records…'));
+  else if(stateStatus==='error')body.append(el('p','Anciens records momentanément indisponibles.'));
+  if(report)body.append(details(report,pupil));
+  else if(!state)body.append(el('p','Aucun autre détail disponible.'));
+ }
+ async function openDetails(){
+  if(!fold.open||stateStatus!=='idle')return;
+  stateStatus='loading';drawDetail();
+  try{state=await loadState();stateStatus='ready'}catch{stateStatus='error'}
+  if(section.isConnected){drawOverview();drawDetail()}
+ }
+ fold.addEventListener('toggle',()=>{summary.textContent=fold.open?'Masquer les détails':'Voir les détails';void openDetails()});
+ drawOverview();drawDetail();
+ if(initiallyOpen)fold.open=true;
+ if(loadReport)Promise.resolve().then(loadReport).then(value=>{report=value;reportStatus='ready';if(section.isConnected){drawOverview();drawDetail()}}).catch(()=>{reportStatus='error';if(section.isConnected)drawOverview()});
+ return section;
+}
+export function individualConvention(){
+ return el('p','* Réussites sans aide déclarée, y compris si l’autonomie n’est pas renseignée. Les détails conservent la distinction. Les questions non réalisées ne sont pas comptées.','pedag-convention');
+}
+
+export const PERIODS=Object.freeze([['all','Depuis toujours'],['14','2 semaines'],['30','1 mois (30 j)'],['90','3 mois (90 j)']]);
+export function periodFrom(value,now=Date.now()){
+ if(value==='all')return null;
+ if(!PERIODS.some(([v])=>v===value))throw Error('invalid_period');
+ return new Date(now-Number(value)*86400000).toISOString();
+}
+export function periodControl(value,onChange){
+ const label=el('label',null,'pedag-period'),select=el('select');
+ label.append(el('span','Période'));
+ for(const [v,t] of PERIODS){const option=el('option',t);option.value=v;select.append(option)}
+ select.value=value;select.onchange=()=>onChange(select.value);label.append(select);return label;
+}
+// Vue globale directe : une ligne par élève, une colonne par application.
+// Les proportions de classe restent calculées par application (pas de mélange des niveaux).
+export function mountTeacherResults(root,{load,loadState=null}){
  root.replaceChildren();
- const toolbar=el('div',null,'pedag-toolbar'),out=el('div',null,'pedag-output');
- const app=select('Application',Object.entries(APP_TITLES),initialApp);
- const period=select('Période',[['today','Aujourd’hui'],['7','7 jours'],['30','30 jours'],['all','Depuis le début']],'30');
- const activity=select('Activité',[['','Toutes']],'');
- const level=select('Niveau / difficulté',[['','Tous']],'');
- const mode=select('Mode',[['','Tous']],'');
- const sort=select('Tri',[['alpha','Alphabétique'],['success','Réussite'],['autonomy','Autonomie'],['difficulty','Difficultés']],'alpha');
- const refresh=el('button','Actualiser','soft');refresh.type='button';
- toolbar.append(app.wrap,period.wrap,activity.wrap,level.wrap,mode.wrap,sort.wrap,refresh);root.append(toolbar,out);
- let ticket=0,last=null;
+ const out=el('div',null,'pedag-output');root.append(out);
+ const apps=Object.entries(APP_TITLES);
+ let ticket=0,reports=new Map(),period='all',from=null,selected=null;
+ function reportFor(key,id){return reports.get(key)?.students.find(s=>s.id===id)||null}
+ function cellSummary(cell,summary,failed=false,wholeClass=false){
+  if(failed){cell.append(el('small','Indisponible'));return}
+  if(!summary||!(wholeClass?summary.students:summary.attempted)){cell.append(el('small','—'));return}
+  cell.append(individualBar(summary),el('small',pct(summary.successRate)+' de réussite'));
+  if(wholeClass)cell.append(el('small',summary.students+' / '+summary.enrolled+' élèves'));
+ }
+ function changePeriod(value){period=value;void refreshNow()}
  function render(){
-  if(!last)return;out.replaceChildren();
-  const c=last.classSummary,head=el('section',null,'pedag-card');
-  head.append(el('h3','Vue de la classe'),el('p',c.students+' élèves avec données / '+c.enrolled+' inscrits'),bar(c),metrics(c),legend(c));out.append(head);
-  const list=el('div',null,'pedag-list');
-  const compare=(a,b)=>{if(sort.input.value==='alpha')return a.name.localeCompare(b.name,'fr');const k=sort.input.value==='autonomy'?'autonomyRate':'successRate',av=a.summary[k],bv=b.summary[k];if(av==null||bv==null)return av==null?(bv==null?a.name.localeCompare(b.name,'fr'):1):-1;return (sort.input.value==='difficulty'?av-bv:bv-av)||a.name.localeCompare(b.name,'fr')};
-  for(const s of [...last.students].sort(compare)){
-   const item=el('details',null,'pedag-card'),line=el('summary',null,'pedag-student');
-   line.append(el('strong',s.name),el('small',s.indicator,'pedag-indicator'),bar(s.summary),metrics(s.summary));
-   const group=s.groups.find(g=>s.last&&g.reference.eventId===s.last.eventId);
-   line.append(el('small','Dernier : '+resultText(s.last)+(s.last?' · '+descriptor(s.last):'')),el('small','Meilleur (même format) : '+resultText(group?.best)));
-   item.append(line,details(s));list.append(item);
+  if(selected){openIndividual(selected.id,selected.name);return}
+  out.replaceChildren();
+  const head=el('div',null,'pedag-class-heading'),refresh=el('button','Actualiser','soft');refresh.type='button';refresh.onclick=()=>void refreshNow();
+  head.append(el('h3','Vue de la classe · Toutes les applications'),periodControl(period,changePeriod),refresh);out.append(head);
+  out.append(individualConvention());
+  const key=el('div',null,'pedag-legend');
+  for(const [color,label] of [['#16834b','Seul*'],['#eab308','Avec aide'],['#c94a45','Raté']]){
+   const item=el('span'),sw=el('i');sw.style.background=color;item.append(sw,document.createTextNode(label));key.append(item);
   }
-  out.append(list);
+  out.append(key);
+  const people=new Map();
+  for(const data of reports.values())for(const s of data?.students||[])people.set(s.id,s.name);
+  if(!people.size){out.append(el('p',reports.size&&[...reports.values()].some(Boolean)?'Aucun élève dans cette classe.':'Résultats momentanément indisponibles. L’ancienne vue reste accessible.'));return}
+  const scroll=el('div',null,'pedag-class-scroll'),table=el('table',null,'pedag-class-table'),thead=el('thead'),titles=el('tr');
+  const first=el('th','Élève');first.scope='col';titles.append(first);
+  for(const [,title] of apps){const th=el('th',title);th.scope='col';titles.append(th)}
+  thead.append(titles);table.append(thead);
+  const body=el('tbody'),total=el('tr',null,'pedag-class-total'),totalLabel=el('th','Classe');totalLabel.scope='row';total.append(totalLabel);
+  for(const [appKey] of apps){const td=el('td');cellSummary(td,reports.get(appKey)?.classSummary,!reports.get(appKey),true);total.append(td)}
+  body.append(total);
+  for(const [id,name] of [...people].sort((a,b)=>a[1].localeCompare(b[1],'fr'))){
+   const row=el('tr'),th=el('th'),button=el('button',name,'pedag-student-link');button.type='button';button.title='Voir toutes les applications de cet élève';button.onclick=()=>openIndividual(id,name);th.scope='row';th.append(button);row.append(th);
+   for(const [appKey] of apps){const td=el('td');cellSummary(td,reportFor(appKey,id)?.summary,!reports.get(appKey));row.append(td)}
+   body.append(row);
+  }
+  table.append(body);scroll.append(table);out.append(scroll);
  }
- function setOptions(control,values,key){
-  const old=control.input.value;control.input.replaceChildren();
-  for(const v of ['',...values]){const o=el('option',v?fieldLabel(key,v):'Tous');o.value=v;control.input.append(o)}
-  if(values.includes(old))control.input.value=old;
+ function openIndividual(id,name){
+  selected={id,name};out.replaceChildren();
+  const head=el('div',null,'pedag-class-heading'),back=el('button','← Retour à la classe','soft');back.type='button';back.onclick=()=>{selected=null;render()};
+  head.append(back,periodControl(period,changePeriod));out.append(head,el('h3',name+' · Toutes les applications'),individualConvention());
+  for(const [appKey] of apps){
+   const data=reports.get(appKey),rangeStart=from;
+   out.append(renderIndividualCard({appKey,report:reportFor(appKey,id),
+    loadReport:data?null:async()=>{const r=await load({appKey,from:rangeStart,activity:null,level:null,mode:null});return r.students.find(s=>s.id===id)||null},
+    loadState:loadState&&hasLegacyRecords(appKey)?()=>loadState(id,appKey):null,useLegacyRecent:rangeStart===null
+   }));
+  }
  }
- async function refreshNow(reset=false){
-  if(reset){activity.input.value='';level.input.value='';mode.input.value=''}
-  const mine=++ticket;last=null;out.replaceChildren(el('p','Lecture des résultats…'));refresh.disabled=true;
-  const query={appKey:app.input.value,from:periodFrom(period.input.value),activity:activity.input.value||null,level:level.input.value||null,mode:mode.input.value||null};
-  onApp(query.appKey);
-  try{
-   const data=await load(query);if(mine!==ticket||!root.isConnected)return;
-   setOptions(activity,data.options.activity,'activity');setOptions(level,data.options.level,'level');setOptions(mode,data.options.mode,'mode');
-   last=data;render();
-  }catch(e){if(mine===ticket)out.replaceChildren(el('p',e.message==='pedagogical_period_too_large'?'Période trop longue. Choisis une période plus courte.':'Résultats pédagogiques momentanément indisponibles. L’ancienne vue reste accessible.'))}
-  finally{if(mine===ticket)refresh.disabled=false}
+ async function refreshNow(){
+  const mine=++ticket,rangeStart=periodFrom(period);from=rangeStart;out.replaceChildren(el('p','Lecture des résultats…'));
+  const entries=await Promise.all(apps.map(async ([appKey])=>{
+   try{return [appKey,await load({appKey,from:rangeStart,activity:null,level:null,mode:null})]}catch{return [appKey,null]}
+  }));
+  if(mine!==ticket||!root.isConnected)return;
+  reports=new Map(entries);render();
  }
- app.input.onchange=()=>refreshNow(true);period.input.onchange=()=>refreshNow(true);
- for(const x of [activity,level,mode])x.input.onchange=()=>refreshNow();
- sort.input.onchange=render;refresh.onclick=()=>refreshNow();
  void refreshNow();
- return ()=>{ticket++;last=null;root.replaceChildren()};
+ return ()=>{ticket++;reports.clear();root.replaceChildren()};
 }
-export function renderStudentResults(root,data){
- root.replaceChildren(el('h3','Mes progrès'),el('p','Tes résultats privés, application par application.'));
- for(const report of data.apps){
-  const card=el('details',null,'pedag-card'),line=el('summary',null,'pedag-student');
-  line.append(el('strong',APP_TITLES[report.appKey]),bar(report.summary,true),metrics(report.summary,true),legend(report.summary,true));
-  const group=report.groups.find(g=>report.last&&g.reference.eventId===report.last.eventId);
-  line.append(el('small','Dernier : '+resultText(report.last)),el('small','Meilleur (même format) : '+resultText(group?.best)));
-  card.append(line,details(report,true));root.append(card);
+export function renderStudentResults(root,data,{loadState=null,loadPeriod=null,isCurrent=()=>true}={}){
+ let period='all',ticket=0;
+ const head=el('div',null,'pedag-class-heading'),content=el('div',null,'pedag-list');
+ head.append(el('h3','Mes progrès'));
+ if(loadPeriod)head.append(periodControl(period,async value=>{
+  period=value;const mine=++ticket,from=periodFrom(value);
+  content.replaceChildren(el('p','Lecture de mes progrès…'));
+  try{const next=await loadPeriod(from);if(mine===ticket&&isCurrent()&&content.isConnected)draw(next)}
+  catch{if(mine===ticket&&isCurrent()&&content.isConnected)content.replaceChildren(el('p','Résultats momentanément indisponibles. Change de période ou rouvre Mes progrès.'))}
+ }));
+ root.replaceChildren(head,el('p','Tes résultats privés, application par application.'),individualConvention(),content);
+ function draw(result){
+  content.replaceChildren();
+  for(const report of result.apps)content.append(renderIndividualCard({appKey:report.appKey,report,pupil:true,useLegacyRecent:period==='all',
+   loadState:loadState&&hasLegacyRecords(report.appKey)?()=>loadState(report.appKey):null}));
  }
+ draw(data);
 }

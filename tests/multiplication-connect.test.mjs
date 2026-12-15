@@ -69,7 +69,8 @@ test('restore rejects unrelated app keys, and professor sees HARD five-score',()
  assert.match(backend,/!\[app,mul,sub\]\.includes\(b\.appKey\)/);
  assert.doesNotMatch(backend,/\[b\.appKey,mul\]/);
  assert.match(backend,/hardThree:state\.hardThree\?\?null/);
- const teacher=src('../app.js');
- assert.match(teacher,/HARD 5 calculs/);
- assert.match(teacher,/state\.hardThree\?\.\[i\]/);
+ const teacher=src('../app.js'),records=src('../pedagogical-results-ui.mjs');
+ assert.match(teacher,/renderIndividualCard\(\{appKey:key,title:app\.title,state/);
+ assert.match(records,/HARD 5 calculs/);
+ assert.match(records,/state\.hardThree\?\.\[i\]/);
 });
