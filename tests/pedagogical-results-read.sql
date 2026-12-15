@@ -9,6 +9,13 @@ create table public.connect_school_start_tickets(event_id uuid,student_id uuid,c
 create table public.connect_mixed_receipts(event_id uuid,student_id uuid);
 create table public.connect_abaque_receipts(event_id uuid,student_id uuid,class_id uuid,created_at timestamptz,judgement jsonb);
 create table public.connect_milieu_receipts(event_id uuid,student_id uuid,class_id uuid,created_at timestamptz,judgement jsonb);
+create function public.connect_abaque_record_v1(uuid,uuid,boolean,uuid,uuid,bigint,bigint,jsonb) returns jsonb language plpgsql as $
+begin
+ if exists(select 1 from public.connect_abaque_receipts where event_id=$5) then return '{"ok":true,"duplicate":true}';end if;
+ insert into public.connect_abaque_receipts(event_id,student_id,class_id,created_at,judgement) values($5,$4,$2,now(),$8);
+ return '{"ok":true,"duplicate":false}';
+end $;
+\ir ../supabase/pedagogical-results/abaque-capture-v1.sql
 \ir ../supabase/pedagogical-results/read-v1.sql
 insert into public.connect_objective_record_school_proof_sessions values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000020','addition-ecrite-simple',1,4,now(),'{"proofVerified":true,"verifiedScore":3}'),
@@ -16,7 +23,7 @@ insert into public.connect_objective_record_school_proof_sessions values
 insert into public.connect_objective_record_school_extended_sessions values
  ('00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000020','multiplication-ecrite-simple','sudden',2,120,now(),'{"proofVerified":true,"verifiedScore":2,"attempted":3}');
 insert into public.connect_abaque_receipts values
- ('00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000020',now(),'{"kind":"one","firstTry":3,"total":4,"points":9,"resultDots":["green","blue","purple","red"]}');
+ ('00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000020',now(),'{"kind":"one","ruleset":7,"firstTry":3,"total":4,"points":9,"resultDots":["green","blue","purple","red"]}');
 insert into public.connect_milieu_receipts values
  ('00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000020',now(),'{"activity":"mix","mode":null,"firstGood":2,"total":3,"points":7,"items":[{"firstGood":true,"helps":[]},{"firstGood":true,"helps":["manip","decomp"]},{"firstGood":false,"helps":["decomp"]}]}');
 insert into public.connect_projection_score_events values
@@ -34,4 +41,13 @@ begin
  if not exists(select 1 from public.connect_pedagogical_results_v1 where app_key='milieu-segment' and success='{"none":1,"decomp+manip":1}' and failed='{"decomp":1}') then raise exception 'combination';end if;
  if not exists(select 1 from public.connect_pedagogical_results_v1 where app_key='melange-calculs-ecrits' and attempted=8 and activity='add+mul') then raise exception 'mixed';end if;
  if has_table_privilege('anon','public.connect_pedagogical_results_v1','select') or has_table_privilege('authenticated','public.connect_pedagogical_results_v1','select') then raise exception 'privacy';end if;
+end $;
+
+do $$
+declare student uuid:='00000000-0000-4000-8000-000000000010'; cls uuid:='00000000-0000-4000-8000-000000000020'; evt uuid:='00000000-0000-4000-8000-000000000007';
+begin
+ if public.connect_validate_pedagogical_v1('{"success":{"none":18},"failed":{"none":3}}',17,20) then raise exception 'bad sum';end if;
+ perform public.connect_abaque_record_pedagogical_v1(student,cls,false,student,evt,0,0,'{"kind":"five","firstTry":17,"total":20,"points":38}', '{"success":{"none":7,"abaque":7,"abaque+virgule":3},"failed":{"virgule":3}}');
+ perform public.connect_abaque_record_pedagogical_v1(student,cls,false,student,evt,0,0,'{"kind":"five","firstTry":17,"total":20,"points":38}', '{"success":{"none":17},"failed":{"none":3}}');
+ if not exists(select 1 from public.connect_pedagogical_results_v1 where event_id=evt and success='{"none":7,"abaque":7,"abaque+virgule":3}' and failed='{"virgule":3}') then raise exception 'capture/duplicate';end if;
 end $$;
