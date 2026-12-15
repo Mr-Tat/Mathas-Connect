@@ -8,7 +8,7 @@ export const NONE='none', UNKNOWN='unknown', UNSPECIFIED='assisted-unknown';
 export const HELP_LABELS=Object.freeze({none:'Sans aide',unknown:'Autonomie inconnue',
  'assisted-unknown':'Avec aide (type inconnu)',abaque:'Abaque',virgule:'Virgule',
  'abaque+virgule':'Abaque et virgule',manip:'Manipulation',decomp:'Décomposition',
- 'decomp+manip':'Décomposition et manipulation',table:'Table de multiplication'});
+ 'decomp+manip':'Décomposition et manipulation',table:'Table de multiplication',ruler:'Réglette'});
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const totalOf=o=>Object.values(o).reduce((a,b)=>a+b,0);
 function counters(o){
