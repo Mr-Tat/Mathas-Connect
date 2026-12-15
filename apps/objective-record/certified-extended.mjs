@@ -44,7 +44,7 @@ export function normalizeExtendedAttempt(q,answer){
   ||!answer.digits.every(s=>typeof s==='string'&&/^[0-9]?$/.test(s))
   ||!answer.carries.every(s=>typeof s==='string'&&/^[0-7]?$/.test(s))
   ||!['','0'].includes(answer.carries[0]))return null;
- return {id:q.id,digits:[...answer.digits],carries:[...answer.carries],...(['none','hint','table','table+hint'].includes(answer.pedagogicalAid)?{pedagogicalAid:answer.pedagogicalAid}:{})};
+ return {id:q.id,digits:[...answer.digits],carries:[...answer.carries],...(['none','hint','ruler','ruler+hint','table','table+hint'].includes(answer.pedagogicalAid)?{pedagogicalAid:answer.pedagogicalAid}:{})};
 }
 export function extendedFirstTryCorrect(q,raw){
  const a=normalizeExtendedAttempt(q,raw);
