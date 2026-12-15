@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {stripTypeScriptTypes} from 'node:module';
 import {webcrypto} from 'node:crypto';
 
-const text=fs.readFileSync(new URL('../supabase/functions/connect-results/index.ts',import.meta.url),'utf8').replace(/^import .*;\n/,'');
+const text=fs.readFileSync(new URL('../supabase/functions/connect-results/index.ts',import.meta.url),'utf8').replace(/^import .*;\r?\n/gm,'');
 const source=stripTypeScriptTypes(text,{mode:'strip'});
 const teacher='11111111-1111-4111-8111-111111111111',klass='22222222-2222-4222-8222-222222222222',student='33333333-3333-4333-8333-333333333333';
 const empty=()=>({classic:[{},{},{}],sudden:[null,null,null],hard:[null,null,null],recent:[],bestPoints:null,todayBest:null,progress:{},ids:[],topThree:[],hardThree:[null,null,null],rewards:null});

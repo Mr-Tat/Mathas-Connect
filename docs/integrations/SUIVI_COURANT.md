@@ -13,7 +13,7 @@
 
 ## Applications en cours depuis cette nouvelle série
 
-- Résultats pédagogiques privés (7 jeux) : [PR #426](https://github.com/Mr-Tat/Mathas-Connect/pull/426) **en brouillon, non publiée** au 15/12 ; correctif réglettes certifiées + tests de capture sur branche, CI encore en file et recette complète préalable à toute migration/fusion ; voir [fiche](applications/resultats-pedagogiques-20261214.md).
+- Résultats pédagogiques privés (7 jeux) : [PR #426](https://github.com/Mr-Tat/Mathas-Connect/pull/426) **en brouillon, non publiée** au 15/12 ; SQL candidat recompilé sur schéma réel avec `ROLLBACK`, correctif du banc restauration VM, CI en cours ; recette navigateur/authentifiée obligatoire avant migration/fusion ; voir [fiche](applications/resultats-pedagogiques-20261214.md).
 
 - Favicons : **charte des 7 jeux** publiée via [#403](https://github.com/Mr-Tat/Mathas-Connect/pull/403) ; **dernière correction Mélange** [#405](https://github.com/Mr-Tat/Mathas-Connect/pull/405) fusionnée le 05/12 (grille M/+ et ×/−, une seule barre, cache `20261205-melange-2x2-v2`). [CI `main` réussie](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/47511250510), [Pages réussi](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/47511249568), [**18/18 SHA-256 live**](https://github.com/Mr-Tat/Mathas-Connect/actions/runs/47511250570). HUB, autres icônes, moteurs et Supabase inchangés ; recette véritable onglet à confirmer. [Fiche](applications/favicons-20261204.md). [PR #406](https://github.com/Mr-Tat/Mathas-Connect/pull/406) fusionnée (× reculé et exception M). Nouveau candidat : + agrandi à 5 × 5 px, cache v4.
 
