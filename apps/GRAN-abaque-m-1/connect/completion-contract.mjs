@@ -151,3 +151,33 @@ export function judgeCompletion(raw){
   ...(raw.version>=3?{cleanPerfect:!assisted&&['one','three','five'].includes(kind)&&firstTry===total,
     cleanRecord:!assisted&&kind==='sudden'}:{})});
 }
+
+// Additional aggregate for the private pedagogical report. The reward judgement,
+// including its legacy idempotency equality, remains byte-for-byte unchanged.
+export function judgePedagogicalSummary(raw){
+ const j=judgeCompletion(raw),success={},failed={};
+ const add=(target,key,n=1)=>{if(n)target[key]=(target[key]||0)+n};
+ const masks=['none','virgule','abaque','abaque+virgule'];
+ if(['build','moves'].includes(j.kind)){
+  // The exercise's required supports are not optional assistance.
+  add(success,'none',j.firstTry);add(failed,'none',j.total-j.firstTry);
+ }else{
+  for(const task of raw.tasks){
+   const t=conversion(task,raw.version),mask=Number(t.manip)+2*Number(t.units);
+   // Older versions could automatically enable the manipulation; its use cannot
+   // be classified as voluntary from those proofs. Current V7/V8 are explicit.
+   add(t.good?success:failed,raw.version>=CLASSIC_CURRENT?masks[mask]:'unknown');
+  }
+  for(const segment of raw.tailAidSegments||[]){
+   segment.counts.forEach((n,mask)=>add(success,masks[mask],n));
+   if(segment.error!==null)add(failed,masks[segment.error]);
+  }
+  if(raw.tailSegments){
+   add(success,'unknown',raw.tailSegments.reduce((a,b)=>a+b,0));
+   add(failed,'unknown',raw.tailSegments.length-1);
+  }
+ }
+ if(Object.values(success).reduce((a,b)=>a+b,0)!==j.firstTry||
+  Object.values(failed).reduce((a,b)=>a+b,0)!==j.total-j.firstTry)fail();
+ return {success,failed};
+}

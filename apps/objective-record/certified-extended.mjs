@@ -38,13 +38,13 @@ export function parseExtendedChallenge(data,app,mode,level){
 }
 export function normalizeExtendedAttempt(q,answer){
  if(answer?.id!==q?.id||!Array.isArray(answer.digits)||!Array.isArray(answer.carries)
-  ||Object.keys(answer).sort().join(',')!=='carries,digits,id')return null;
+  ||!['carries,digits,id','carries,digits,id,pedagogicalAid'].includes(Object.keys(answer).sort().join(',')))return null;
  const result=q.addends.reduce((sum,s)=>sum+BigInt(s),0n).toString();
  if(answer.digits.length!==result.length||answer.carries.length!==q.width
   ||!answer.digits.every(s=>typeof s==='string'&&/^[0-9]?$/.test(s))
   ||!answer.carries.every(s=>typeof s==='string'&&/^[0-7]?$/.test(s))
   ||!['','0'].includes(answer.carries[0]))return null;
- return {id:q.id,digits:[...answer.digits],carries:[...answer.carries]};
+ return {id:q.id,digits:[...answer.digits],carries:[...answer.carries],...(['none','hint','ruler','ruler+hint','table','table+hint'].includes(answer.pedagogicalAid)?{pedagogicalAid:answer.pedagogicalAid}:{})};
 }
 export function extendedFirstTryCorrect(q,raw){
  const a=normalizeExtendedAttempt(q,raw);

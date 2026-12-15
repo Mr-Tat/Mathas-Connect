@@ -65,6 +65,11 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261127124500_school_dynamic_class_eligibility.sql
           psql -v ON_ERROR_STOP=1 -f supabase/release-candidates/20261127_soustraction_certified_live_snapshot.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261127132200_school_subtraction_finish_retention.sql
+          # Isolated SQL fixture: install the candidate wrapper and its real validator.
+          sed -n '/^create or replace function public.connect_validate_pedagogical_v1(/,/^grant execute on function public.connect_validate_pedagogical_v1/p' supabase/pedagogical-results/abaque-capture-v1.sql > /tmp/mathas-written-validator.sql
+          grep -q '^grant execute on function public.connect_validate_pedagogical_v1' /tmp/mathas-written-validator.sql
+          psql -v ON_ERROR_STOP=1 -f /tmp/mathas-written-validator.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/pedagogical-results/written-capture-v1.sql
           psql -v ON_ERROR_STOP=1 <<'SQL'
           INSERT INTO public.connect_hub_presets(slug,label) VALUES('class-22222222222242228222222222222222','Classe fictive') ON CONFLICT DO NOTHING;
           INSERT INTO public.connect_hub_preset_entries(preset_slug,app_key,section,visible) VALUES('class-22222222222242228222222222222222','soustraction-ecrite-simple','calculs_ecrits',true) ON CONFLICT DO NOTHING;

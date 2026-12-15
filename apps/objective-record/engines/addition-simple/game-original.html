@@ -5053,6 +5053,8 @@ function enregistrerResultatMathas(score, total, niveau, niveauRang) {
     // L'aide n'altère jamais le score ni les déblocages : elle est seulement signalée.
     if(!session||!scoreRulerVisible)return;
     session.rulerUsed=true;
+    // Relever seulement l'aide visible pour chaque calcul encore en cours.
+    for(const state of states)if(!state.solved)state.__pedagogicalRuler=true;
     if(session.mode==='classic'||session.mode==='sudden')sessionScoreEl.classList.add('score-ruler-used')
   }
   function updateScoreRuler(){
@@ -5224,6 +5226,8 @@ function enregistrerResultatMathas(score, total, niveau, niveauRang) {
   function makePair(){
     removeCelebrations();clearHint();showTrainingHint._step=0;showTrainingHint._key=null;
     states=[generateAddition(session.maxDigits),generateAddition(session.maxDigits)];phase='answering';
+    // Une réglette restée ouverte concerne aussi la paire suivante.
+    if(scoreRulerVisible)for(const state of states)state.__pedagogicalRuler=true;
     active={kind:'answer',calc:0,col:0};calculationsPair.innerHTML='';states.forEach((s,i)=>renderCalc(s,i));mathasGateSecondCalc(true);
     setPrimaryLabel('Valider');resetBtn.disabled=false;setNumpadDisabled(false);hintBtn.classList.remove('hidden');hintBtn.textContent=session.mode==='training'?'🧭 Guide':'💡 Indice';
     updateInstruction();updateBar();setFeedback('','');focusColumnStart(0,0)
@@ -5559,7 +5563,7 @@ function enregistrerResultatMathas(score, total, niveau, niveauRang) {
         if(s.proofId&&!s.proofCaptured){
           s.proofCaptured=true;
           window.MathasCertifiedAttempt?.({
-            id:s.proofId,digits:[...s.answerValues],carries:[...s.carryValues]
+            id:s.proofId,digits:[...s.answerValues],carries:[...s.carryValues],pedagogicalAid:s.__pedagogicalRuler?(s.__pedagogicalHint?'ruler+hint':'ruler'):(s.__pedagogicalHint?'hint':'none')
           });
         }
       }
@@ -5857,7 +5861,7 @@ function enregistrerResultatMathas(score, total, niveau, niveauRang) {
     if(!session||phase!=='answering')return;
     clearHint();
     const i=Number.isInteger(active?.calc)?active.calc:0,s=states[i];if(!s||s.solved)return;
-    if(session.mode!=='training'){hintBtn.textContent='💡 Indice';showMathasHintOverlay('<div><strong class="mathas-addition-report-amber">Reporte la dizaine,</strong><div>et n’oublie pas de l’additionner au calcul suivant.</div></div>');setFeedback('💡 Reporte la dizaine, et n’oublie pas de l’additionner au calcul suivant.','info');return}
+    if(session.mode!=='training'){s.__pedagogicalHint=true;hintBtn.textContent='💡 Indice';showMathasHintOverlay('<div><strong class="mathas-addition-report-amber">Reporte la dizaine,</strong><div>et n’oublie pas de l’additionner au calcul suivant.</div></div>');setFeedback('💡 Reporte la dizaine, et n’oublie pas de l’additionner au calcul suivant.','info');return}
     const c=Math.max(0,Math.min(active.kind==='carry'?active.col-1:active.col,s.count-1));
     const key=`${i}:${c}`;showTrainingHint._step=showTrainingHint._key===key?(showTrainingHint._step%4)+1:1;showTrainingHint._key=key;
     const step=showTrainingHint._step;

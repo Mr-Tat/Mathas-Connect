@@ -1,0 +1,43 @@
+name: Résultats pédagogiques — modèle commun
+on:
+  pull_request:
+    paths:
+      - 'pedagogical-results*'
+      - 'tests/pedagogical-results*'
+      - 'supabase/pedagogical-results/**'
+      - 'supabase/functions/connect-results/pedagogical-read.mjs'
+      - '.github/workflows/pedagogical-results.yml'
+  push:
+    branches: [feature/resultats-pedagogiques, main]
+    paths:
+      - 'pedagogical-results*'
+      - 'tests/pedagogical-results*'
+      - 'supabase/pedagogical-results/**'
+      - 'supabase/functions/connect-results/pedagogical-read.mjs'
+      - '.github/workflows/pedagogical-results.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/pedagogical-results-*.test.mjs
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/pedagogical-results-read.sql

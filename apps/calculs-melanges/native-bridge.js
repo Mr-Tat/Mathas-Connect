@@ -1,7 +1,8 @@
 // Loaded before the native engine. Explicit terminal hooks only; never observes storage.
 (()=>{
  'use strict';
- const sessions=new WeakMap();let current=null;
+ const sessions=new WeakMap(),aids=new WeakMap(),firstAids=new WeakMap();let current=null;
+ const mask=calc=>firstAids.get(calc)??aids.get(calc)??'none';
  const rememberMaster=()=>{const p=sessions.get(current);if(p)p.master ||= window.__masterMode===true};
  document.addEventListener('click',e=>{if(e.target?.closest?.('#hintBtn,#aidBtn,#scoreRulerBtn,#tablesBtn,#hardTablesBtn,#hardHintBtn,#guideBtn,#hardGuideBtn')){const p=sessions.get(current);if(p)p.aid=true}queueMicrotask(rememberMaster)},true);
  document.addEventListener('keydown',()=>queueMicrotask(rememberMaster),true);
@@ -36,11 +37,14 @@
   authorizeStart,
   begin(s,hard,permit=null){
    current=s;
-   sessions.set(s,{hard,eventId:permit?.eventId??crypto.randomUUID(),startAuthorized:typeof permit?.eventId==='string',selected:[...s.ops],multipliers:Array.isArray(s.multipliers)?[...s.multipliers]:[2,3,4,5,6,7,8,9],operations:[],first:[],ended:false,aid:false,
+   sessions.set(s,{hard,eventId:permit?.eventId??crypto.randomUUID(),startAuthorized:typeof permit?.eventId==='string',selected:[...s.ops],multipliers:Array.isArray(s.multipliers)?[...s.multipliers]:[2,3,4,5,6,7,8,9],operations:[],first:[],pedagogicalAids:[],terminal:null,ended:false,aid:false,
     master:window.__masterMode===true,revision:permit?.revision??number('data-revision'),epoch:permit?.resetEpoch??number('data-reset-epoch')});
   },
-  solved(s,calc){const p=sessions.get(s);if(!p||p.ended)return;p.operations.push(calc.op);p.first.push(calc.firstTry===true);p.master ||= window.__masterMode===true;},
-  miss(s,calc){const p=sessions.get(s);if(!p||p.ended)return;p.operations.push(calc.op);p.first.push(false);p.master ||= window.__masterMode===true;},
+  aid(calc,kind){if(calc&&!calc.solved&&!firstAids.has(calc)&&['table','ruler'].includes(kind))aids.set(calc,kind)},
+  firstError(calc){if(calc&&!firstAids.has(calc))firstAids.set(calc,mask(calc))},
+  terminal(s,calc){const p=sessions.get(s);if(p&&!p.ended)p.terminal={op:calc.op,aid:mask(calc)}},
+  solved(s,calc){const p=sessions.get(s);if(!p||p.ended)return;p.operations.push(calc.op);p.first.push(calc.firstTry===true);p.pedagogicalAids.push(mask(calc));p.master ||= window.__masterMode===true;},
+  miss(s,calc){const p=sessions.get(s);if(!p||p.ended)return;p.operations.push(calc.op);p.first.push(false);p.pedagogicalAids.push(mask(calc));p.master ||= window.__masterMode===true;},
   finish(s){
    const p=sessions.get(s);if(!p||p.ended||s.mode==='training'||s.mode==='challenge')return;
    p.ended=true;
@@ -49,7 +53,7 @@
    const event={schemaVersion:1,appKey:'melange-calculs-ecrits',eventId:p.eventId,
     mode:p.hard?(s.mode==='three-lives'?'hard-three-lives':'hard'):s.mode,level:s.level,score:s.score,total:s.mode==='classic'?s.total:null,
     operationsSelectedAtStart:p.selected,multipliersSelectedAtStart:p.multipliers,operationsCompleted:p.operations,firstTry:p.first,
-    rewards,aidUsed:p.aid||!!s.aidUsed,masterMode:p.master||window.__masterMode===true,expectedRevision:p.revision,expectedResetEpoch:p.epoch,...(p.startAuthorized?{startAuthorized:true}:{})};
+    pedagogical:{aids:p.pedagogicalAids,terminal:p.terminal},rewards,aidUsed:p.aid||!!s.aidUsed,masterMode:p.master||window.__masterMode===true,expectedRevision:p.revision,expectedResetEpoch:p.epoch,...(p.startAuthorized?{startAuthorized:true}:{})};
    parent.postMessage({type:'mathas-mixed-completion-v1',event},parent.location.origin);
   }
  }),writable:false,configurable:false});

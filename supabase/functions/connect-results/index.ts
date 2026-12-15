@@ -1,3 +1,4 @@
+import {pedagogicalRead} from './pedagogical-read.mjs';
 import {createClient} from 'npm:@supabase/supabase-js@2.95.0';
 const url=Deno.env.get('SUPABASE_URL')!,pub=Deno.env.get('SUPABASE_ANON_KEY')!,priv=Deno.env.get('SUPABASE_'+'SERVICE_ROLE_KEY')!;
 const db=createClient(url,priv,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -158,6 +159,10 @@ Deno.serve(async req=>{
      const active=await read(db.from('connect_students').select('id').eq('id',player.student_id).is('archived_at',null));
      return active?player.student_id:null;
     }const device=await read(db.from('connect_devices').select('student_id').eq('auth_user_id',user.id).eq('state','approved').limit(1));if(!device)return null;const enrolled=await read(db.from('connect_enrollments').select('student_id').eq('student_id',device.student_id).eq('class_id',b.classId).is('left_at',null));if(!enrolled)return null;const active=await read(db.from('connect_students').select('id').eq('id',device.student_id).is('archived_at',null));return active?device.student_id:null};
+  if(b.action==='teacher-pedagogical'||b.action==='student-pedagogical'){
+   const result=await pedagogicalRead({db,body:b,managed,identity});
+   return result.data?answer({ok:true,...result.data}):deny(result.error,result.status);
+  }
   // Isolated mixed application. No change to existing game RPCs or XP scales.
   if(b.appKey===mixed){
    // Authorizations are isolated from Multiplication simple and from the
@@ -313,10 +318,10 @@ Deno.serve(async req=>{
       return deny('start_ticket_invalid',403);
     }
     let rewards=null;try{rewards=normalizeRewards(b.rewards)}catch{return deny('invalid_rewards')}
-    const {data,error}=await db.rpc('connect_mixed_record_v1',{
+    const {data,error}=await db.rpc(b.action==='game-record-v2'?'connect_mixed_record_pedagogical_v1':'connect_mixed_record_v1',{
      p_student:studentId,p_event:b.eventId,p_expected_revision:b.expectedRevision,p_reset_epoch:b.expectedResetEpoch,
      p_mode:b.mode,p_level:b.level,p_score:b.score,p_total:b.total,p_rewards:rewards,
-     p_selected:b.operationsSelectedAtStart,p_completed:b.operationsCompleted,p_first:b.firstTry,p_aid:b.aidUsed,p_master:b.masterMode
+     p_selected:b.operationsSelectedAtStart,p_completed:b.operationsCompleted,p_first:b.firstTry,p_aid:b.aidUsed,p_master:b.masterMode,...(b.action==='game-record-v2'?{p_pedagogical:b.pedagogical??null}:{})
     });
     if(error){if(['revision_conflict','stale_reset_epoch'].includes(error.message))return deny(error.message,409);
      return ['invalid_result','invalid_proof'].includes(error.message)?deny(error.message):deny('atomic_save_unavailable',503)}

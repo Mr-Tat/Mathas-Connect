@@ -3,12 +3,16 @@
 // reliés à une preuve SQL. N'est injecté QUE dans une session Connect.
 const ENTRY=String.raw`
   // Adaptateur scolaire injecté dans la fermeture du moteur natif.
+  function mathasPedagogicalAid(s){
+    const table=!!(s.__pedagogicalTable||tablesOpen);
+    return table?(s.__pedagogicalHint?'table+hint':'table'):(s.__pedagogicalHint?'hint':'none');
+  }
   function mathasProofCapture(s){
     if(!proofFeed?.active||!s?.__schoolProofId||s.__schoolProofCaptured)return true;
     const digits=s.answerValues.map(v=>String(v??''));
     const carries=(carryMethod==='side'?s.sideCarryValues:s.carryValues)
       .map(v=>String(v??''));
-    const accepted=proofFeed.receiver.record({id:s.__schoolProofId,digits,carries});
+    const accepted=proofFeed.receiver.record({id:s.__schoolProofId,digits,carries,pedagogicalAid:mathasPedagogicalAid(s)});
     if(accepted)s.__schoolProofCaptured=true;
     return accepted;
   }
@@ -17,7 +21,7 @@ const ENTRY=String.raw`
     const digits=hardState.answerValues.map(v=>String(v??''));
     const carries=(carryMethod==='side'?hardState.sideCarryValues:hardState.carryValues)
       .map(v=>String(v??''));
-    const accepted=proofFeed.receiver.record({id:hardState.__schoolProofId,digits,carries});
+    const accepted=proofFeed.receiver.record({id:hardState.__schoolProofId,digits,carries,pedagogicalAid:mathasPedagogicalAid(hardState)});
     if(accepted)hardState.__schoolProofCaptured=true;
     return accepted;
   }
@@ -94,6 +98,9 @@ export function injectNativeMultiplicationProof(html){
    "const proof=proofFeed?.active?proofFeed.run.questions[proofFeed.cursor]:null;\n    if(proofFeed?.active&&!proof)throw Error('Défi serveur épuisé : ne pas produire de calcul non certifié');\n    if(proof)proofFeed.cursor++;\n    const a=proof?proof.a:randomString(exact?maxDigits:chooseLen(maxDigits)),m=proof?proof.m:chooseMultiplier(mults),result=(BigInt(a)*BigInt(m)).toString(),count=a.length,answerCount=result.length;"],
   ["return{a,m,result,count,answerCount,incoming,outgoing,answerValues:Array(answerCount).fill(''),carryValues:Array(count).fill(''),sideCarryValues:Array(count).fill(''),wrongHistory:Array(answerCount).fill(''),carryWrong:Array(count).fill(''),firstTry:true,solved:false}",
    "return{a,m,result,count,answerCount,incoming,outgoing,answerValues:Array(answerCount).fill(''),carryValues:Array(count).fill(''),sideCarryValues:Array(count).fill(''),wrongHistory:Array(answerCount).fill(''),carryWrong:Array(count).fill(''),firstTry:true,solved:false,__schoolProofId:proof?.id||null}"],
+  ["tablesOpen=true;tablePicker.value='';renderTable();","tablesOpen=true;if(inHard){if(hardState)hardState.__pedagogicalTable=true}else for(const s of states)if(!s.solved)s.__pedagogicalTable=true;tablePicker.value='';renderTable();"],
+  ["function closeTables(update=true){tablesOpen=false;","function closeTables(update=true){if(tablesOpen){if(hardTablesActive()){if(hardState)hardState.__pedagogicalTable=true}else for(const s of states)if(!s.solved)s.__pedagogicalTable=true}tablesOpen=false;"],
+  ["if(session.mode!=='training'){\n      hintBtn.textContent='💡 Indice';","if(session.mode!=='training'){\n      s.__pedagogicalHint=true;hintBtn.textContent='💡 Indice';"],
   ["  function goMenu(){\n    clearMultiplicationHint();",
    "  function goMenu(){\n    if(proofFeed?.active){proofFeed.receiver.suspended?.();proofFeed=null}\n    clearMultiplicationHint();"],
   ["    if(session.mode==='sudden'){\n      let newly=0;\n      for(const i of candidates){\n        if(ev[i].correct){",

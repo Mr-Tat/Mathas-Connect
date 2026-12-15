@@ -1,3 +1,4 @@
+import {renderStudentResults} from './pedagogical-results-ui.mjs';
 import {avatarCategories,avatarGlyph,avatarColors,avatarColor} from './avatar-catalog.js';
 import {PROFILE_REWARDS,AVATAR_LEVELS,officialInitial,unlockedProfileLevel,avatarKindUnlocked,colorUnlocked,aliasUnlocked} from './profile-rewards.mjs?v=20261104-levels-v2';
 import {createProfileCelebrations} from './profile-celebration.mjs?v=20261104-levels-v2';
@@ -470,7 +471,26 @@ function openAvatarEditor(){
  $('avatar-save').disabled=!playingAsTeacher&&level<5;
  $('avatar-save').textContent=level<5&&!playingAsTeacher?'Débloqué au niveau 5':'Enregistrer l’avatar';
 }
-$('avatar-cancel').onclick=()=>$('avatar-dialog').hidden=true;
+let progressTicket=0;
+function closeProgress(){
+ progressTicket++;$('avatar-progress-panel').hidden=true;$('avatar-progress-panel').replaceChildren();$('avatar-progress-button').setAttribute('aria-expanded','false');
+}
+$('avatar-progress-button').onclick=async()=>{
+ if(!activeProfile)return;
+ const root=$('avatar-progress-panel');
+ if(!root.hidden){closeProgress();return}
+ const mine=++progressTicket,profile=activeProfile;
+ root.hidden=false;$('avatar-progress-button').setAttribute('aria-expanded','true');root.textContent='Lecture de mes progrès…';
+ try{
+  const sb=await getSupabase(),{data:{session}}=await sb.auth.getSession();
+  if(!session?.user)throw Error('auth');
+  const response=await fetch(url+'/functions/v1/connect-results',{method:'POST',cache:'no-store',headers:{apikey:key,authorization:'Bearer '+session.access_token,'content-type':'application/json'},body:JSON.stringify({action:'student-pedagogical',classId})});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw Error(data.error||'unavailable');
+  if(mine===progressTicket&&activeProfile===profile&&!root.hidden)renderStudentResults(root,data);
+ }catch{if(mine===progressTicket)root.textContent='Mes progrès sont momentanément indisponibles.'}
+};
+$('avatar-cancel').onclick=()=>{closeProgress();$('avatar-dialog').hidden=true};
 $('edit-avatar').onclick=()=>{
  if(!activeProfile)return;
  avatarChoice={...activeProfile.avatar};
@@ -520,6 +540,7 @@ for(const id of ['identity-xp','identity-action','identity-extra'])progressGroup
 main.append(progressGroup);
 function drawIdentity(profile) {
   const authorized = profile?.status === 'approved' && profile?.classId === classId;
+  if(activeProfile!==profile)closeProgress();
   activeProfile=authorized?profile:null;
   if(!authorized)profileCelebrations.reset();
   // Ne montrer le nom Connect dans les HUB qu'après approbation du compte pour cette classe.

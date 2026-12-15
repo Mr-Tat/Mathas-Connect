@@ -1,0 +1,23 @@
+.pedag-toolbar{display:flex;flex-wrap:wrap;gap:.55rem;align-items:end;margin:.7rem 0}
+.pedag-select{display:grid;gap:.2rem;font-size:.83rem;min-width:110px;flex:1}
+.pedag-select select{max-width:100%;width:100%;font-size:.9rem}
+.pedag-output,.pedag-list{display:grid;gap:.55rem}
+.pedag-card{border:1px solid #aebec9;border-radius:10px;padding:.7rem;min-width:0}
+.pedag-card h3,.pedag-card p{margin:.25rem 0 .45rem}
+.pedag-student{display:grid;gap:.35rem;cursor:pointer;min-width:0}
+.pedag-student>strong{font-size:1rem}
+.pedag-student>small,.pedag-record small{font-size:.8rem;overflow-wrap:anywhere}
+.pedag-indicator{font-weight:600}
+.pedag-bar{width:100%;height:15px;display:flex;overflow:hidden;border-radius:5px;background:#d9dfe4;box-sizing:border-box}
+.pedag-bar>span{display:block;flex-basis:0;min-width:0}
+.pedag-bar.pedag-empty{height:auto;min-height:15px;background:transparent;color:inherit;font-size:.78rem}
+.pedag-metrics{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;font-size:.82rem;margin-top:.25rem}
+.pedag-legend{display:flex;flex-wrap:wrap;gap:.25rem .7rem;font-size:.74rem;margin-top:.4rem}
+.pedag-legend span{display:inline-flex;align-items:center;gap:.25rem}
+.pedag-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
+.pedag-detail{display:grid;gap:.3rem;margin-top:.6rem;padding-top:.4rem;border-top:1px solid #aebec9;font-size:.86rem}
+.pedag-record{display:grid;gap:.25rem;border-bottom:1px solid #aebec9;padding:.35rem 0}
+#pedagogical-results-section[hidden],#results-section[hidden],#avatar-progress-panel[hidden]{display:none!important}
+#avatar-progress-panel{max-height:55vh;overflow:auto;display:grid;gap:.5rem;margin:.5rem 0;text-align:left}
+@media(min-width:780px){#pedagogical-results-section .pedag-student{grid-template-columns:minmax(130px,1fr) minmax(110px,.9fr) minmax(160px,2fr) minmax(160px,1.3fr);align-items:center}#pedagogical-results-section .pedag-student>small:nth-last-child(-n+2){grid-column:span 2}}
+@media(max-width:390px){.pedag-select{min-width:125px}.pedag-card{padding:.5rem}}

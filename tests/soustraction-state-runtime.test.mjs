@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import vm from 'node:vm';
 const file=readFileSync(new URL('../supabase/functions/connect-results/index.ts',import.meta.url),'utf8');
-const edge=stripTypeScriptTypes(file.replace(/^import .*;\n/,''),{mode:'strip'});
+const edge=stripTypeScriptTypes(file.replace(/^import .*;\r?\n/gm,''),{mode:'strip'});
 const ctx=vm.createContext({Deno:{env:{get:()=>''},serve:()=>{}},createClient:()=>({}),structuredClone,Intl,Date,Map,Set,JSON,Error,RegExp,Number,Object,Array});
 vm.runInContext(edge,ctx);
 const make=()=>({classic:[{},{},{}],sudden:[null,null,null],hard:[null,null,null],hardThree:[null,null,null],recent:[],ids:[],topThree:[],progress:{},

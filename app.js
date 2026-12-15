@@ -1,3 +1,4 @@
+import {mountTeacherResults} from './pedagogical-results-ui.mjs';
 import {installMilieuProfessor} from './milieu-professor.mjs?v=20261130-rejeu-xp-v1';
 import {avatarGlyph,avatarColor} from './avatar-catalog.js';
 import {attachResultsOverviewSticky} from './results-overview-sticky.mjs';
@@ -731,7 +732,26 @@ function showOverviewDetail(person,apps,focusedApp=false){
    addParcoursControls(section,person.id,person.displayName,app.app_key,app.title);
  }
 }
+// Vue additive, ancienne interface et réglages intégralement conservés.
+let pedagogicalMode=false,pedagogicalApp='addition-ecrite-simple',detachPedagogical=()=>{};
+$('results-pedagogical-toggle').onclick=()=>run(async()=>{
+ pedagogicalMode=!pedagogicalMode;
+ await showResults();
+});
 async function showResults(){
+ detachPedagogical();detachPedagogical=()=>{};
+ $('results-pedagogical-toggle').setAttribute('aria-pressed',String(pedagogicalMode));
+ $('results-pedagogical-toggle').textContent=pedagogicalMode?'← Ancienne vue / sauvegardes / records':'Résultats pédagogiques (candidat)';
+ $('results-section').hidden=pedagogicalMode;
+ $('pedagogical-results-section').hidden=!pedagogicalMode;
+ if(pedagogicalMode){
+  syncResultsClassPicker();const classId=$('class-selector').value;if(!classId)return;
+  detachPedagogical=mountTeacherResults($('pedagogical-results-section'),{initialApp:pedagogicalApp,onApp:k=>{pedagogicalApp=k},load:q=>resultCall('teacher-pedagogical',{...q,classId})});
+  return;
+ }
+ return showLegacyResults();
+}
+async function showLegacyResults(){
  if(MIXED_TEACHER_READY&&!$('results-app').querySelector('option[value="melange-calculs-ecrits"]'))$('results-app').add(new Option(mixedTeacherMeta.title,mixedTeacherMeta.app_key));
  if(ADD_MULTI_TEACHER_READY){
   const menu=$('results-app');

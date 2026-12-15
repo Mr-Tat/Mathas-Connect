@@ -12,6 +12,8 @@ on:
       - 'app.js'
       - '.github/workflows/addition-plusieurs-auth-local.yml'
       - 'supabase/functions/connect-results/index.ts'
+      - 'supabase/functions/connect-results/pedagogical-read.mjs'
+      - 'pedagogical-results-model.mjs'
       - 'supabase/functions/connect-api/index.ts'
       - 'tests/postgres/addition-multiple-*.sql'
       - 'supabase/migrations/20261029_addition_multiple_catalog_stage.sql'
@@ -60,6 +62,10 @@ jobs:
           # The disposable local Edge uses the exact reviewed source.
           Path('supabase/functions/connect-results/index.ts').write_text(source)
           PY
+          # The production Edge now imports its shared pedagogical reader and pure model.
+          # Copy both into this disposable, unlinked local Supabase lab.
+          cp "$ROOT/supabase/functions/connect-results/pedagogical-read.mjs" supabase/functions/connect-results/
+          cp "$ROOT/pedagogical-results-model.mjs" "$LAB/pedagogical-results-model.mjs"
           cp "$ROOT/supabase/functions/connect-api/index.ts" "$ROOT/supabase/functions/connect-api/milieu-profile-progress.mjs" supabase/functions/connect-api/
           # Keep the actual profile helper dependency at its original relative path in the disposable lab.
           mkdir -p apps/DIV-Milieu-de-segment-1/connect
@@ -127,6 +133,15 @@ jobs:
             psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROOT/supabase/release-candidates/$migration" >/dev/null
           done
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROOT/supabase/migrations/20261110120000_projection_written_daily_best_consent.sql" >/dev/null
+          # Same service-only validator as the production candidate, without loading
+          # Abaque tables in the disposable written-calculation fixture.
+          sed -n '/^create or replace function public.connect_validate_pedagogical_v1(/,/^grant execute on function public.connect_validate_pedagogical_v1/p' "$ROOT/supabase/pedagogical-results/abaque-capture-v1.sql" > "$LAB/pedagogical-validator.sql"
+          grep -q '^grant execute on function public.connect_validate_pedagogical_v1' "$LAB/pedagogical-validator.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$LAB/pedagogical-validator.sql" >/dev/null
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROOT/supabase/pedagogical-results/written-capture-v1.sql" >/dev/null
+          # Service-role privileges match the real project; never relaxed for pupils.
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c 'GRANT SELECT,UPDATE ON public.connect_objective_record_school_proof_sessions,public.connect_objective_record_school_extended_sessions TO service_role' >/dev/null
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "NOTIFY pgrst, 'reload schema';" >/dev/null
           (supabase functions serve > "$LAB/edge.log" 2>&1 & echo $! > "$LAB/edge.pid")
           npm install --prefix "$LAB" --no-save --no-audit --no-fund @supabase/supabase-js@2.95.0 playwright@1.58.2 esbuild@0.25.12 >/dev/null
           printf "export {createClient} from '@supabase/supabase-js';\n" > "$LAB/browser-sdk-entry.mjs"

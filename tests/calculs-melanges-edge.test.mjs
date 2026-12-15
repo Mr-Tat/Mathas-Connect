@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {stripTypeScriptTypes} from 'node:module';
 import {randomUUID} from 'node:crypto';
-const source=fs.readFileSync(new URL('../supabase/functions/connect-results/index.ts',import.meta.url),'utf8').replace(/^import .*;\n/,'');
+const source=fs.readFileSync(new URL('../supabase/functions/connect-results/index.ts',import.meta.url),'utf8').replace(/^import .*;\r?\n/gm,'');
 const classId=randomUUID(),studentId=randomUUID(),authId=randomUUID();
 // Explicit clock fixtures on either side of the production compatibility cutoff.
 const legacyTestNow=Date.parse('2026-12-08T11:00:00Z');

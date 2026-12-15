@@ -22,14 +22,14 @@ export function acceptMultiplicationChallenge(data,level,total,multipliers,{allo
  return Object.freeze({...data,questions:data.questions.map(q=>Object.freeze({...q}))});
 }
 export function normalizeMultiplicationAttempt(q,raw){
- if(!q||!raw||Object.keys(raw).sort().join(',')!=='carries,digits,id'
+ if(!q||!raw||!['carries,digits,id','carries,digits,id,pedagogicalAid'].includes(Object.keys(raw).sort().join(','))
   ||raw.id!==q.id||!Array.isArray(raw.digits)||!Array.isArray(raw.carries))return null;
  const product=(BigInt(q.a)*BigInt(q.m)).toString();
  if(raw.digits.length!==product.length||raw.carries.length!==q.a.length
   ||!raw.digits.every(v=>typeof v==='string'&&/^[0-9]?$/.test(v))
   ||!raw.carries.every(v=>typeof v==='string'&&/^[0-8]?$/.test(v))
   ||!['','0'].includes(raw.carries[0]))return null;
- return Object.freeze({id:q.id,digits:[...raw.digits],carries:[...raw.carries]});
+ return Object.freeze({id:q.id,digits:[...raw.digits],carries:[...raw.carries],...(['none','hint','table','table+hint'].includes(raw.pedagogicalAid)?{pedagogicalAid:raw.pedagogicalAid}:{})});
 }
 export function multiplicationAttemptCorrect(q,raw){
  const a=normalizeMultiplicationAttempt(q,raw);

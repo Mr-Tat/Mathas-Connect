@@ -64,7 +64,7 @@
    ' if(s.proofId&&!s.proofCaptured){',
    '  s.proofCaptured=true;',
    '  window.MathasCertifiedExtendedAttempt?.({id:s.proofId,',
-   '   digits:[...s.answerValues],carries:[...s.carryValues]});',
+   '   digits:[...s.answerValues],carries:[...s.carryValues],pedagogicalAid:s.__pedagogicalRuler?(s.__pedagogicalHint?\'ruler+hint\':\'ruler\'):(s.__pedagogicalHint?\'hint\':\'none\')});',
    ' }',
    '}'
   ].join('\n');
@@ -82,7 +82,7 @@
    '   &&hardState.proofId&&!hardState.proofCaptured){',
    ' hardState.proofCaptured=true;',
    ' window.MathasCertifiedExtendedAttempt?.({id:hardState.proofId,',
-   '  digits:[...hardState.answers],carries:[...hardState.carries]});',
+   '  digits:[...hardState.answers],carries:[...hardState.carries],pedagogicalAid:\'none\'});',
    '}'
   ].join('\n');
   game=swap(game,
