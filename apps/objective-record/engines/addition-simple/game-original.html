@@ -5559,7 +5559,7 @@ function enregistrerResultatMathas(score, total, niveau, niveauRang) {
         if(s.proofId&&!s.proofCaptured){
           s.proofCaptured=true;
           window.MathasCertifiedAttempt?.({
-            id:s.proofId,digits:[...s.answerValues],carries:[...s.carryValues]
+            id:s.proofId,digits:[...s.answerValues],carries:[...s.carryValues],pedagogicalAid:s.__pedagogicalHint?'hint':'none'
           });
         }
       }
@@ -5857,7 +5857,7 @@ function enregistrerResultatMathas(score, total, niveau, niveauRang) {
     if(!session||phase!=='answering')return;
     clearHint();
     const i=Number.isInteger(active?.calc)?active.calc:0,s=states[i];if(!s||s.solved)return;
-    if(session.mode!=='training'){hintBtn.textContent='💡 Indice';showMathasHintOverlay('<div><strong class="mathas-addition-report-amber">Reporte la dizaine,</strong><div>et n’oublie pas de l’additionner au calcul suivant.</div></div>');setFeedback('💡 Reporte la dizaine, et n’oublie pas de l’additionner au calcul suivant.','info');return}
+    if(session.mode!=='training'){s.__pedagogicalHint=true;hintBtn.textContent='💡 Indice';showMathasHintOverlay('<div><strong class="mathas-addition-report-amber">Reporte la dizaine,</strong><div>et n’oublie pas de l’additionner au calcul suivant.</div></div>');setFeedback('💡 Reporte la dizaine, et n’oublie pas de l’additionner au calcul suivant.','info');return}
     const c=Math.max(0,Math.min(active.kind==='carry'?active.col-1:active.col,s.count-1));
     const key=`${i}:${c}`;showTrainingHint._step=showTrainingHint._key===key?(showTrainingHint._step%4)+1:1;showTrainingHint._key=key;
     const step=showTrainingHint._step;
