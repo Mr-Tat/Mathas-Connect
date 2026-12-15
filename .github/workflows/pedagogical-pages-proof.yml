@@ -1,0 +1,67 @@
+name: Résultats pédagogiques — fichiers Pages effectivement servis
+on:
+  push:
+    branches: [recipe/pedagogical-results-hosted-20261215]
+    paths: ['.github/workflows/pedagogical-pages-proof.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '04659e49e848c6496d9f847b4053c67e1bf8ecd6'
+      - name: Compare exact SHA-256 of every changed frontend file
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '04659e49e848c6496d9f847b4053c67e1bf8ecd6'
+          files=(
+            'app.js'
+            'index.html'
+            'hub.js'
+            'hub.html'
+            'pedagogical-results-model.mjs'
+            'pedagogical-results-ui.mjs'
+            'pedagogical-results.css'
+            'apps/GRAN-abaque-m-1/connect/completion-contract.mjs'
+            'apps/calculs-melanges/completion-contract.mjs'
+            'apps/calculs-melanges/connect-pilot.mjs'
+            'apps/calculs-melanges/index.html'
+            'apps/calculs-melanges/native-bridge.js'
+            'apps/multiplication-simple/certified-classic.mjs'
+            'apps/multiplication-simple/native-proof-adapter.mjs'
+            'apps/objective-record/certified-addition.mjs'
+            'apps/objective-record/certified-extended.mjs'
+            'apps/objective-record/certified-multiple.mjs'
+            'apps/objective-record/engines/addition-multiple/certified-multiple-patch.js'
+            'apps/objective-record/engines/addition-simple/game-original.html'
+            'apps/objective-record/native-certified-survival-patch.js'
+            'apps/addition-plusieurs/game-original.html'
+            'apps/soustraction-simple/certified-school.mjs'
+            'apps/soustraction-simple/native-proof-adapter.mjs'
+          )
+          base='https://mr-tat.github.io/Mathas-Connect'
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          for p in "${files[@]}"; do test -f "$p"; done
+          for attempt in $(seq 1 16); do
+            failed=0
+            for p in "${files[@]}"; do
+              if ! curl -fsSL --max-time 12 --retry 0 "$base/$p?proof=04659e49e848c6496d9f847b4053c67e1bf8ecd6" -o "$tmp/live" || ! cmp -s "$p" "$tmp/live"; then
+                echo "Waiting for exact Pages bytes: $p"
+                failed=1
+                break
+              fi
+            done
+            if [ "$failed" = 0 ]; then
+              echo "OK: exact published SHA-256 for ${#files[@]} frontend files"
+              for p in "${files[@]}"; do sha256sum "$p"; done
+              exit 0
+            fi
+            sleep 12
+          done
+          echo 'Pages did not serve exact final files within the verification window'
+          exit 1
