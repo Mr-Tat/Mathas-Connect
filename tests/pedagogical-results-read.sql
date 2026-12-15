@@ -48,7 +48,7 @@ begin
  if not exists(select 1 from public.connect_pedagogical_results_v1 where app_key='milieu-segment' and success='{"none":1,"decomp+manip":1}' and failed='{"decomp":1}') then raise exception 'combination';end if;
  if not exists(select 1 from public.connect_pedagogical_results_v1 where app_key='melange-calculs-ecrits' and attempted=8 and activity='add+mul') then raise exception 'mixed';end if;
  if has_table_privilege('anon','public.connect_pedagogical_results_v1','select') or has_table_privilege('authenticated','public.connect_pedagogical_results_v1','select') then raise exception 'privacy';end if;
-end $;
+end $$;
 
 do $$
 declare student uuid:='00000000-0000-4000-8000-000000000010'; cls uuid:='00000000-0000-4000-8000-000000000020'; evt uuid:='00000000-0000-4000-8000-000000000007';
