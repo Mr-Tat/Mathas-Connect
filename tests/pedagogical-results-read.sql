@@ -9,12 +9,12 @@ create table public.connect_school_start_tickets(event_id uuid,student_id uuid,c
 create table public.connect_mixed_receipts(event_id uuid,student_id uuid);
 create table public.connect_abaque_receipts(event_id uuid,student_id uuid,class_id uuid,created_at timestamptz,judgement jsonb);
 create table public.connect_milieu_receipts(event_id uuid,student_id uuid,class_id uuid,created_at timestamptz,judgement jsonb);
-create function public.connect_abaque_record_v1(uuid,uuid,boolean,uuid,uuid,bigint,bigint,jsonb) returns jsonb language plpgsql as $
+create function public.connect_abaque_record_v1(uuid,uuid,boolean,uuid,uuid,bigint,bigint,jsonb) returns jsonb language plpgsql as $$
 begin
  if exists(select 1 from public.connect_abaque_receipts where event_id=$5) then return '{"ok":true,"duplicate":true}';end if;
  insert into public.connect_abaque_receipts(event_id,student_id,class_id,created_at,judgement) values($5,$4,$2,now(),$8);
  return '{"ok":true,"duplicate":false}';
-end $;
+end $$;
 \ir ../supabase/pedagogical-results/abaque-capture-v1.sql
 \ir ../supabase/pedagogical-results/read-v1.sql
 insert into public.connect_objective_record_school_proof_sessions values
