@@ -22,15 +22,16 @@ mixed as (
   t.game_config->>'level' level,e.played_at at,
   case when e.game_mode='classic' then e.game_total::bigint end planned,
   case when e.game_mode='classic' then e.game_total::bigint
-       when e.game_mode in ('three-lives','hard-three-lives') then e.game_score::bigint+3 end attempted,
-  e.game_score::bigint correct,e.game_points::bigint points,
+       when e.game_mode in ('three-lives','hard-three-lives') then e.game_score::bigint+3
+       when e.game_mode in ('sudden','hard') then e.game_score::bigint+1 end attempted,
+  e.game_score::bigint correct,e.game_points::bigint points,m.pedagogical,
   (select string_agg(op,'+' order by op) from jsonb_array_elements_text(t.game_config->'operationsSelectedAtStart') a(op)) activity
  from public.connect_projection_score_events e
  join public.connect_school_start_tickets t on t.event_id=e.event_id and t.student_id=e.student_id
   and t.class_id=e.class_id and t.app_key=e.app_key
  join public.connect_mixed_receipts m on m.event_id=e.event_id and m.student_id=e.student_id
  where e.app_key='melange-calculs-ecrits'
-  and e.game_mode in ('classic','three-lives','hard-three-lives')
+  and e.game_mode in ('classic','three-lives','hard-three-lives','sudden','hard')
 ),
 abaque as (
  select a.event_id,a.student_id,a.class_id,'abaque-longueurs'::text app_key,
@@ -67,7 +68,7 @@ where w.app_key in ('addition-ecrite-simple','addition-ecrite-multiple','multipl
 union all
 select m.event_id,m.student_id,m.class_id,m.app_key,m.activity,m.level,m.mode,m.at,
  m.planned,m.attempted,m.correct,m.correct,m.points,
- jsonb_build_object('unknown',m.correct),jsonb_build_object('unknown',m.attempted-m.correct)
+ coalesce(m.pedagogical->'success',jsonb_build_object('unknown',m.correct)),coalesce(m.pedagogical->'failed',jsonb_build_object('unknown',m.attempted-m.correct))
 from mixed m where m.attempted>0 and m.correct between 0 and m.attempted
 union all
 select a.event_id,a.student_id,a.class_id,a.app_key,a.activity,a.level,a.mode,a.at,
