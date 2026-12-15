@@ -1,4 +1,4 @@
-import {APP_KEY,judgeCompletion} from '../../../apps/GRAN-abaque-m-1/connect/completion-contract.mjs';
+import {APP_KEY,judgeCompletion,judgePedagogicalSummary} from '../../../apps/GRAN-abaque-m-1/connect/completion-contract.mjs';
 export const PILOT_CLASS='4bf3400d-a315-4ea4-a2f3-afaca24dc9b9';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const integer=value=>Number.isSafeInteger(value)&&value>=0;
@@ -15,7 +15,7 @@ async function readBody(request){
  const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
  try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw Error('invalid_json');}
 }
-export function createAbaqueHandler({auth,db,access='closed'}){
+export function createAbaqueHandler({auth,db,access='closed',pedagogical=false}){
  return async function handle(request){
   if(request.method==='OPTIONS')return new Response('',{headers});
   if(request.method!=='POST')return deny('method_not_allowed',405);
@@ -43,6 +43,7 @@ export function createAbaqueHandler({auth,db,access='closed'}){
     let result;try{result=judgeCompletion(body.event);}catch{return deny('invalid_completion');}
     routine='connect_abaque_record_v1';Object.assign(args,{p_teacher:teacher,p_student:body.expectedStudentId,
      p_event:result.eventId,p_revision:body.revision,p_epoch:body.resetEpoch,p_result:result});
+    if(pedagogical){routine='connect_abaque_record_pedagogical_v1';try{args.p_pedagogical=judgePedagogicalSummary(body.event);}catch{return deny('invalid_completion')}}
    }else{
     if(!teacher)return deny('professor_required',403);
     if(body.action==='teacher-mode-get'||body.action==='teacher-mode-set'){
