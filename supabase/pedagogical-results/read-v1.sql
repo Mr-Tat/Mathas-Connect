@@ -39,7 +39,7 @@ abaque as (
   case when a.judgement->>'kind' not in ('lives','sudden') then (a.judgement->>'total')::bigint end planned,
   (a.judgement->>'total')::bigint attempted,(a.judgement->>'firstTry')::bigint correct,
   (a.judgement->>'points')::bigint points,
-  a.judgement
+  a.judgement,a.pedagogical
  from public.connect_abaque_receipts a
  where a.class_id is not null and a.judgement->>'total' ~ '^[0-9]{1,16}$'
   and a.judgement->>'firstTry' ~ '^[0-9]{1,16}$' and a.judgement->>'points' ~ '^[0-9]{1,16}$'
@@ -73,10 +73,10 @@ union all
 select a.event_id,a.student_id,a.class_id,a.app_key,a.activity,a.level,a.mode,a.at,
  a.planned,a.attempted,a.correct,
  case when a.mode in ('lives','sudden') then a.points else a.correct end,a.points,
- case when d.good=a.correct and d.total=a.attempted then
+ coalesce(a.pedagogical->'success',case when a.judgement->>'ruleset' in ('7','8') and d.good=a.correct and d.total=a.attempted then
    jsonb_build_object('none',d.green,'virgule',d.blue,'assisted-unknown',d.purple)
- else jsonb_build_object('unknown',a.correct) end,
- jsonb_build_object('unknown',a.attempted-a.correct)
+ else jsonb_build_object('unknown',a.correct) end),
+ coalesce(a.pedagogical->'failed',jsonb_build_object('unknown',a.attempted-a.correct))
 from abaque a
 cross join lateral (
  select count(*) total,count(*) filter(where dot in ('green','blue','purple')) good,
