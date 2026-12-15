@@ -104,6 +104,9 @@ docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_
 if [ -f "$ROOT/supabase/pedagogical-results/abaque-capture-v1.sql" ]; then
  docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 < "$ROOT/supabase/pedagogical-results/abaque-capture-v1.sql" >/dev/null
 fi
+# In production service_role already has these table grants. The older
+# disposable fixture lacks them; align the fixture without opening anon access.
+docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 -c "GRANT SELECT,UPDATE ON public.connect_abaque_receipts TO service_role" >/dev/null
 # Only the disposable TEST-class fixture can open every classroom activity.
 # No real visibility or teaching preference is ever changed.
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -d abaque_test -v ON_ERROR_STOP=1 <<'SQL' >/dev/null

@@ -133,6 +133,15 @@ jobs:
             psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROOT/supabase/release-candidates/$migration" >/dev/null
           done
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROOT/supabase/migrations/20261110120000_projection_written_daily_best_consent.sql" >/dev/null
+          # Same service-only validator as the production candidate, without loading
+          # Abaque tables in the disposable written-calculation fixture.
+          sed -n '/^create or replace function public.connect_validate_pedagogical_v1(/,/^grant execute on function public.connect_validate_pedagogical_v1/p' "$ROOT/supabase/pedagogical-results/abaque-capture-v1.sql" > "$LAB/pedagogical-validator.sql"
+          grep -q '^grant execute on function public.connect_validate_pedagogical_v1' "$LAB/pedagogical-validator.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$LAB/pedagogical-validator.sql" >/dev/null
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROOT/supabase/pedagogical-results/written-capture-v1.sql" >/dev/null
+          # Service-role privileges match the real project; never relaxed for pupils.
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c 'GRANT SELECT,UPDATE ON public.connect_objective_record_school_proof_sessions,public.connect_objective_record_school_extended_sessions TO service_role' >/dev/null
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "NOTIFY pgrst, 'reload schema';" >/dev/null
           (supabase functions serve > "$LAB/edge.log" 2>&1 & echo $! > "$LAB/edge.pid")
           npm install --prefix "$LAB" --no-save --no-audit --no-fund @supabase/supabase-js@2.95.0 playwright@1.58.2 esbuild@0.25.12 >/dev/null
           printf "export {createClient} from '@supabase/supabase-js';\n" > "$LAB/browser-sdk-entry.mjs"

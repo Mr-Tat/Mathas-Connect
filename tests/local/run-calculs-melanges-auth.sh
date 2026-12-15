@@ -66,6 +66,8 @@ docker_local exec -i "$RUN_NAME-db" psql -U postgres -v ON_ERROR_STOP=1 < "$ROOT
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -v ON_ERROR_STOP=1 < "$ROOT/supabase/migrations/20261205131500_mixed_operation_locks_hard_selection.sql" >/dev/null
 # Load the exact subsequent full-mastery fix (#410), disposable database only.
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -v ON_ERROR_STOP=1 < "$ROOT/supabase/migrations/20261205140500_mixed_gold_full_operations_proof.sql" >/dev/null
+# Candidate capture is additive and is installed only in the disposable local DB.
+docker_local exec -i "$RUN_NAME-db" psql -U postgres -v ON_ERROR_STOP=1 < "$ROOT/supabase/pedagogical-results/mixed-capture-v1.sql" >/dev/null
 docker_local run -d --name "$RUN_NAME-auth" --network "$RUN_NAME" --network-alias mathas-mixed-auth --env-file "$LAB/auth.env" supabase/gotrue:v2.186.0 >/dev/null
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -v ON_ERROR_STOP=1 < "$ROOT/tests/postgres/calculs-melanges-projection-fixture.sql" >/dev/null
 docker_local exec -i "$RUN_NAME-db" psql -U postgres -v ON_ERROR_STOP=1 < "$ROOT/supabase/migrations/20261206190000_mixed_daily_projection.sql" >/dev/null

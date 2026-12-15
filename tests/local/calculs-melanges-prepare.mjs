@@ -24,6 +24,15 @@ for(const name of ['results','api','projection-v2','catalog']){
  if(name==='projection-v2')compiled=compiled.replace("if(error)throw Error('database_read');","if(error){console.error('LOCAL_PROJECTION_FAILURE',error.code);throw Error('database_read');}").replace("if(error||data?.ok!==true)throw Error('score_summary_unavailable');","if(error||data?.ok!==true){console.error('LOCAL_PROJECTION_FAILURE','summary',error?.code,error?.message);throw Error('score_summary_unavailable');}").replace("if(error)throw Error('score_share_unavailable');","if(error){console.error('LOCAL_PROJECTION_FAILURE','share',error.code,error.message);throw Error('score_share_unavailable');}").replace(" }catch{\n  // Never log request payload", " }catch(e){\n  console.error('LOCAL_PROJECTION_FAILURE','caught',e instanceof Error?e.message:'unknown');\n  // Never log request payload");
  if(name==='catalog')compiled=compiled.replace("if(classError)return new Response", "if(classError)console.error('LOCAL_CATALOG_FAILURE','class',classError.code,classError.message);\n  if(classError)return new Response").replace("if(error)return new Response","if(error)console.error('LOCAL_CATALOG_FAILURE','join',error.code,error.message);\n if(error)return new Response");
  writeFileSync(path.join(dir,'index.ts'),compiled);
+ // The new private results reader is imported by the real Edge; remap only
+ // its root-relative model import inside this isolated /tmp bundle.
+ if(name==='results'){
+  const reader=readFileSync(path.join(root,'supabase/functions/connect-results/pedagogical-read.mjs'),'utf8');
+  const modelPath="'../../../pedagogical-results-model.mjs'";
+  if(!reader.includes(modelPath))throw Error('missing_pedagogical_model_import');
+  writeFileSync(path.join(dir,'pedagogical-read.mjs'),reader.replace(modelPath,"'./pedagogical-results-model.mjs'"));
+  writeFileSync(path.join(dir,'pedagogical-results-model.mjs'),readFileSync(path.join(root,'pedagogical-results-model.mjs'),'utf8'));
+ }
  // Preserve relative modules of the real Edge entrypoint in the isolated lab.
  if(name==='api'){
   // The actual connect-api module imports the trusted milieu XP helper through

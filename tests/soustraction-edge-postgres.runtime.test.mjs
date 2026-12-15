@@ -91,7 +91,8 @@ function makeEdge(kind='results'){
     connect_objective_record_school_sub_issue_classic_v1:['p_student','p_class','p_level','p_total','p_method'],
     connect_objective_record_school_sub_issue_extended_v1:['p_student','p_class','p_mode','p_level','p_method'],
     connect_objective_record_school_sub_finish_classic_v1:['p_student','p_class','p_session','p_answers'],
-    connect_objective_record_school_sub_finish_extended_v1:['p_student','p_class','p_session','p_answers']
+    connect_objective_record_school_sub_finish_extended_v1:['p_student','p_class','p_session','p_answers'],
+    connect_written_finish_pedagogical_v1:['p_student','p_class','p_app','p_session','p_answers','p_extended']
    }[name];
    if(!columns)throw Error('unexpected_rpc '+name);
    try{
