@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {individualProportions,compactActivity,individualRecent,hasLegacyRecords} from '../pedagogical-results-ui.mjs';
+import {individualProportions,compactActivity,individualRecent,hasLegacyRecords,periodFrom,PERIODS} from '../pedagogical-results-ui.mjs';
 test('la barre individuelle regroupe trois catégories sans réécrire les preuves',()=>{
  const summary={proportions:{none:.25,unknown:.25,ruler:.125,'ruler+hint':.125,error:.25},autonomyRate:null};
  assert.deepEqual(individualProportions(summary),{none:.5,'assisted-unknown':.25,error:.25});
@@ -27,4 +27,14 @@ test('le résultat natif plus récent reste disponible sans fusion de doublons',
  assert.equal(individualRecent(report,state).length,1);
  assert.equal(hasLegacyRecords('addition-ecrite-simple'),true);
  assert.equal(hasLegacyRecords('abaque-longueurs'),false);
+});
+
+test('périodes glissantes, historique complet par défaut',()=>{
+ const now=Date.parse('2026-12-15T11:00:00Z');
+ assert.deepEqual(PERIODS.map(([v])=>v),['all','14','30','90']);
+ assert.equal(periodFrom('all',now),null);
+ assert.equal(periodFrom('14',now),'2026-12-01T11:00:00.000Z');
+ assert.equal(periodFrom('30',now),'2026-11-15T11:00:00.000Z');
+ assert.equal(periodFrom('90',now),'2026-09-16T11:00:00.000Z');
+ assert.throws(()=>periodFrom('7',now),/invalid_period/);
 });
