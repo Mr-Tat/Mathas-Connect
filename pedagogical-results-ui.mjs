@@ -166,13 +166,25 @@ export function individualConvention(){
  return el('p','* Réussites sans aide déclarée, y compris si l’autonomie n’est pas renseignée. Les détails conservent la distinction. Les questions non réalisées ne sont pas comptées.','pedag-convention');
 }
 
+export const PERIODS=Object.freeze([['all','Depuis toujours'],['14','2 semaines'],['30','1 mois (30 j)'],['90','3 mois (90 j)']]);
+export function periodFrom(value,now=Date.now()){
+ if(value==='all')return null;
+ if(!PERIODS.some(([v])=>v===value))throw Error('invalid_period');
+ return new Date(now-Number(value)*86400000).toISOString();
+}
+export function periodControl(value,onChange){
+ const label=el('label',null,'pedag-period'),select=el('select');
+ label.append(el('span','Période'));
+ for(const [v,t] of PERIODS){const option=el('option',t);option.value=v;select.append(option)}
+ select.value=value;select.onchange=()=>onChange(select.value);label.append(select);return label;
+}
 // Vue globale directe : une ligne par élève, une colonne par application.
 // Les proportions de classe restent calculées par application (pas de mélange des niveaux).
 export function mountTeacherResults(root,{load,loadState=null}){
  root.replaceChildren();
  const out=el('div',null,'pedag-output');root.append(out);
  const apps=Object.entries(APP_TITLES);
- let ticket=0,reports=new Map();
+ let ticket=0,reports=new Map(),period='all',from=null,selected=null;
  function reportFor(key,id){return reports.get(key)?.students.find(s=>s.id===id)||null}
  function cellSummary(cell,summary,failed=false,wholeClass=false){
   if(failed){cell.append(el('small','Indisponible'));return}
@@ -180,11 +192,13 @@ export function mountTeacherResults(root,{load,loadState=null}){
   cell.append(individualBar(summary),el('small',pct(summary.successRate)+' de réussite'));
   if(wholeClass)cell.append(el('small',summary.students+' / '+summary.enrolled+' élèves'));
  }
+ function changePeriod(value){period=value;void refreshNow()}
  function render(){
+  if(selected){openIndividual(selected.id,selected.name);return}
   out.replaceChildren();
   const head=el('div',null,'pedag-class-heading'),refresh=el('button','Actualiser','soft');refresh.type='button';refresh.onclick=()=>void refreshNow();
-  head.append(el('h3','Vue de la classe · Toutes les applications'),refresh);out.append(head);
-  out.append(el('small','Depuis le début · historique disponible'),individualConvention());
+  head.append(el('h3','Vue de la classe · Toutes les applications'),periodControl(period,changePeriod),refresh);out.append(head);
+  out.append(individualConvention());
   const key=el('div',null,'pedag-legend');
   for(const [color,label] of [['#16834b','Seul*'],['#eab308','Avec aide'],['#c94a45','Raté']]){
    const item=el('span'),sw=el('i');sw.style.background=color;item.append(sw,document.createTextNode(label));key.append(item);
@@ -208,21 +222,21 @@ export function mountTeacherResults(root,{load,loadState=null}){
   table.append(body);scroll.append(table);out.append(scroll);
  }
  function openIndividual(id,name){
-  out.replaceChildren();
-  const back=el('button','← Retour à la classe','soft');back.type='button';back.onclick=render;
-  out.append(back,el('h3',name+' · Toutes les applications'),individualConvention());
+  selected={id,name};out.replaceChildren();
+  const head=el('div',null,'pedag-class-heading'),back=el('button','← Retour à la classe','soft');back.type='button';back.onclick=()=>{selected=null;render()};
+  head.append(back,periodControl(period,changePeriod));out.append(head,el('h3',name+' · Toutes les applications'),individualConvention());
   for(const [appKey] of apps){
-   const data=reports.get(appKey);
+   const data=reports.get(appKey),rangeStart=from;
    out.append(renderIndividualCard({appKey,report:reportFor(appKey,id),
-    loadReport:data?null:async()=>{const r=await load({appKey,from:null,activity:null,level:null,mode:null});return r.students.find(s=>s.id===id)||null},
-    loadState:loadState&&hasLegacyRecords(appKey)?()=>loadState(id,appKey):null
+    loadReport:data?null:async()=>{const r=await load({appKey,from:rangeStart,activity:null,level:null,mode:null});return r.students.find(s=>s.id===id)||null},
+    loadState:loadState&&hasLegacyRecords(appKey)?()=>loadState(id,appKey):null,useLegacyRecent:rangeStart===null
    }));
   }
  }
  async function refreshNow(){
-  const mine=++ticket;out.replaceChildren(el('p','Lecture des résultats de la classe…'));
+  const mine=++ticket,rangeStart=periodFrom(period);from=rangeStart;out.replaceChildren(el('p','Lecture des résultats…'));
   const entries=await Promise.all(apps.map(async ([appKey])=>{
-   try{return [appKey,await load({appKey,from:null,activity:null,level:null,mode:null})]}catch{return [appKey,null]}
+   try{return [appKey,await load({appKey,from:rangeStart,activity:null,level:null,mode:null})]}catch{return [appKey,null]}
   }));
   if(mine!==ticket||!root.isConnected)return;
   reports=new Map(entries);render();
@@ -230,8 +244,21 @@ export function mountTeacherResults(root,{load,loadState=null}){
  void refreshNow();
  return ()=>{ticket++;reports.clear();root.replaceChildren()};
 }
-export function renderStudentResults(root,data,{loadState=null}={}){
- root.replaceChildren(el('h3','Mes progrès'),el('p','Tes résultats privés, application par application.'),individualConvention());
- for(const report of data.apps)root.append(renderIndividualCard({appKey:report.appKey,report,pupil:true,
-  loadState:loadState&&hasLegacyRecords(report.appKey)?()=>loadState(report.appKey):null}));
+export function renderStudentResults(root,data,{loadState=null,loadPeriod=null,isCurrent=()=>true}={}){
+ let period='all',ticket=0;
+ const head=el('div',null,'pedag-class-heading'),content=el('div',null,'pedag-list');
+ head.append(el('h3','Mes progrès'));
+ if(loadPeriod)head.append(periodControl(period,async value=>{
+  period=value;const mine=++ticket,from=periodFrom(value);
+  content.replaceChildren(el('p','Lecture de mes progrès…'));
+  try{const next=await loadPeriod(from);if(mine===ticket&&isCurrent()&&content.isConnected)draw(next)}
+  catch{if(mine===ticket&&isCurrent()&&content.isConnected)content.replaceChildren(el('p','Résultats momentanément indisponibles. Change de période ou rouvre Mes progrès.'))}
+ }));
+ root.replaceChildren(head,el('p','Tes résultats privés, application par application.'),individualConvention(),content);
+ function draw(result){
+  content.replaceChildren();
+  for(const report of result.apps)content.append(renderIndividualCard({appKey:report.appKey,report,pupil:true,useLegacyRecent:period==='all',
+   loadState:loadState&&hasLegacyRecords(report.appKey)?()=>loadState(report.appKey):null}));
+ }
+ draw(data);
 }
