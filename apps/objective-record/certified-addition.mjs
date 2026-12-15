@@ -24,7 +24,7 @@ export function acceptAdditionProofChallenge(data){
 }
 export function normalizeAdditionFirstAttempt(input,expectedQuestion){
  if(!input||typeof input!=='object'||Array.isArray(input)
-  ||Object.keys(input).sort().join(',')!=='carries,digits,id'
+  ||!['carries,digits,id','carries,digits,id,pedagogicalAid'].includes(Object.keys(input).sort().join(','))
   ||input?.id!==expectedQuestion?.id
   ||!Array.isArray(input.digits)||!Array.isArray(input.carries)
   ||input.digits.length!==String(expectedQuestion.a+expectedQuestion.b).length
@@ -32,7 +32,7 @@ export function normalizeAdditionFirstAttempt(input,expectedQuestion){
   ||!input.digits.every(v=>typeof v==='string'&&/^[0-9]?$/.test(v))
   ||!input.carries.every(v=>typeof v==='string'&&/^(?:|0|1)$/.test(v))
   ||!['','0'].includes(input.carries[0]))return null;
- return Object.freeze({id:input.id,digits:[...input.digits],carries:[...input.carries]});
+ return Object.freeze({id:input.id,digits:[...input.digits],carries:[...input.carries],...(['none','hint','table','table+hint'].includes(input.pedagogicalAid)?{pedagogicalAid:input.pedagogicalAid}:{})});
 }
 export function createCertifiedAdditionQueue({storage,studentId,classId}){
  if(!UUID.test(studentId)||!UUID.test(classId))return null;
@@ -48,7 +48,7 @@ export function createCertifiedAdditionQueue({storage,studentId,classId}){
  function save(challenge,answers){
   if(!challenge||!Array.isArray(answers)||answers.length>20||!ADDITION_PROOF_COUNTS.includes(challenge.total)||answers.length>challenge.total)return false;
   const entry={sessionId:challenge.sessionId,expiresAt:challenge.expiresAt,
-   level:challenge.level,total:challenge.total,answers:answers.map(x=>({id:x.id,digits:x.digits,carries:x.carries}))};
+   level:challenge.level,total:challenge.total,answers:answers.map(x=>({id:x.id,digits:x.digits,carries:x.carries,...(x.pedagogicalAid?{pedagogicalAid:x.pedagogicalAid}:{})}))};
   try{storage.setItem(key,JSON.stringify(entry));return true}catch{return false}
  }
  function clear(){try{storage.removeItem(key)}catch{}}
