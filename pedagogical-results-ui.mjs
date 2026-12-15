@@ -14,7 +14,7 @@ function fieldLabel(key,value){
  return value;
 }
 const descriptor=r=>[fieldLabel('activity',r.activity),fieldLabel('level',r.level),fieldLabel('mode',r.mode),r.planned!=null?r.planned+' questions':null].filter(Boolean).join(' · ');
-const date=r=>new Date(r.at).toLocaleString('fr-BE',{dateStyle:'short',timeStyle:'short'});
+const date=r=>Number.isFinite(Date.parse(r.at))?new Date(r.at).toLocaleString('fr-BE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Brussels'}):'—';
 const resultText=r=>r? r.correct+'/'+r.attempted+' réussies'+(r.points!=null?' · '+r.points+' pts':''):'—';
 function bar(summary,pupil=false){
  const p=summary.proportions||{},root=el('div',null,'pedag-bar');
@@ -94,7 +94,7 @@ function legacyDetails(state,appKey){
  const scores=el('div',null,'pedag-metrics');
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  scores.append(el('strong','Jour : '+(state.todayBest?.day===today&&state.todayBest.points!=null?state.todayBest.points+' pts':'—')),el('strong','Record : '+(state.bestPoints!=null?state.bestPoints+' pts':'—')));
- root.append(scores);
+ root.append(el('h4','Records du parcours actuel · toutes dates'),scores);
  if(!hasLegacyRecords(appKey))return root;
  const sub=appKey==='soustraction-ecrite-simple',mix=appKey==='melange-calculs-ecrits';
  const scroll=el('div',null,'pedag-table-scroll'),table=el('table',null,'result-table pedag-record-table'),head=el('thead'),header=el('tr');
@@ -114,18 +114,18 @@ function individualBar(summary){
  const names=['Seul ou aide non renseignée','Avec aide','Incorrect'];
  const keys=['none','assisted-unknown','error'];
  let i=0;
- for(const k of keys){const v=proportions[k];if(!v)continue;const segment=root.children[i++];segment.title=names[keys.indexOf(k)]+' : '+pct(v);if(v>=.12)segment.textContent=pct(v)}
+ for(const k of keys){const v=proportions[k];if(!v)continue;const segment=root.children[i++];segment.title=names[keys.indexOf(k)]+' : '+pct(v);if(k==='assisted-unknown'){segment.style.background='#eab308';segment.style.color='#302500'}if(v>=.12)segment.textContent=pct(v)}
  root.setAttribute('aria-label',keys.map((k,j)=>names[j]+' : '+pct(proportions[k])).join(', '));
  return root;
 }
 function individualLegend(summary){
  const p=individualProportions(summary),wrap=el('div',null,'pedag-legend');
  for(const [k,name] of [['none','Seul*'],['assisted-unknown','Avec aide'],['error','Raté']]){
-  const item=el('span'),sw=el('i');sw.style.background=colors[k];item.append(sw,document.createTextNode(name+' '+pct(p[k])));wrap.append(item);
+  const item=el('span'),sw=el('i');sw.style.background=k==='assisted-unknown'?'#eab308':colors[k];item.append(sw,document.createTextNode(name+' '+pct(p[k])));wrap.append(item);
  }
  return wrap;
 }
-export function renderIndividualCard({appKey,title,report=null,state,loadReport,loadState,pupil=false,initiallyOpen=false}){
+export function renderIndividualCard({appKey,title,report=null,state,loadReport,loadState,pupil=false,initiallyOpen=false,useLegacyRecent=true}){
  const section=el('section',null,'pedag-card pedag-individual-card'),overview=el('div',null,'pedag-individual-overview');
  section.append(el('h3',title||APP_TITLES[appKey]||appKey),overview);
  const fold=el('details',null,'pedag-individual-fold'),summary=el('summary','Voir les détails'),body=el('div',null,'pedag-individual-detail');
@@ -137,7 +137,7 @@ export function renderIndividualCard({appKey,title,report=null,state,loadReport,
    overview.append(individualBar(report.summary),individualLegend(report.summary),el('small',report.summary.attempted+' questions réalisées · '+pct(report.summary.successRate)+' de réussite'));
   }else overview.append(el('small',reportStatus==='loading'?'Lecture des résultats…':reportStatus==='error'?'Répartition momentanément indisponible.':'Pas encore de données pédagogiques.'));
   overview.append(el('span','3 derniers résultats','pedag-recent-title'));
-  const grid=el('div',null,'pedag-recent-grid'),recent=individualRecent(report,state);
+  const grid=el('div',null,'pedag-recent-grid'),recent=individualRecent(report,useLegacyRecent?state:null);
   for(const r of recent){const item=el('div',null,'pedag-recent-item');item.append(el('strong',r.score),el('span',r.activity),el('small',date(r)));grid.append(item)}
   if(!recent.length)grid.append(el('small','Aucun résultat enregistré.'));
   overview.append(grid);
@@ -218,7 +218,7 @@ export function mountTeacherResults(root,{load,initialApp='addition-ecrite-simpl
    const same=appKey===app.input.value&&!activity.input.value&&!level.input.value&&!mode.input.value;
    out.append(renderIndividualCard({appKey,report:same?student:null,
     loadReport:same?null:async()=>{const r=await load({appKey,from,activity:null,level:null,mode:null});return r.students.find(s=>s.id===student.id)||null},
-    loadState:loadState&&hasLegacyRecords(appKey)?()=>loadState(student.id,appKey):null
+    loadState:loadState&&hasLegacyRecords(appKey)?()=>loadState(student.id,appKey):null,useLegacyRecent:from===null
    }));
   }
  }
