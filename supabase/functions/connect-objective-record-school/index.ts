@@ -129,7 +129,7 @@ Deno.serve(async(req:Request)=>{
   const rpc=extendedStart?'connect_objective_record_school_issue_extended_v1':
    extendedFinish?'connect_objective_record_school_finish_extended_v1':
    start?contract.issue:contract.grade;
-  const {data,error:rpcError}=await db.rpc((extendedFinish||b.action===cfg.finish)?'connect_written_finish_pedagogical_v1':rpc,(extendedFinish||b.action===cfg.finish)?{p_student:student,p_class:cls,p_app:b.appKey,p_session:b.sessionId,p_answers:b.answers,p_extended:extendedFinish}:args);
+  const {data,error:rpcError}=await db.rpc((!start)?'connect_written_finish_pedagogical_v1':rpc,(!start)?{p_student:student,p_class:cls,p_app:b.appKey,p_session:b.sessionId,p_answers:b.answers,p_extended:extendedFinish}:args);
   if(rpcError){
    const known=new Set(['proof_expired','proof_not_found','proof_replay_collision','stale_reset_epoch',
      'revision_conflict','not_school_subject','invalid_proof_answers','school_class_not_allowed',
