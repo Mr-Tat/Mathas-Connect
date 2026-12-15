@@ -59,3 +59,6 @@
 .pedag-class-table .pedag-bar{height:20px}
 .pedag-class-table .pedag-bar>span{display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:.65rem;color:white;white-space:nowrap;font-weight:700}
 .pedag-class-table .pedag-student-link{border:0;background:transparent;color:inherit;text-align:left;text-decoration:underline;padding:.2rem;cursor:pointer}
+
+.pedag-period{display:flex;align-items:center;gap:.45rem;font-size:.85rem;font-weight:600;flex-wrap:wrap}
+.pedag-period select{width:auto;max-width:100%;min-width:145px;font-size:.85rem}
